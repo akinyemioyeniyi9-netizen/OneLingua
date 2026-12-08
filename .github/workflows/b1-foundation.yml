@@ -65,6 +65,8 @@ jobs:
         run: pnpm test:db
       - name: Verify disposable database backup and restore
         run: bash scripts/restore-fixture.sh "${{ job.services.postgres.id }}"
+      - name: Verify populated B2 database backup and restore
+        run: bash scripts/restore-b2.sh "${{ job.services.postgres.id }}"
       - name: B2 local account integration
         run: node --experimental-strip-types --test tests/accounts.test.ts
       - name: Typecheck
@@ -81,6 +83,11 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq espeak-ng
           node scripts/benchmark-candidates.mjs
+      - name: Verify critical journey captures
+        run: |
+          for view in discover register onboard workspace settings signin recover; do
+            for size in desktop tablet mobile; do test -s "test-results/b2-$view-$size.png"; done
+          done
       - name: Dependency vulnerability audit
         run: pnpm audit --audit-level high
       - name: Verify engineering evidence files
@@ -104,6 +111,14 @@ jobs:
             sha256sum test-results/$file.png
             base64 -w 0 test-results/$file.png | fold -w 400 | sed "s/^/B2_SCREENSHOT_${file}_B64:/"
             printf '\n'
+          done
+          for view in discover register onboard workspace settings signin recover; do
+            for size in desktop tablet mobile; do
+              file="b2-$view-$size"
+              sha256sum "test-results/$file.png"
+              base64 -w 0 "test-results/$file.png" | fold -w 400 | sed "s/^/B2_SCREENSHOT_${file}_B64:/"
+              printf '\n'
+            done
           done
       - name: Verify lockfile unchanged
         run: git diff --exit-code -- pnpm-lock.yaml
