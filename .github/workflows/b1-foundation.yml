@@ -1,0 +1,72 @@
+name: B1 foundation
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [engineering/b1-foundation-feasibility, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: b1-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture_local_admin_only
+          POSTGRES_DB: onelingua
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d onelingua"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      ONELINGUA_FIXTURE_MODE: local
+      DATABASE_URL: postgresql://fixture_app:fixture_local_only@127.0.0.1:5432/onelingua
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.16.0"
+      - name: Bootstrap pinned package manager
+        run: npm install --global pnpm@10.11.0
+      - name: Resolve initial candidate or install reviewed lock
+        run: |
+          if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install --no-frozen-lockfile; fi
+      - name: Prepare disposable fixture database
+        run: |
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/001_fixture.sql
+          echo "FIXTURE_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")" >> "$GITHUB_ENV"
+      - name: Pure domain and security tests
+        run: pnpm test
+      - name: Real database integration
+        run: pnpm test:db
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Build
+        run: pnpm build
+      - name: Browser checks
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:e2e
+      - name: Dependency vulnerability audit
+        run: pnpm audit --audit-level high
+      - name: Collect restricted engineering evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: b1-evidence-${{ github.sha }}
+          path: |
+            pnpm-lock.yaml
+            test-results/b1-mobile.png
+          retention-days: 3
+          if-no-files-found: warn
+      - name: Enforce reviewed dependency lock
+        run: git ls-files --error-unmatch pnpm-lock.yaml

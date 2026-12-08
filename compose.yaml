@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: fixture_local_admin_only
+      POSTGRES_DB: onelingua
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - fixture-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d onelingua"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+volumes:
+  fixture-db:

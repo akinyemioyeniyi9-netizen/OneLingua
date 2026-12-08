@@ -1,0 +1,70 @@
+openapi: 3.1.0
+info:
+  title: OneLingua restricted B1 fixture API
+  version: 0.0.1
+servers:
+  - url: http://127.0.0.1:3000
+paths:
+  /api/fixture/session:
+    post:
+      summary: Select synthetic local identity (not production authentication)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [learner]
+              properties:
+                learner:
+                  enum: [alpha, beta]
+      responses:
+        "200": {description: Signed fixture cookie issued}
+        "400": {description: Invalid input}
+        "404": {description: Fixture disabled or origin rejected}
+    delete:
+      summary: End fixture session
+      responses:
+        "200": {description: Cookie expired}
+        "404": {description: Fixture unavailable}
+  /api/fixture/attempts:
+    get:
+      summary: List own fixture attempts
+      security:
+        - fixtureCookie: []
+      responses:
+        "200": {description: Own learner identifier and attempts}
+        "401": {description: Session required}
+        "404": {description: Fixture unavailable}
+        "503": {description: Storage unavailable}
+    post:
+      summary: Submit idempotent fixture attempt, server scores
+      security:
+        - fixtureCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id, version, answer]
+              properties:
+                id: {type: string, format: uuid}
+                version: {const: synthetic-v1}
+                answer: {enum: [TOKEN-A, TOKEN-B, TOKEN-C]}
+      responses:
+        "201": {description: Saved}
+        "200": {description: Identical retry}
+        "400": {description: Invalid input}
+        "401": {description: Session required}
+        "404": {description: Fixture unavailable}
+        "409": {description: Conflicting replay}
+        "503": {description: Storage unavailable}
+components:
+  securitySchemes:
+    fixtureCookie:
+      type: apiKey
+      in: cookie
+      name: ol_fixture_session
