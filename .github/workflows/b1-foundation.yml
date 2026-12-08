@@ -40,15 +40,16 @@ jobs:
           node-version: "22.16.0"
       - name: Bootstrap pinned package manager
         run: npm install --global pnpm@10.11.0
-      - name: Resolve initial candidate or install reviewed lock
+      - name: Install immutable dependency lock
         run: |
-          if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install --no-frozen-lockfile; fi
-      - name: Export generated public dependency lock for review
+          git ls-files --error-unmatch pnpm-lock.yaml
+          pnpm install --frozen-lockfile
+          sha256sum pnpm-lock.yaml
+      - name: Inventory installed dependency licences
         run: |
-          if ! git ls-files --error-unmatch pnpm-lock.yaml >/dev/null 2>&1; then
-            sha256sum pnpm-lock.yaml
-            base64 -w 0 pnpm-lock.yaml | fold -w 400 | sed 's/^/B1_LOCK_B64:/'
-          fi
+          mkdir -p test-results
+          pnpm licenses list --json > test-results/license-inventory.json
+          node -e "const r=JSON.parse(require('fs').readFileSync('test-results/license-inventory.json','utf8')); console.log('Licence inventory groups:', Object.keys(r).join(', '))"
       - name: Prepare disposable fixture database
         run: |
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/001_fixture.sql
@@ -77,7 +78,8 @@ jobs:
           path: |
             pnpm-lock.yaml
             test-results/b1-mobile.png
+            test-results/license-inventory.json
           retention-days: 3
           if-no-files-found: warn
-      - name: Enforce reviewed dependency lock
-        run: git ls-files --error-unmatch pnpm-lock.yaml
+      - name: Verify lockfile unchanged
+        run: git diff --exit-code -- pnpm-lock.yaml

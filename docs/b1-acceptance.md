@@ -1,19 +1,28 @@
 # B1 acceptance register
 
-State: DRAFT / not accepted. Governing plan ONE-006 B1 and ONE-007 PR 01. Scope is web-only, synthetic engineering fixture, £0 incremental project expenditure. B2 brand and production capabilities are excluded.
+State: DRAFT / not accepted. ONE-006 B1 and ONE-007 PR 01. Website-only local synthetic fixture. No production deployment, paid provisioning, real learner data or final brand.
+
+## Evidence collected
+
+* Initial commit 2aa468ca69e3f5408d2982da5103201554b0051a: seven local unit/security tests passed on Node 22.16.0, and all four test/source Git blob hashes matched that exact commit. Initial PR CI run 48131644865 passed dependency installation, unit/security tests (7), PostgreSQL integration (1), TypeScript and production build; browser install failed because Playwright 1.56.1 does not support the Ubuntu 26.04 default runner.
+* Corrected exact head 5225de25f9c3e326e3fefa5b972218f6c8231733, workflow 48132099033: Ubuntu 24.04; all 7 unit tests, 1 database integration test, typecheck, Next build and 2 Chromium browser tests PASS; dependency audit reported no known vulnerabilities. IndexedDB round-trip, cross-origin refusal, persistence, locale override, automated axe and mobile viewport checks passed. The deliberately mandatory committed-lock check failed because initial resolution was not tracked. The 390px screenshot was downloaded and inspected: neutral synthetic fixture, no visible overlap or horizontal clipping. It is NOT a B2 design reference or physical-device test.
+* Artifact 16201225059 contained the screenshot and lockfile. The lockfile SHA-256 independently matched the initial artifact and CI output: 07444bf4c79439ada076bbea4a67c4037b55d73e7a6dcf0fa82d174a56e8284c; 29,450 bytes, 93 package entries, all with integrity hashes, no non-registry resolutions. The resolved lock is now included in this correction candidate. The new workflow must rerun a frozen install and all tests against its exact latest head; historical results are not final-head acceptance.
+* Reference CI: https://github.com/akinyemioyeniyi9-netizen/OneLingua/actions/runs/48132099033
+
+## Gate disposition
 
 | Gate | Candidate evidence | Status |
 |---|---|---|
-| ARCH-01 | web-only layout, scope controls and disabled capabilities | NOT TESTED |
-| ARCH-02 | Next/React/TS, fixture journey, locale override, server persistence, UI and tests | NOT TESTED |
-| ARCH-03 | local PostgreSQL migration, transaction/RLS, duplicate and cross-owner tests | NOT TESTED |
-| ARCH-04 | IndexedDB round-trip probe only; offline download/sync/revocation not implemented | NOT TESTED |
-| ARCH-05 | browser graphics capability probe only; actual Babylon/device performance not validated | NOT TESTED |
-| ARCH-06/07 | AI, speech and translation disabled; model evidence absent | NOT TESTED |
-| ARCH-08 / COST-01 | plan references and no configured cloud services; billing, licence lock, capacity and quota tests open | NOT TESTED |
-| ARCH-09 / CUR gates | synthetic token fixture only; no reviewed production course | NOT TESTED |
+| ARCH-01 | 69-ID traceability register; web-only fixture and explicit restrictions | PARTIAL EVIDENCE / NOT TESTED for full acceptance |
+| ARCH-02 | responsive fixture, pure domain, database persistence and locale override | PRIOR HEAD PASS for tested fixture; full gate NOT TESTED (production auth, reviewed language fixture, benchmark evidence) |
+| ARCH-03 | local real PostgreSQL migration, transaction/RLS, duplicate and cross-owner tests | PRIOR HEAD PASS for tested cases; full restore/production access NOT TESTED |
+| ARCH-04 | IndexedDB round-trip only; offline download, sync, revocation not implemented | NOT TESTED |
+| ARCH-05 | WebGL 2 context and WebGPU API presence observed in Chromium; no Babylon.js renderer/performance study | NOT TESTED |
+| ARCH-06/07 | AI, speech and translation disabled; no model evidence | NOT TESTED |
+| ARCH-08 / COST-01 | no configured paid services; provider terms, lock review and CI evidence | NOT TESTED: account billing settings, transitive licence review, quota behaviour and capacity remain open |
+| ARCH-09 / CUR gates | synthetic tokens only; no reviewed production course | NOT TESTED |
 | ARCH-10 | no production deployment or release authority | NOT TESTED |
 
-Tests authored: domain and security unit tests, real PostgreSQL integration, browser fixture/locale/persistence/access isolation, responsive layout, automated accessibility scan and IndexedDB probe. No test result is recorded until actually executed. Full dependency lock and independent licence review required. CI evidence must correspond to exact head SHA; physical-device and manual accessibility evidence must be distinguished. A passing build alone does not close any unvalidated capability.
+Before merge: verify the latest head frozen install and all tests; complete scoped mandatory gates or obtain documented restricted disposition for conditional capabilities; retain full traceability, real-browser/device and manual accessibility limitations; no release, production auth, live AI, translation, community or offline sync. No paid commitment. No B2 scope.
 
-Before merge: reconcile applicable ONE-002 IDs and evidence; review generated lockfile, rerun frozen install, fix all CI failures, complete scoped mandatory cost/security/architecture acceptance, record unresolved gates and verified disablement. No public service or real account auth. Do not enter B2 while B1 remains open.
+See `docs/requirement-traceability.md`, `docs/cost-and-rights.md`, `docs/threat-model.md`. CI is not evidence of educational effectiveness or live deployment.

@@ -6,7 +6,7 @@ V1.0 is a responsive web application for free language learning. This branch is 
 
 Requires Node.js 22+, pnpm 10.11.0 and Docker with a local PostgreSQL instance. No cloud account, paid service or production data is required.
 
-1. `pnpm install` (first candidate resolution only; review and commit the generated lockfile before acceptance).
+1. `pnpm install --frozen-lockfile` (the resolved candidate lock is committed).
 2. `docker compose up -d db`
 3. `docker compose exec -T db psql -U postgres -d onelingua < infra/migrations/001_fixture.sql`
 4. Copy `.env.example` to `apps/web/.env.local` and replace FIXTURE_SECRET with an independently generated random secret (e.g. `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
