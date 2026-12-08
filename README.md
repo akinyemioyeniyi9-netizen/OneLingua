@@ -1,2 +1,20 @@
 # OneLingua
-OneLingua is a next-generation global language-learning platform combining multilingual education, AI-powered conversations, speech intelligence, immersive 3D experiences and personalised learning, with free access for everyone. 
+
+V1.0 is a responsive web application for free language learning. This branch is the restricted B1 foundation, not the finished product.
+
+## Run the development fixture locally
+
+Requires Node.js 22+, pnpm 10.11.0 and Docker with a local PostgreSQL instance. No cloud account, paid service or production data is required.
+
+1. `pnpm install --frozen-lockfile` (the resolved candidate lock is committed).
+2. `docker compose up -d db`
+3. `docker compose exec -T db psql -U postgres -d onelingua < infra/migrations/001_fixture.sql`
+4. Copy `.env.example` to `apps/web/.env.local` and replace FIXTURE_SECRET with an independently generated random secret (e.g. `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
+5. `pnpm dev`; open http://127.0.0.1:3000 (loopback only).
+6. `pnpm test`, `pnpm typecheck`, `pnpm build`; run `pnpm exec playwright install chromium`, then `pnpm test:e2e` with the local database and fixture environment configured.
+
+The fixture identities are deliberately synthetic and are not real account registration or production authentication. The development server is bound to loopback. Never enable fixture mode on any public deployment. No first-release language pair, brand, AI, speech scoring, translation, community, or production release is approved here. No actual learner data should be entered.
+
+See [B1 acceptance register](docs/b1-acceptance.md), [architecture decisions](docs/adr/0001-web-foundation.md), [cost and licensing](docs/cost-and-rights.md), [threat model](docs/threat-model.md) and [API contract](docs/openapi.yaml).
+
+Governing documents: ONE-001 rev 1.2, ONE-002 rev 1.2, ONE-003 rev 1.1, ONE-005 rev 1.1, ONE-006 and ONE-007 rev 1.0. Brand direction deferred to B2. All expenditure must remain £0. Source is public; no licence has yet been granted by the Sponsor.

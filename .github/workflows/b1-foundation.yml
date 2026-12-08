@@ -1,0 +1,95 @@
+name: B1 foundation
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: b1-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  foundation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture_local_admin_only
+          POSTGRES_DB: onelingua
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d onelingua"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      ONELINGUA_FIXTURE_MODE: local
+      DATABASE_URL: postgresql://fixture_app:fixture_local_only@127.0.0.1:5432/onelingua
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.16.0"
+      - name: Bootstrap pinned package manager
+        run: npm install --global pnpm@10.11.0
+      - name: Install immutable dependency lock
+        run: |
+          git ls-files --error-unmatch pnpm-lock.yaml
+          pnpm install --frozen-lockfile
+          sha256sum pnpm-lock.yaml
+      - name: Inventory installed dependency licences
+        run: |
+          mkdir -p b1-evidence
+          pnpm licenses list --json > b1-evidence/license-inventory.json
+          node scripts/review-licences.mjs b1-evidence/license-inventory.json
+      - name: Prepare disposable fixture database
+        run: |
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/001_fixture.sql
+          secret=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
+          echo "::add-mask::$secret"
+          echo "FIXTURE_SECRET=$secret" >> "$GITHUB_ENV"
+      - name: Pure domain and security tests
+        run: pnpm test
+      - name: Real database integration
+        run: pnpm test:db
+      - name: Verify disposable database backup and restore
+        run: bash scripts/restore-fixture.sh "${{ job.services.postgres.id }}"
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Build
+        run: pnpm build
+      - name: Browser checks
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:e2e
+      - name: Isolated candidate Babylon and ASR research
+        timeout-minutes: 10
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng
+          node scripts/benchmark-candidates.mjs
+      - name: Dependency vulnerability audit
+        run: pnpm audit --audit-level high
+      - name: Verify engineering evidence files
+        run: |
+          test -s b1-evidence/b1-candidate-benchmarks.json
+          test -s b1-evidence/license-inventory.json
+          test -s b1-evidence/b1-licence-review.json
+          test -s test-results/b1-research.json
+          test -s test-results/b1-mobile.png
+      - name: Record evidence in workflow logs without metered artifact storage
+        run: |
+          sha256sum pnpm-lock.yaml b1-evidence/b1-candidate-benchmarks.json b1-evidence/license-inventory.json b1-evidence/b1-licence-review.json test-results/b1-research.json test-results/b1-mobile.png
+          printf 'B1_SCREENSHOT_B64_BEGIN\n'
+          base64 -w 0 test-results/b1-mobile.png | fold -w 400 | sed 's/^/B1_SCREENSHOT_B64:/'
+          printf 'B1_SCREENSHOT_B64_END\n'
+      - name: Verify lockfile unchanged
+        run: git diff --exit-code -- pnpm-lock.yaml
