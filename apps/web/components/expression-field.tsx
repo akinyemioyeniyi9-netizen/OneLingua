@@ -1,10 +1,10 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 export function ExpressionField({reduced}:{reduced:boolean}){
- const canvas=useRef<HTMLCanvasElement>(null),pointer=useRef([0,0]),[paused,setPaused]=useState(false),[ready,setReady]=useState(false);
+ const canvas=useRef<HTMLCanvasElement>(null),pointer=useRef([0,0]),elapsed=useRef(0),[paused,setPaused]=useState(false),[ready,setReady]=useState(false);
  useEffect(()=>{
   const el=canvas.current;if(!el||reduced){setReady(false);return;}
-  const gl=el.getContext("webgl2",{antialias:true,alpha:false});if(!gl){setReady(false);return;}
+  const gl=el.getContext("webgl2",{antialias:true,alpha:false,preserveDrawingBuffer:true});if(!gl){setReady(false);return;}
   const vs=`#version 300 es
   precision highp float;in vec3 p;in vec3 n;in float hue;uniform float t;uniform vec2 mouse;uniform float aspect;out vec3 normal;out vec3 pos;out float h;
   void main(){float ay=.35+t*.12+mouse.x*.30;float ax=-.28+mouse.y*.22;mat3 Y=mat3(cos(ay),0.,-sin(ay),0.,1.,0.,sin(ay),0.,cos(ay));mat3 X=mat3(1.,0.,0.,0.,cos(ax),sin(ax),0.,-sin(ax),cos(ax));vec3 q=X*Y*p;normal=X*Y*n;pos=q;h=hue;float z=5.8-q.z;gl_Position=vec4(q.x*2.55/aspect,q.y*2.55,(z-3.5)/5.,z);}`;
@@ -24,16 +24,17 @@ export function ExpressionField({reduced}:{reduced:boolean}){
    const uTime=gl.getUniformLocation(prog,"t"),uMouse=gl.getUniformLocation(prog,"mouse"),uAspect=gl.getUniformLocation(prog,"aspect");
    gl.enable(gl.DEPTH_TEST);gl.clearColor(.067,.083,.13,1);
    function draw(time:number){if(disposed||!el||!gl)return;const dpr=Math.min(window.devicePixelRatio||1,1.6),w=Math.max(1,Math.round(el.clientWidth*dpr)),h=Math.max(1,Math.round(el.clientHeight*dpr));if(el.width!==w||el.height!==h){el.width=w;el.height=h;}gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(uTime,time);gl.uniform2f(uMouse,pointer.current[0],pointer.current[1]);gl.uniform1f(uAspect,w/h);gl.drawArrays(gl.TRIANGLES,0,data.length/7);}
-   const start=performance.now();let last=0;function frame(now:number){if(disposed)return;if(visible&&now-last>30){draw((now-start)/1000);last=now;}raf=requestAnimationFrame(frame);}
-   draw(0);setReady(true);observer=new ResizeObserver(()=>draw(paused?0:(performance.now()-start)/1000));observer.observe(el);
+   const start=performance.now(),offset=elapsed.current;let last=0;function frame(now:number){if(disposed)return;if(visible&&now-last>30){elapsed.current=offset+(now-start)/1000;draw(elapsed.current);last=now;}raf=requestAnimationFrame(frame);}
+   draw(elapsed.current);setReady(true);observer=new ResizeObserver(()=>draw(elapsed.current));observer.observe(el);
    const onVisibility=()=>{visible=!document.hidden;};document.addEventListener("visibilitychange",onVisibility);
    const loss=(e:Event)=>{e.preventDefault();setReady(false);clean();};el.addEventListener("webglcontextlost",loss);
    if(!paused)raf=requestAnimationFrame(frame);
    return()=>{document.removeEventListener("visibilitychange",onVisibility);el.removeEventListener("webglcontextlost",loss);clean();};
   }catch{clean();setReady(false);}
  },[reduced,paused]);
- return <div className="hero-art" onPointerMove={e=>{const r=e.currentTarget.getBoundingClientRect();pointer.current=[(e.clientX-r.left)/r.width-.5,(e.clientY-r.top)/r.height-.5];}}>
+ return <div className="hero-art" data-render={ready&&!reduced?"live":"static"} onPointerMove={e=>{const r=e.currentTarget.getBoundingClientRect();pointer.current=[(e.clientX-r.left)/r.width-.5,(e.clientY-r.top)/r.height-.5];}}>
   <img className="art-fallback" src="/expression-field.svg" alt="" aria-hidden="true"/><canvas ref={canvas} aria-hidden="true" style={{opacity:ready&&!reduced?1:0}}/>
+  <span className="art-script a" lang="zh" aria-hidden="true">你好</span><span className="art-script b" lang="ar" aria-hidden="true">مرحباً</span><span className="art-script c" lang="yo" aria-hidden="true">Ẹ káàbọ̀.</span>
   <div className="art-label"><span>The Expression Field</span><span>{ready&&!reduced?"Live geometry":"Still artwork"}</span></div>
   <div className="art-footer"><p aria-hidden="true">Sound becomes form.<br/>Language becomes connection.</p>{!reduced&&<button type="button" onClick={()=>setPaused(v=>!v)} aria-pressed={paused}>{paused?"Resume art":"Pause art"}</button>}</div>
  </div>;

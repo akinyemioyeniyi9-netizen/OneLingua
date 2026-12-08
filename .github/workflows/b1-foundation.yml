@@ -93,15 +93,17 @@ jobs:
           test -s test-results/b2-desktop.png
           test -s test-results/b2-mobile.png
           test -s test-results/b2-tablet.png
+          test -s test-results/b2-light.png
       - name: Record evidence in workflow logs without metered artifact storage
         run: |
           sha256sum pnpm-lock.yaml b1-evidence/b1-candidate-benchmarks.json b1-evidence/license-inventory.json b1-evidence/b1-licence-review.json test-results/b1-research.json test-results/b1-mobile.png
           printf 'B1_SCREENSHOT_B64_BEGIN\n'
           base64 -w 0 test-results/b1-mobile.png | fold -w 400 | sed 's/^/B1_SCREENSHOT_B64:/'
           printf 'B1_SCREENSHOT_B64_END\n'
-          for file in b2-desktop b2-mobile b2-tablet; do
+          for file in b2-desktop b2-mobile b2-tablet b2-light; do
             sha256sum test-results/$file.png
             base64 -w 0 test-results/$file.png | fold -w 400 | sed "s/^/B2_SCREENSHOT_${file}_B64:/"
+            printf '\n'
           done
       - name: Verify lockfile unchanged
         run: git diff --exit-code -- pnpm-lock.yaml
