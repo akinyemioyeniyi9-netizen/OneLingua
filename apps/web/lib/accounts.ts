@@ -1,7 +1,7 @@
 import {createHash,randomBytes,randomUUID,scrypt,timingSafeEqual} from "node:crypto";
 import {promisify} from "node:util";
 import {Pool,type PoolClient} from "pg";
-import {fixtureEnabled,requestAllowed} from "./fixture-session";
+import {fixtureEnabled,requestAllowed} from "./fixture-session.ts";
 import {DEFAULT_PREFERENCES,validatePreferences,type Preferences} from "../../../packages/domain/src/preferences.ts";
 const derive=promisify(scrypt);const COOKIE="ol_b2_session";export const ACCOUNT_COOKIE=COOKIE;
 const DAY=86400000;let pool:Pool|undefined;
