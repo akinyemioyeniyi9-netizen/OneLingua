@@ -70,17 +70,24 @@ jobs:
         run: |
           pnpm exec playwright install --with-deps chromium
           pnpm test:e2e
+      - name: Isolated candidate Babylon and multilingual ASR research
+        timeout-minutes: 10
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng
+          node scripts/benchmark-candidates.mjs
       - name: Dependency vulnerability audit
         run: pnpm audit --audit-level high
       - name: Verify engineering evidence files
         run: |
+          test -s b1-evidence/b1-candidate-benchmarks.json
           test -s b1-evidence/license-inventory.json
           test -s b1-evidence/b1-licence-review.json
           test -s test-results/b1-research.json
           test -s test-results/b1-mobile.png
       - name: Record evidence in workflow logs without metered artifact storage
         run: |
-          sha256sum pnpm-lock.yaml b1-evidence/license-inventory.json b1-evidence/b1-licence-review.json test-results/b1-research.json test-results/b1-mobile.png
+          sha256sum pnpm-lock.yaml b1-evidence/b1-candidate-benchmarks.json b1-evidence/license-inventory.json b1-evidence/b1-licence-review.json test-results/b1-research.json test-results/b1-mobile.png
           printf 'B1_SCREENSHOT_B64_BEGIN\n'
           base64 -w 0 test-results/b1-mobile.png | fold -w 400 | sed 's/^/B1_SCREENSHOT_B64:/'
           printf 'B1_SCREENSHOT_B64_END\n'
