@@ -28,6 +28,8 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 15
     env:
       ONELINGUA_FIXTURE_MODE: local
+      ONELINGUA_B2_ACCOUNTS: local
+      B2_DATABASE_URL: postgresql://b2_app:b2_local_only@127.0.0.1:5432/onelingua
       DATABASE_URL: postgresql://fixture_app:fixture_local_only@127.0.0.1:5432/onelingua
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
@@ -53,6 +55,7 @@ jobs:
       - name: Prepare disposable fixture database
         run: |
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/001_fixture.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/002_local_accounts.sql
           secret=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
           echo "::add-mask::$secret"
           echo "FIXTURE_SECRET=$secret" >> "$GITHUB_ENV"
@@ -62,6 +65,10 @@ jobs:
         run: pnpm test:db
       - name: Verify disposable database backup and restore
         run: bash scripts/restore-fixture.sh "${{ job.services.postgres.id }}"
+      - name: Verify populated B2 database backup and restore
+        run: bash scripts/restore-b2.sh "${{ job.services.postgres.id }}"
+      - name: B2 local account integration
+        run: node --experimental-strip-types --test tests/accounts.test.ts
       - name: Typecheck
         run: pnpm typecheck
       - name: Build
@@ -76,6 +83,11 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq espeak-ng
           node scripts/benchmark-candidates.mjs
+      - name: Verify critical journey captures
+        run: |
+          for view in discover register onboard workspace settings signin recover; do
+            for size in desktop tablet mobile; do test -s "test-results/b2-$view-$size.png"; done
+          done
       - name: Dependency vulnerability audit
         run: pnpm audit --audit-level high
       - name: Verify engineering evidence files
@@ -85,11 +97,28 @@ jobs:
           test -s b1-evidence/b1-licence-review.json
           test -s test-results/b1-research.json
           test -s test-results/b1-mobile.png
+          test -s test-results/b2-desktop.png
+          test -s test-results/b2-mobile.png
+          test -s test-results/b2-tablet.png
+          test -s test-results/b2-light.png
       - name: Record evidence in workflow logs without metered artifact storage
         run: |
           sha256sum pnpm-lock.yaml b1-evidence/b1-candidate-benchmarks.json b1-evidence/license-inventory.json b1-evidence/b1-licence-review.json test-results/b1-research.json test-results/b1-mobile.png
           printf 'B1_SCREENSHOT_B64_BEGIN\n'
           base64 -w 0 test-results/b1-mobile.png | fold -w 400 | sed 's/^/B1_SCREENSHOT_B64:/'
           printf 'B1_SCREENSHOT_B64_END\n'
+          for file in b2-desktop b2-mobile b2-tablet b2-light; do
+            sha256sum test-results/$file.png
+            base64 -w 0 test-results/$file.png | fold -w 400 | sed "s/^/B2_SCREENSHOT_${file}_B64:/"
+            printf '\n'
+          done
+          for view in discover register onboard workspace settings signin recover; do
+            for size in desktop tablet mobile; do
+              file="b2-$view-$size"
+              sha256sum "test-results/$file.png"
+              base64 -w 0 "test-results/$file.png" | fold -w 400 | sed "s/^/B2_SCREENSHOT_${file}_B64:/"
+              printf '\n'
+            done
+          done
       - name: Verify lockfile unchanged
         run: git diff --exit-code -- pnpm-lock.yaml

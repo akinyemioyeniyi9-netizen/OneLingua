@@ -1,7 +1,7 @@
 import {test,expect} from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 test("fixture session, locale override, persistent attempt and account isolation",async({page})=>{
- await page.goto("/");await expect(page.getByRole("heading",{name:"OneLingua"})).toBeVisible();
+ await page.goto("/engineering/fixture");await expect(page.getByRole("heading",{name:"OneLingua"})).toBeVisible();
  await page.getByRole("combobox").selectOption("fr");await expect(page.locator("html")).toHaveAttribute("lang","fr");
  await page.reload();await expect(page.getByRole("combobox")).toHaveValue("fr");
  await page.getByRole("combobox").selectOption("en");
@@ -26,7 +26,7 @@ test("mutation without local origin is refused",async({request})=>{
 });
 
 test("network interruption preserves retry identifier and never claims unsaved completion",async({page})=>{
- await page.goto("/");
+ await page.goto("/engineering/fixture");
  await page.getByRole("combobox").selectOption("en");
  await page.getByRole("button",{name:"Alpha",exact:true}).click();
  await expect(page.getByRole("heading",{name:"Saved attempts"})).toBeVisible();
@@ -49,7 +49,7 @@ test("network interruption preserves retry identifier and never claims unsaved c
  await expect(page.getByText("Attempt saved.")).toBeVisible();
 });
 test("restricted browser research: actual local numeric, audio and rendering probes",async({page})=>{
- await page.goto("/");
+ await page.goto("/engineering/fixture");
  const result=await page.evaluate(async()=>{
    const wasm=new Uint8Array([0,97,115,109,1,0,0,0,1,7,1,96,2,127,127,1,127,3,2,1,0,7,7,1,3,97,100,100,0,0,10,9,1,7,0,32,0,32,1,106,11]);
    const {instance}=await WebAssembly.instantiate(wasm);

@@ -1,6 +1,6 @@
 # OneLingua
 
-V1.0 is a responsive web application for free language learning. This branch is the restricted B1 foundation, not the finished product.
+V1.0 is a responsive web application for free language learning. B2 is a restricted website design and local account preview, not a production learning service.
 
 ## Run the development fixture locally
 
@@ -9,11 +9,12 @@ Requires Node.js 22+, pnpm 10.11.0 and Docker with a local PostgreSQL instance. 
 1. `pnpm install --frozen-lockfile` (the resolved candidate lock is committed).
 2. `docker compose up -d db`
 3. `docker compose exec -T db psql -U postgres -d onelingua < infra/migrations/001_fixture.sql`
+   Also apply infra/migrations/002_local_accounts.sql using the same local psql command.
 4. Copy `.env.example` to `apps/web/.env.local` and replace FIXTURE_SECRET with an independently generated random secret (e.g. `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
 5. `pnpm dev`; open http://127.0.0.1:3000 (loopback only).
 6. `pnpm test`, `pnpm typecheck`, `pnpm build`; run `pnpm exec playwright install chromium`, then `pnpm test:e2e` with the local database and fixture environment configured.
 
-The fixture identities are deliberately synthetic and are not real account registration or production authentication. The development server is bound to loopback. Never enable fixture mode on any public deployment. No first-release language pair, brand, AI, speech scoring, translation, community, or production release is approved here. No actual learner data should be entered.
+The home page is the B2 candidate; the B1 fixture remains at /engineering/fixture. Use fictional local account credentials only. The fixture identities are deliberately synthetic and are not real account registration or production authentication. The development server is bound to loopback. Never enable fixture mode on any public deployment. No first-release language pair, brand, AI, speech scoring, translation, community, or production release is approved here. No actual learner data should be entered.
 
 See [B1 acceptance register](docs/b1-acceptance.md), [architecture decisions](docs/adr/0001-web-foundation.md), [cost and licensing](docs/cost-and-rights.md), [threat model](docs/threat-model.md) and [API contract](docs/openapi.yaml).
 
