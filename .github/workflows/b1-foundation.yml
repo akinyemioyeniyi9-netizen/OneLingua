@@ -47,9 +47,9 @@ jobs:
           sha256sum pnpm-lock.yaml
       - name: Inventory installed dependency licences
         run: |
-          mkdir -p test-results
-          pnpm licenses list --json > test-results/license-inventory.json
-          node scripts/review-licences.mjs test-results/license-inventory.json
+          mkdir -p b1-evidence
+          pnpm licenses list --json > b1-evidence/license-inventory.json
+          node scripts/review-licences.mjs b1-evidence/license-inventory.json
       - name: Prepare disposable fixture database
         run: |
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/001_fixture.sql
@@ -74,22 +74,15 @@ jobs:
         run: pnpm audit --audit-level high
       - name: Verify engineering evidence files
         run: |
-          test -s test-results/license-inventory.json
-          test -s test-results/b1-licence-review.json
+          test -s b1-evidence/license-inventory.json
+          test -s b1-evidence/b1-licence-review.json
           test -s test-results/b1-research.json
           test -s test-results/b1-mobile.png
-      - name: Collect restricted engineering evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: b1-evidence-${{ github.event.pull_request.head.sha || github.sha }}
-          path: |
-            pnpm-lock.yaml
-            test-results/b1-mobile.png
-            test-results/license-inventory.json
-            test-results/b1-licence-review.json
-            test-results/b1-research.json
-          retention-days: 1
-          if-no-files-found: warn
+      - name: Record evidence in workflow logs without metered artifact storage
+        run: |
+          sha256sum pnpm-lock.yaml b1-evidence/license-inventory.json b1-evidence/b1-licence-review.json test-results/b1-research.json test-results/b1-mobile.png
+          printf 'B1_SCREENSHOT_B64_BEGIN\n'
+          base64 -w 0 test-results/b1-mobile.png | fold -w 400 | sed 's/^/B1_SCREENSHOT_B64:/'
+          printf 'B1_SCREENSHOT_B64_END\n'
       - name: Verify lockfile unchanged
         run: git diff --exit-code -- pnpm-lock.yaml

@@ -24,6 +24,6 @@ const allowed=new Set(["MIT","ISC","Apache-2.0","BSD-2-Clause","BSD-3-Clause","0
 const entries=[...packages.values()].sort((a,b)=>(a.name+"@"+a.version).localeCompare(b.name+"@"+b.version));
 const unexpected=entries.filter(p=>!allowed.has(p.licence));
 const report={purpose:"local fixture use only; redistribution requires separate review",groups:Object.keys(inventory).sort(),packages:entries,unexpected};
-writeFileSync("test-results/b1-licence-review.json",JSON.stringify(report,null,2)+"\n");
+writeFileSync("b1-evidence/b1-licence-review.json",JSON.stringify(report,null,2)+"\n");
 console.log("B1_LICENCE_REVIEW "+JSON.stringify(report));
 if(!entries.length||unexpected.length)throw Error("Missing or unreviewed licence metadata: "+JSON.stringify(unexpected));

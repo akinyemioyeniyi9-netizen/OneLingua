@@ -159,3 +159,6 @@ vite.config.ts.timestamp-*
 # Local test outputs
 playwright-report/
 test-results/
+
+# B1 evidence outside Playwright's cleaned output directory
+b1-evidence/
