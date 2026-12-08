@@ -21,3 +21,9 @@ test("local account lifecycle, saved onboarding, reload, sign-out and delete",as
  await page.getByRole("link",{name:"Settings",exact:true}).first().click();await page.getByLabel("Confirm password").fill(password);await page.getByRole("button",{name:"Delete account"}).click();await expect(page.getByText("Local preview account deleted.")).toBeVisible();
 });
 test("account mutations reject foreign origin and unauthorized preferences",async({request})=>{const a=await request.post("/api/account",{data:{action:"logout"},headers:{Origin:"https://foreign.example"}});expect(a.status()).toBe(404);const b=await request.get("/api/account");expect(b.status()).toBe(401);});
+
+ test("B2 keyboard entry, navigation focus and history credential clearing",async({page})=>{
+ await page.goto("/");await expect(page.locator("html")).toHaveAttribute("dir","ltr");await page.keyboard.press("Tab");await expect(page.getByRole("link",{name:"Skip to content"})).toBeFocused();await page.keyboard.press("Enter");await expect(page.locator("main")).toBeFocused();
+ await page.getByRole("link",{name:"Explore languages"}).click();await expect(page.getByRole("heading",{level:1,name:"Find your next language."})).toBeVisible();await expect(page.locator("main")).toBeFocused();
+ await page.getByRole("button",{name:"Sign in",exact:true}).click();await page.getByLabel("Password",{exact:true}).fill("fictional-unsent-password");await page.evaluate(()=>{location.hash="discover";});await expect(page.getByRole("heading",{level:1,name:"Find your next language."})).toBeVisible();await page.goBack();await expect(page.getByLabel("Password",{exact:true})).toHaveValue("");
+ });
