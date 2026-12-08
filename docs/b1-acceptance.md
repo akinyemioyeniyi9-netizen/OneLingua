@@ -26,3 +26,7 @@ State: DRAFT / not accepted. ONE-006 B1 and ONE-007 PR 01. Website-only local sy
 Before merge: verify the latest head frozen install and all tests; complete scoped mandatory gates or obtain documented restricted disposition for conditional capabilities; retain full traceability, real-browser/device and manual accessibility limitations; no release, production auth, live AI, translation, community or offline sync. No paid commitment. No B2 scope.
 
 See `docs/requirement-traceability.md`, `docs/cost-and-rights.md`, `docs/threat-model.md`. CI is not evidence of educational effectiveness or live deployment.
+
+## Follow-up evidence and final review candidate
+
+Head ea49efdb9a93706ef6064c796dbd15250989b1ab: workflow 48132736981 completed SUCCESS; frozen install, 7 unit/security tests, 1 database test, 2 Chromium tests, typecheck/build, vulnerability audit and immutable lock all passed. Inventory generation passed but downloadable artifact 16201395282 lacked the inventory file. This correction adds auditable package-level manifest review, evidence-file checks, local backup/restore, request interruption/retry and numeric/audio/graphics primitive research. Results of this correction must be observed on its own exact head. COST-01 remains open (account billing visibility and quota verification); actual model/renderer benchmarks, real-device testing and production capability validation remain outstanding. No scope expansion or merge authorisation beyond governing conditions. See docs/b1-research.md.
