@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [engineering/b1-foundation-feasibility, main]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   foundation:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
       postgres:
@@ -32,6 +32,9 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "22.16.0"
@@ -40,10 +43,18 @@ jobs:
       - name: Resolve initial candidate or install reviewed lock
         run: |
           if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install --no-frozen-lockfile; fi
+      - name: Export generated public dependency lock for review
+        run: |
+          if ! git ls-files --error-unmatch pnpm-lock.yaml >/dev/null 2>&1; then
+            sha256sum pnpm-lock.yaml
+            base64 -w 0 pnpm-lock.yaml | fold -w 400 | sed 's/^/B1_LOCK_B64:/'
+          fi
       - name: Prepare disposable fixture database
         run: |
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/001_fixture.sql
-          echo "FIXTURE_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")" >> "$GITHUB_ENV"
+          secret=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
+          echo "::add-mask::$secret"
+          echo "FIXTURE_SECRET=$secret" >> "$GITHUB_ENV"
       - name: Pure domain and security tests
         run: pnpm test
       - name: Real database integration
@@ -62,7 +73,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: b1-evidence-${{ github.sha }}
+          name: b1-evidence-${{ github.event.pull_request.head.sha || github.sha }}
           path: |
             pnpm-lock.yaml
             test-results/b1-mobile.png
