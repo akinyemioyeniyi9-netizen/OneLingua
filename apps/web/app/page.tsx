@@ -1,7 +1,4 @@
-import {fixtureEnabled} from "../lib/fixture-session";
-import Fixture from "./fixture";
+import {Site} from "../components/site";
+import {accountEnabled} from "../lib/accounts";
 export const dynamic="force-dynamic";
-export default function Page(){
-  if(!fixtureEnabled())return <main><h1>OneLingua</h1><p>The B1 engineering fixture is disabled. No public learning service has been released.</p></main>;
-  return <Fixture/>;
-}
+export default function Page(){return <Site accountsAvailable={accountEnabled()}/>;}
