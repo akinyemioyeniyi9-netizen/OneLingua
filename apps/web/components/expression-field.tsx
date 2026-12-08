@@ -12,8 +12,8 @@ export function ExpressionField({reduced}:{reduced:boolean}){
   precision highp float;in vec3 normal;in vec3 pos;in float h;out vec4 color;
   void main(){vec3 N=normalize(normal);vec3 L=normalize(vec3(-2.,4.,4.)-pos);vec3 V=normalize(vec3(0.,0.,6.)-pos);float diff=max(dot(N,L),0.);float spec=pow(max(dot(N,normalize(L+V)),0.),42.);float rim=pow(1.-max(dot(N,V),0.),2.);vec3 base=mix(vec3(.27,.31,.58),vec3(.72,.79,.94),smoothstep(.0,.75,h));base=mix(base,vec3(.79,.54,.41),smoothstep(.73,1.,h)*.65);vec3 c=base*(.32+diff*.8)+vec3(.83,.91,1.)*spec*.95+vec3(.42,.44,.8)*rim*.55;color=vec4(c,1.);}`;
   function shader(kind:number,src:string){const sh=gl!.createShader(kind)!;gl!.shaderSource(sh,src);gl!.compileShader(sh);if(!gl!.getShaderParameter(sh,gl!.COMPILE_STATUS)){gl!.deleteShader(sh);throw Error("shader");}return sh;}
-  let prog:WebGLProgram|null=null,buffer:WebGLBuffer|null=null,v:WebGLShader|null=null,f:WebGLShader|null=null,raf=0,observer:ResizeObserver|undefined,visible=true,disposed=false;
-  function clean(){disposed=true;cancelAnimationFrame(raf);observer?.disconnect();if(buffer)gl!.deleteBuffer(buffer);if(prog)gl!.deleteProgram(prog);if(v)gl!.deleteShader(v);if(f)gl!.deleteShader(f);}
+  let prog:WebGLProgram|null=null,buffer:WebGLBuffer|null=null,v:WebGLShader|null=null,f:WebGLShader|null=null,raf=0,observer:ResizeObserver|undefined,intersection:IntersectionObserver|undefined,visible=true,inViewport=true,disposed=false;
+  function clean(){disposed=true;cancelAnimationFrame(raf);observer?.disconnect();intersection?.disconnect();if(buffer)gl!.deleteBuffer(buffer);if(prog)gl!.deleteProgram(prog);if(v)gl!.deleteShader(v);if(f)gl!.deleteShader(f);}
   try{
    v=shader(gl.VERTEX_SHADER,vs);f=shader(gl.FRAGMENT_SHADER,fs);prog=gl.createProgram()!;gl.attachShader(prog,v);gl.attachShader(prog,f);gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error("program");
    const data:number[]=[];const bands=19,segments=120,sides=8;
@@ -24,8 +24,8 @@ export function ExpressionField({reduced}:{reduced:boolean}){
    const uTime=gl.getUniformLocation(prog,"t"),uMouse=gl.getUniformLocation(prog,"mouse"),uAspect=gl.getUniformLocation(prog,"aspect");
    gl.enable(gl.DEPTH_TEST);gl.clearColor(.067,.083,.13,1);
    function draw(time:number){if(disposed||!el||!gl)return;const dpr=Math.min(window.devicePixelRatio||1,1.6),w=Math.max(1,Math.round(el.clientWidth*dpr)),h=Math.max(1,Math.round(el.clientHeight*dpr));if(el.width!==w||el.height!==h){el.width=w;el.height=h;}gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(uTime,time);gl.uniform2f(uMouse,pointer.current[0],pointer.current[1]);gl.uniform1f(uAspect,w/h);gl.drawArrays(gl.TRIANGLES,0,data.length/7);}
-   const start=performance.now(),offset=elapsed.current;let last=0;function frame(now:number){if(disposed)return;if(visible&&now-last>30){elapsed.current=offset+(now-start)/1000;draw(elapsed.current);last=now;}raf=requestAnimationFrame(frame);}
-   draw(elapsed.current);setReady(true);observer=new ResizeObserver(()=>draw(elapsed.current));observer.observe(el);
+   const start=performance.now(),offset=elapsed.current;let last=0;function frame(now:number){if(disposed)return;if(visible&&inViewport&&now-last>15){elapsed.current=offset+(now-start)/1000;draw(elapsed.current);last=now;}raf=requestAnimationFrame(frame);}
+   draw(elapsed.current);setReady(true);observer=new ResizeObserver(()=>draw(elapsed.current));observer.observe(el);intersection=new IntersectionObserver(([entry])=>{inViewport=entry?.isIntersecting??false;});intersection.observe(el);
    const onVisibility=()=>{visible=!document.hidden;};document.addEventListener("visibilitychange",onVisibility);
    const loss=(e:Event)=>{e.preventDefault();setReady(false);clean();};el.addEventListener("webglcontextlost",loss);
    if(!paused)raf=requestAnimationFrame(frame);
@@ -36,6 +36,6 @@ export function ExpressionField({reduced}:{reduced:boolean}){
   <img className="art-fallback" src="/expression-field.svg" alt="" aria-hidden="true"/><canvas ref={canvas} aria-hidden="true" style={{opacity:ready&&!reduced?1:0}}/>
   <span className="art-script a" lang="zh" aria-hidden="true">你好</span><span className="art-script b" lang="ar" aria-hidden="true">مرحباً</span><span className="art-script c" lang="yo" aria-hidden="true">Ẹ káàbọ̀.</span>
   <div className="art-label"><span>The Expression Field</span><span>{ready&&!reduced?"Live geometry":"Still artwork"}</span></div>
-  <div className="art-footer"><p aria-hidden="true">Sound becomes form.<br/>Language becomes connection.</p>{!reduced&&<button type="button" onClick={()=>setPaused(v=>!v)} aria-pressed={paused}>{paused?"Resume art":"Pause art"}</button>}</div>
+  <div className="art-footer"><p aria-hidden="true">Sound becomes form.<br/>Language becomes connection.</p>{ready&&!reduced&&<button type="button" onClick={()=>setPaused(v=>!v)} aria-pressed={paused}>{paused?"Resume art":"Pause art"}</button>}</div>
  </div>;
 }

@@ -40,3 +40,9 @@ html{margin:0}body{margin:0}*{box-sizing:border-box}
 .ol[data-theme=light]{--control-line:#737d90}
 @media(prefers-color-scheme:light){.ol[data-theme=system]{--control-line:#737d90}}
 .ol .field input,.ol .field select,.ol .btn.secondary,.ol .icon-btn{border-color:var(--control-line)}
+
+/* Scale rem-based text and controls together; keep preview-only fixture unaffected. */
+html:has(.ol[data-scale=large]){font-size:112.5%}
+html:has(.ol[data-scale=extra]){font-size:125%}
+.ol[data-scale=large],.ol[data-scale=extra]{font-size:100%}
+.ol .navigation{min-width:0}.ol .art-label span{min-width:0;overflow-wrap:anywhere}.ol .art-footer p{min-width:0}
