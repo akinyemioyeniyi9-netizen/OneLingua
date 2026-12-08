@@ -70,7 +70,7 @@ jobs:
         run: |
           pnpm exec playwright install --with-deps chromium
           pnpm test:e2e
-      - name: Isolated candidate Babylon and multilingual ASR research
+      - name: Isolated candidate Babylon and ASR research
         timeout-minutes: 10
         run: |
           sudo apt-get update -qq

@@ -21,8 +21,8 @@ function pack(name,version,dir,licence){
  if(pkg.name!==name||pkg.version!==version||pkg.license!==licence)throw Error("package identity or licence mismatch: "+name+" "+pkg.license);
  report.packages.push({name,version,licence,integrity,bytes:statSync(tar).size});
 }
-const revision="ce70c25689c3694faf5ec8206517cd53f0cfb03f";
-const model="Xenova/whisper-tiny";
+const revision="2652e278597dfbdcae0e1fb71608abc7b39a991b";
+const model="Xenova/whisper-tiny.en";
 async function download(file,required=true){
  const out=join(root,"models",model,file);mkdirSync(resolve(out,".."),{recursive:true});
  try{
@@ -52,23 +52,24 @@ try{
   const result=await page.evaluate(async()=>{
    const B=window.BABYLON,canvas=document.querySelector("canvas");
    const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true,disableWebGL2Support:false});
-   const scene=new B.Scene(engine);
+   const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.02,.02,.02,1);
    const camera=new B.ArcRotateCamera("camera",Math.PI/3,Math.PI/3,9,new B.Vector3(0,0,0),scene);
    new B.HemisphericLight("light",new B.Vector3(0,1,0),scene);
    const mat=new B.StandardMaterial("material",scene);mat.diffuseColor=new B.Color3(.2,.6,.9);
    const meshes=Array.from({length:16},(_,i)=>{const m=B.MeshBuilder.CreateBox("box"+i,{size:.55},scene);m.position.set((i%4-1.5)*1.25,0,(Math.floor(i/4)-1.5)*1.25);m.material=mat;return m;});
    await scene.whenReadyAsync();
    for(let i=0;i<10;i++)scene.render();
+   const gl=engine._gl;const before=new Uint8Array(640*360*4);gl.readPixels(0,0,640,360,gl.RGBA,gl.UNSIGNED_BYTE,before);
    const start=performance.now();
    for(let i=0;i<120;i++){meshes.forEach((m,j)=>m.rotation.y=i*.03+j*.1);scene.render();}
-   const gl=engine._gl;gl.finish();
+   gl.finish();
    const elapsedMs=performance.now()-start;
    const pixels=new Uint8Array(640*360*4);gl.readPixels(0,0,640,360,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
-   let colored=0;for(let i=0;i<pixels.length;i+=4)if(pixels[i+2]>pixels[i]+15&&pixels[i+2]>pixels[i+1]+5)colored++;
-   const info={version:B.Engine.Version,webGL:engine.webGLVersion,meshes:scene.meshes.length,frames:120,elapsedMs,framesPerSecond:120000/elapsedMs,coloredPixels:colored,renderer:gl.getParameter(gl.RENDERER),resolution:[640,360]};
+   let colored=0,changed=0;for(let i=0;i<pixels.length;i+=4){if(pixels[i+2]>pixels[i]+15&&pixels[i+2]>pixels[i+1]+5)colored++;if(Math.abs(pixels[i]-before[i])+Math.abs(pixels[i+1]-before[i+1])+Math.abs(pixels[i+2]-before[i+2])>24)changed++;}
+   const info={version:B.Engine.Version,webGL:engine.webGLVersion,meshes:scene.meshes.length,frames:120,elapsedMs,framesPerSecond:120000/elapsedMs,coloredPixels:colored,changedPixels:changed,renderer:gl.getParameter(gl.RENDERER),resolution:[640,360]};
    scene.dispose();engine.dispose();return info;
   });
-  if(result.version!=="9.38.1"||result.meshes!==16||result.coloredPixels<50||!(result.elapsedMs>0))throw Error("renderer verification failed "+JSON.stringify(result));
+  if(result.version!=="9.38.1"||result.meshes!==16||result.coloredPixels<50||result.coloredPixels>640*360*.9||result.changedPixels<50||!(result.elapsedMs>0))throw Error("renderer verification failed "+JSON.stringify(result));
   report.renderer={status:"PASS",...result,limit:"headless software-rendered benchmark only; not target-device FPS"};
  }catch(e){report.renderer={status:"FAIL",reason:String(e.message).slice(0,1200)};}
  try{
@@ -76,10 +77,10 @@ try{
   const base=join(root,"transformers/package/dist");
   if(!existsSync(join(base,"transformers.web.min.js")))throw Error("expected browser bundle unavailable");
   // Keep all inputs synthetic and block external requests inside the browser.
-  for(const f of ["config.json","generation_config.json","preprocessor_config.json","tokenizer.json","tokenizer_config.json","onnx/encoder_model_quantized.onnx","onnx/decoder_model_merged_quantized.onnx"])await download(f,f!=="generation_config.json");
   await download("README.md");
   const card=readFileSync(join(root,"models",model,"README.md"),"utf8");
   if(!/license:\s*apache-2\.0/i.test(card))throw Error("pinned model card licence not verified");
+  for(const f of ["config.json","generation_config.json","preprocessor_config.json","tokenizer.json","tokenizer_config.json","onnx/encoder_model_quantized.onnx","onnx/decoder_model_merged_quantized.onnx"])await download(f,f!=="generation_config.json");
   // Generate an original synthetic utterance using the runner's eSpeak engine.
   execFileSync("espeak-ng",["-v","en","-s","125","-w",join(root,"sample.wav"),"Hello world. I would like a cup of coffee."],{timeout:15000});
   const result=await page.evaluate(async({model})=>{
@@ -92,14 +93,14 @@ try{
    const t0=performance.now();
    const transcribe=await pipeline("automatic-speech-recognition",model,{device:"wasm",dtype:"q8"});
    const initMs=performance.now()-t0,t1=performance.now();
-   const output=await transcribe(data,{language:"english",task:"transcribe",max_new_tokens:32});
+   const output=await transcribe(data,{max_new_tokens:32});
    const inferenceMs=performance.now()-t1;
    await transcribe.dispose();
    return {text:output.text,initMs,inferenceMs,sampleSeconds:data.length/16000};
   },{model});
   if(typeof result.text!=="string"||!result.text.trim()||!Number.isFinite(result.inferenceMs))throw Error("no valid ASR output");
   const normalized=result.text.toLowerCase().replace(/[^a-z ]/g,"");
-  report.speech={status:"PASS",...result,expected:"hello world i would like a cup of coffee",containsCoffee:normalized.includes("coffee"),model,revision,licence:"Apache-2.0",limit:"one synthetic English sample; no multilingual accuracy, pronunciation, or deployment approval"};
+  report.speech={status:"PASS",...result,expected:"hello world i would like a cup of coffee",containsCoffee:normalized.includes("coffee"),model,revision,licence:"Apache-2.0",limit:"English-only feasibility candidate; one synthetic sample, no multilingual accuracy, pronunciation, or deployment approval"};
  }catch(e){report.speech={status:"NOT VALIDATED",reason:String(e.message).slice(0,1200),model,revision};}
  report.blockedExternalBrowserRequests=blocked;
 }finally{
