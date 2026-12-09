@@ -19,8 +19,9 @@ const TAU=Math.PI*2;
 const positions=orbit.map((language,i)=>({language,angle:i*TAU/orbit.length}));
 const palette=["#234bc8","#08775c","#ac2853","#006f82","#6a30b8"];
 // All portraits share the same angle/time reference as the Earth. The front
-// portion of the orbit shows approximately five portraits; no carousel timer.
-export function orbitPosition(index:number,angle:number){const a=index*TAU/orbit.length-angle,z=Math.cos(a),x=Math.sin(a);return {x,z,visible:z>.65};}
+// portion of the orbit shows two to three widely separated portraits; no carousel timer.
+const FRONT_LIMIT=Math.cos(1.5*TAU/orbit.length);
+export function orbitPosition(index:number,angle:number){const a=index*TAU/orbit.length-angle,z=Math.cos(a),x=Math.sin(a);return {x,z,visible:z>FRONT_LIMIT};}
 export function V5World({reduced}:{reduced:boolean}){
  const holder=useRef<HTMLDivElement>(null),canvas=useRef<HTMLCanvasElement>(null),people=useRef<(HTMLDivElement|null)[]>([]),phase=useRef(0);
  const [visible,setVisible]=useState(true),[inView,setInView]=useState(true),[ready,setReady]=useState(false);
@@ -44,8 +45,8 @@ export function V5World({reduced}:{reduced:boolean}){
    ctx.putImageData(frame,0,0);
    const glow=ctx.createRadialGradient(cx,cy,r*.94,cx,cy,r*1.07);glow.addColorStop(0,"rgba(155,220,255,0)");glow.addColorStop(.54,"rgba(191,231,255,.8)");glow.addColorStop(1,"rgba(96,166,255,0)");ctx.fillStyle=glow;ctx.beginPath();ctx.arc(cx,cy,r*1.07,0,TAU);ctx.fill();
    let front=0;
-   positions.forEach((p,i)=>{const el=people.current[i];if(!el)return;const {x,z}=orbitPosition(i,a),opacity=Math.max(0,Math.min(1,(z-.65)/.12));if(z>.65)front++;
-    el.style.setProperty("--orbit-x",String(x));el.style.setProperty("--orbit-z",String(z));el.style.setProperty("--orbit-alpha",String(opacity));el.style.zIndex=String(Math.round(10+z*100));el.dataset.front=String(z>.65);
+   positions.forEach((p,i)=>{const el=people.current[i];if(!el)return;const {x,z,visible}=orbitPosition(i,a),opacity=Math.max(0,Math.min(1,(z-FRONT_LIMIT)/.055));if(visible)front++;
+    el.style.setProperty("--orbit-x",String(x));el.style.setProperty("--orbit-z",String(z));el.style.setProperty("--orbit-alpha",String(opacity));el.style.zIndex=String(Math.round(10+z*100));el.dataset.front=String(visible);
    });
    if(holder.current){holder.current.dataset.frontCount=String(front);holder.current.dataset.phase=a.toFixed(4);}
   };
@@ -60,9 +61,9 @@ export function V5World({reduced}:{reduced:boolean}){
   <div className="v5-earth-fallback"/>
   <div className="v5-human-orbit">{positions.map(({language},i)=><div className="v5-orbit-person" key={language} ref={el=>{people.current[i]=el;}} data-language={language} data-front={String(orbitPosition(i,0).visible)} style={{"--orbit-x":orbitPosition(i,0).x,"--orbit-z":orbitPosition(i,0).z,"--orbit-alpha":orbitPosition(i,0).visible?1:0} as React.CSSProperties}>
     <span className="v5-speech-bubble" lang={language} dir="auto" style={{background:palette[i%palette.length]}}>{catalogue[language][1]}</span>
-    <img src={"/brand/v5/portrait-"+language+"-concept.webp"} alt="" width={230} height={213} decoding="async"/>
+    <img src={"/brand/v5/portrait-"+language+"-cutout.svg"} alt="" width={230} height={213} decoding="async"/>
   </div>)}</div>
-  <svg className="v5-cinematic-ribbons" viewBox="0 0 800 340" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="v5-sweep" x1="0" x2="1"><stop stopColor="#00b3ae"/><stop offset=".27" stopColor="#f5b24a"/><stop offset=".59" stopColor="#ff6b6b"/><stop offset="1" stopColor="#7a6cf5"/></linearGradient><filter id="v5-ribbon-glow"><feGaussianBlur stdDeviation="5"/></filter></defs><path d="M-20 282 C180 390 490 185 820 247" stroke="url(#v5-sweep)" strokeWidth="32" fill="none" opacity=".48" filter="url(#v5-ribbon-glow)"/><path d="M-20 284 C180 380 490 172 820 237" stroke="url(#v5-sweep)" strokeWidth="19" fill="none" opacity=".84"/><path d="M-20 284 C180 380 490 172 820 237" stroke="#ffffff" strokeWidth="2" fill="none" opacity=".9"/><path d="M-20 309 C200 395 510 212 820 259" stroke="#8c82ff" strokeWidth="8" fill="none" opacity=".6"/></svg>
+  <svg className="v5-cinematic-ribbons" viewBox="0 0 800 340" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="v5-sweep" x1="0" x2="1"><stop stopColor="#00b3ae"/><stop offset=".27" stopColor="#f5b24a"/><stop offset=".59" stopColor="#ff6b6b"/><stop offset="1" stopColor="#7a6cf5"/></linearGradient><filter id="v5-ribbon-glow"><feGaussianBlur stdDeviation="5"/></filter></defs><path d="M-20 304 C180 346 490 276 820 302" stroke="url(#v5-sweep)" strokeWidth="32" fill="none" opacity=".48" filter="url(#v5-ribbon-glow)"/><path d="M-20 304 C180 346 490 276 820 302" stroke="url(#v5-sweep)" strokeWidth="19" fill="none" opacity=".84"/><path d="M-20 304 C180 346 490 276 820 302" stroke="#ffffff" strokeWidth="2" fill="none" opacity=".9"/><path d="M-20 322 C200 357 510 293 820 319" stroke="#8c82ff" strokeWidth="8" fill="none" opacity=".6"/></svg>
  </div>
  <div className="v5-sr-only"><p>Silent multilingual greetings. Fictional portraits; draft greeting text.</p><ul>{orbit.map(l=><li key={l}><span lang={l}>{catalogue[l][0]}: {catalogue[l][1]}</span></li>)}</ul></div>
  </div>;

@@ -8,8 +8,10 @@
  --v5-dusk:linear-gradient(110deg,#10121A,#4D4279 58%,#AC9BD1);
  --v5-solar:linear-gradient(110deg,#202536,#635F79 30%,#C98A68 65%,#F1DAC7);
  --v5-ribbon:linear-gradient(105deg,var(--v5-teal),var(--v5-champagne) 35%,var(--v5-coral) 64%,var(--v5-periwinkle));
- --v5-primary:linear-gradient(105deg,#A62A55,#8426A8 49%,#4923BE);
- --v5-primary-hover:linear-gradient(105deg,#902044,#732097 49%,#3C1CA4);
+ --v5-primary:linear-gradient(105deg,#B52F51,#9323A2 49%,#4923BE);
+ --v5-primary-hover:linear-gradient(105deg,#9D2444,#802098 49%,#3C1CA4);
+ --v5-progress:linear-gradient(90deg,var(--v5-champagne),var(--v5-coral) 38%,var(--v5-periwinkle) 75%,#4923BE);
+ --v5-icon-radius:12px;--v5-radius-action:999px;
  --v5-space-1:4px;--v5-space-2:8px;--v5-space-3:12px;--v5-space-4:16px;--v5-space-6:24px;--v5-space-8:32px;
  --v5-radius-control:12px;--v5-radius-card:16px;--v5-radius-feature:24px;
  --v5-time-fast:160ms;--v5-time-normal:220ms;--v5-easing:cubic-bezier(.2,.7,.2,1);
