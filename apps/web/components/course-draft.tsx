@@ -46,7 +46,7 @@ export function CourseDraft({accountId,offlineAvailable=true}:{accountId:string;
    <button type="submit" className="btn primary" disabled={busy||hasPending||!answer}>Check draft response</button></form>
    {hasPending&&<button type="button" className="btn secondary" disabled={busy} onClick={()=>{if(pending.current)void send(pending.current);}}>Retry pending draft response</button>}
    {progress&&<p>Independent correct: {progress.independentCorrect} · Independent retry: {progress.independentRetry} · Supported practice: {progress.assisted}{progress.review&&(" · Candidate review interval: "+progress.review.intervalDays+" day(s)")}</p>}
-   <p>Progress is a draft practice record, not validated mastery. This screen needs a connection. The local practice page provides an explicitly downloaded draft pack and durable offline queue.</p>
+   <p>Progress is a draft practice record, not validated mastery. This screen needs a connection. The separate practice page provides an explicitly downloaded draft pack and durable offline queue. Use only a private device and remove downloaded content before sharing it.</p>
    <div className="actions"><button type="button" className="btn secondary" disabled={busy||hasPending||index===0} onClick={()=>choose(index-1)}>Previous draft activity</button><button type="button" className="btn secondary" disabled={busy||hasPending||index===state.catalogue.activities.length-1} onClick={()=>choose(index+1)}>Next draft activity</button></div>
   </>}
   {state?.enrolled&&item&&<FoundationTransfer key={item.lesson} lesson={item.lesson}/>}
