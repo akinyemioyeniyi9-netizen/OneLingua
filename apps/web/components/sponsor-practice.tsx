@@ -2,7 +2,9 @@
 import {createContext,useContext,useState,type ReactNode,type FormEvent} from "react";
 import {DRAFT_ITEMS,DRAFT_LESSONS,DRAFT_TRACK,scoreCourseAttempt} from "../../../packages/domain/src/course-draft";
 const SponsorContext=createContext(false);
-export function SponsorPracticeProvider({enabled,children}:{enabled:boolean;children:ReactNode}){return <SponsorContext.Provider value={enabled}>{children}</SponsorContext.Provider>;}
+const HostedAccountContext=createContext(false);
+export function SponsorPracticeProvider({enabled,hostedAccounts=false,children}:{enabled:boolean;hostedAccounts?:boolean;children:ReactNode}){return <SponsorContext.Provider value={enabled}><HostedAccountContext.Provider value={hostedAccounts}>{children}</HostedAccountContext.Provider></SponsorContext.Provider>;}
+export function useHostedSponsorAccounts(){return useContext(HostedAccountContext);}
 export function useSponsorPractice(){return useContext(SponsorContext);}
 export function SponsorFoundations(){
  const [index,setIndex]=useState(0),[answer,setAnswer]=useState(""),[show,setShow]=useState(false),[assisted,setAssisted]=useState(false),[feedback,setFeedback]=useState(""),[completed,setCompleted]=useState<readonly string[]>([]);
