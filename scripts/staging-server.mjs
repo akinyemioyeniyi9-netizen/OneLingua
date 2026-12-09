@@ -45,7 +45,7 @@ const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, as
   const raw = req.url ?? "";
   const path = raw.split("?")[0];
   const image = path === "/_next/image" && new URLSearchParams(raw.slice(path.length+1)).get("url") === "/brand/approved-primary.png";
-  if (!(image || /^\/(?:$|_next\/static\/[A-Za-z0-9_./-]+$|brand\/[A-Za-z0-9_./-]+$|fonts\/[A-Za-z0-9_./-]+$)/.test(path)) ||
+  if (!(path === "/expression-field.svg" || image || /^\/(?:$|_next\/static\/[A-Za-z0-9_./-]+$|brand\/[A-Za-z0-9_./-]+$|fonts\/[A-Za-z0-9_./-]+$)/.test(path)) ||
       path.includes("..") || path.includes("//")) return reply(res, 404, "Unavailable in restricted preview");
   // Never forward the preview credential to the application.
   delete req.headers.authorization;
