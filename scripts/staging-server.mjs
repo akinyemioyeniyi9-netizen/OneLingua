@@ -44,10 +44,14 @@ const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, as
   // Only the landing application and its own assets; no APIs or fixture routes.
   const raw = req.url ?? "";
   const path = raw.split("?")[0];
-  if (!/^\/(?:$|_next\/[A-Za-z0-9_./-]+$|brand\/[A-Za-z0-9_./-]+$|fonts\/[A-Za-z0-9_./-]+$)/.test(path) ||
+  const image = path === "/_next/image" && new URLSearchParams(raw.slice(path.length+1)).get("url") === "/brand/approved-primary.png";
+  if (!(image || /^\/(?:$|_next\/static\/[A-Za-z0-9_./-]+$|brand\/[A-Za-z0-9_./-]+$|fonts\/[A-Za-z0-9_./-]+$)/.test(path)) ||
       path.includes("..") || path.includes("//")) return reply(res, 404, "Unavailable in restricted preview");
   // Never forward the preview credential to the application.
   delete req.headers.authorization;
+  for (const name of Object.keys(req.headers)) {
+    if (/^(?:x-middleware-|x-invoke-|x-nextjs-|x-now-route-matches$|x-matched-path$|next-action$)/i.test(name)) delete req.headers[name];
+  }
   try { await handle(req, res); } catch {
     if (!res.headersSent) reply(res, 500, "Preview unavailable");
     else res.destroy();

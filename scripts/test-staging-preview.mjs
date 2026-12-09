@@ -28,7 +28,7 @@ try {
   assert.equal(anonymous.status, 401);
   assert.match(anonymous.headers.get("www-authenticate") ?? "", /Basic/);
   assert.equal((await fetch(origin, { headers: { Authorization: "Basic " + Buffer.from("sponsor:wrong").toString("base64") } })).status, 401);
-  for (const path of ["/api/account","/api/fixture/session","/api/fixture/attempts","/engineering/fixture","/%61pi/account"]) {
+  for (const path of ["/api/account","/api/fixture/session","/api/fixture/attempts","/engineering/fixture","/%61pi/account","/_next/data/private/engineering/fixture.json","/_next/image?url=%2Fapi%2Faccount&w=256&q=75"]) {
     assert.equal((await fetch(origin+path,{headers:auth})).status, 404, path);
     assert.equal((await fetch(origin+path,{headers:auth,method:"POST"})).status, 405, path+" mutation");
   }
@@ -36,6 +36,9 @@ try {
   assert.equal(home.status, 200);
   assert.match(home.headers.get("cache-control") ?? "", /no-store/);
   assert.match(await home.text(), /OneLingua/);
+  const injected = await fetch(origin,{headers:{...auth,"x-invoke-path":"/engineering/fixture","x-middleware-rewrite":"/api/account","x-matched-path":"/api/account"}});
+  assert.equal(injected.status,200);
+  assert.match(await injected.text(),/OneLingua/);
   browser = await chromium.launch();
   for (const width of [1440,390]) {
     const context = await browser.newContext({ viewport: {width,height:900}, httpCredentials:{username:"sponsor",password}, reducedMotion:"reduce" });
