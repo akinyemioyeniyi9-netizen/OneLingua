@@ -17,7 +17,7 @@ if ((!sponsorMode&&env.ONELINGUA_PREVIEW_MODE !== "restricted") ||
   console.error("Restricted preview configuration invalid; refusing to listen.");
   process.exit(1);
 }
-if(sponsorMode)env.ONELINGUA_SPONSOR_GATEWAY=randomBytes(32).toString("hex");
+if(sponsorMode){env.ONELINGUA_SPONSOR_GATEWAY=randomBytes(32).toString("hex");env.ONELINGUA_DRAFT_PDF_DIR??=fileURLToPath(new URL("../.hosted-draft-pdfs",import.meta.url));}
 else delete env.ONELINGUA_SPONSOR_GATEWAY;
 env.NODE_ENV = "production";
 env.NEXT_TELEMETRY_DISABLED = "1";
@@ -25,6 +25,15 @@ const { default: next } = await import("next");
 const app = next({ dev: false, dir: fileURLToPath(new URL("../apps/web", import.meta.url)), hostname: "0.0.0.0", port });
 const handle = app.getRequestHandler();
 await app.prepare();
+let databaseReady=!sponsorMode;
+async function verifyDatabase(){
+ if(!sponsorMode)return;
+ let pool;
+ try{const {Pool}=await import("pg");const u=new URL(env.ONELINGUA_SPONSOR_DATABASE_URL);pool=new Pool({host:u.hostname,port:5432,user:u.username,password:decodeURIComponent(u.password),database:"onelingua",ssl:{rejectUnauthorized:true},max:1,connectionTimeoutMillis:5000,statement_timeout:5000});
+ const result=await pool.query("SELECT current_user AS role, current_database() AS db, has_table_privilege(current_user,'b2.sessions','INSERT') AS sessions, has_table_privilege(current_user,'b2.draft_course_attempts','INSERT') AS attempts, has_table_privilege(current_user,'b2.curriculum_roles','INSERT') AS role_insert, has_table_privilege(current_user,'b2.draft_course_attempts','UPDATE') AS attempt_update");const row=result.rows[0];databaseReady=row?.role==="onelingua_app"&&row.db==="onelingua"&&row.sessions&&row.attempts&&!row.role_insert&&!row.attempt_update;
+ console.log(databaseReady?"SPONSOR_DATABASE_READY: TLS verified; restricted role and grants verified":"SPONSOR_DATABASE_NOT_READY");
+ }catch{console.error("SPONSOR_DATABASE_NOT_READY");}finally{await pool?.end().catch(()=>{});}
+}
 const expected = Buffer.from("Basic " + Buffer.from("sponsor:" + env.ONELINGUA_PREVIEW_PASSWORD).toString("base64"));
 function allowed(header) {
   if (typeof header !== "string" || header.length !== expected.length) return false;
@@ -44,7 +53,7 @@ const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, as
   res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
   const read=req.method==="GET"||req.method==="HEAD";
   if (!read&&(!sponsorMode||req.method!=="POST")) return reply(res,405,"Method unavailable");
-  if (req.url === "/healthz"&&read) return reply(res, 200, "ok");
+  if (req.url === "/healthz"&&read) return reply(res,databaseReady?200:503,databaseReady?"ok":"unavailable");
   if (!allowed(req.headers.authorization)) {
     res.setHeader("WWW-Authenticate", 'Basic realm="OneLingua restricted preview", charset="UTF-8"');
     return reply(res, 401, "Restricted Sponsor preview");
@@ -73,5 +82,5 @@ const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, as
   }
 });
 server.on("upgrade", (_req, socket) => socket.destroy());
-server.listen(port, "0.0.0.0", () => console.log("Restricted preview listening"));
+server.listen(port, "0.0.0.0", () => {console.log("Restricted preview listening");void verifyDatabase();});
 for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => server.close(() => process.exit(0)));
