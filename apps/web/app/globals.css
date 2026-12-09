@@ -361,9 +361,9 @@ html:has(.ol[data-scale=extra]){font-size:125%}
 /* PR #14 transparent-source assets; exact original master remains intact. */
 .ol .header .brand,.ol[data-view=home] .header .brand,.ol .learner-header .brand{width:clamp(116px,14vw,192px);height:56px;background:transparent;border-radius:0}
 .ol .header .brand img,.ol .learner-header .brand img{width:100%;height:auto;object-fit:contain}
-.ol[data-theme=dark] .brand{background:transparent url('/brand/v5/logo-transparent-dark.svg') center/contain no-repeat}
+.ol[data-theme=dark] .header .brand,.ol[data-theme=dark][data-view=home] .header .brand,.ol[data-theme=dark] .learner-header .brand{background:transparent url('/brand/v5/logo-transparent-dark.svg') center/contain no-repeat}
 .ol[data-theme=dark] .brand img{opacity:0}
-@media(prefers-color-scheme:dark){.ol[data-theme=system] .brand{background:transparent url('/brand/v5/logo-transparent-dark.svg') center/contain no-repeat}.ol[data-theme=system] .brand img{opacity:0}}
+@media(prefers-color-scheme:dark){.ol[data-theme=system] .header .brand,.ol[data-theme=system][data-view=home] .header .brand,.ol[data-theme=system] .learner-header .brand{background:transparent url('/brand/v5/logo-transparent-dark.svg') center/contain no-repeat}.ol[data-theme=system] .brand img{opacity:0}}
 .ol .v5-footer-identity{position:relative}
 .ol .v5-footer-identity:before{content:"";display:block;width:min(100%,164px);height:48px;background:url('/brand/v5/logo-transparent-dark.svg') center/contain no-repeat}
 .ol .v5-footer-identity img{position:absolute;top:0;left:0;opacity:0;object-fit:contain;background:transparent}
