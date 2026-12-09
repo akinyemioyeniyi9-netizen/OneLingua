@@ -105,3 +105,29 @@ try {
   await browser?.close();
   if (child.exitCode === null) child.kill("SIGTERM");
 }
+
+ 
+// Exercise the hosted gateway without contacting a database. Invalid handle and
+// cross-origin tests must be rejected before any connection is opened.
+const sponsorOrigin="https://onelingua-web.onrender.com";
+const hostedEnv={...env,PORT:"10002",ONELINGUA_PREVIEW_MODE:"sponsor",ONELINGUA_PREVIEW_PASSWORD:password,ONELINGUA_SPONSOR_ORIGIN:sponsorOrigin,ONELINGUA_SPONSOR_DATABASE_URL:"postgresql://onelingua_app:unused@ep-test.invalid.neon.tech/onelingua?sslmode=require"};
+const hosted=launch(hostedEnv);
+const localHosted="http://127.0.0.1:10002";
+try{
+ let ready=false;
+ for(let i=0;i<100;i++){if(hosted.exitCode!==null)throw Error("Sponsor gateway exited");try{if((await fetch(localHosted+"/healthz")).status===200){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,250));}
+ assert(ready,"Sponsor gateway readiness");
+ for(const path of ["/","/signin","/register","/learn","/workspace","/api/account","/api/course-draft","/api/curriculum","/api/draft-pdf","/expression-field.svg"])assert.equal((await fetch(localHosted+path)).status,401,path+" private");
+ const login=JSON.stringify({action:"login",handle:"not_sponsor",password:"test-only-password"});
+ const mutation=(origin,headers={})=>({method:"POST",headers:{...auth,Origin:origin,"Content-Type":"application/json",...headers},body:login});
+ assert.equal((await fetch(localHosted+"/api/account",mutation("https://evil.test"))).status,403);
+ assert.equal((await fetch(localHosted+"/api/account",{method:"POST",headers:{Origin:sponsorOrigin,"Content-Type":"application/json","x-onelingua-sponsor-gateway":"a".repeat(64)},body:login})).status,401);
+ assert.equal((await fetch(localHosted+"/api/account",mutation(sponsorOrigin,{"x-onelingua-sponsor-gateway":"forged"}))).status,401,"gateway replaces injected proof and rejects other identity");
+ assert.equal((await fetch(localHosted+"/api/account",{...mutation(sponsorOrigin),body:JSON.stringify({action:"register",handle:"not_sponsor",password:"test-only-password"})})).status,409);
+ assert.equal((await fetch(localHosted+"/api/fixture/session",{headers:auth})).status,404);
+ assert.equal((await fetch(localHosted+"/engineering/draft/pack",{headers:auth})).status,404);
+ assert.equal((await fetch(localHosted+"/register",{headers:auth})).status,200);
+ const pageBody=await (await fetch(localHosted+"/register",{headers:auth})).text();
+ assert.match(pageBody,/Private Sponsor testing/);
+ console.log("SPONSOR_GATEWAY_PASS: private routes, cross-origin rejection, proof replacement and single identity");
+}finally{if(hosted.exitCode===null){hosted.kill("SIGTERM");await once(hosted,"exit");}}
