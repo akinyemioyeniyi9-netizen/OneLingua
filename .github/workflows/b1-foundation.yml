@@ -132,7 +132,7 @@ jobs:
         run: pnpm test:preview
       - name: Private hosted Sponsor resource build and TLS integration
         run: |
-          ONELINGUA_PREVIEW_MODE=sponsor node scripts/build-web.mjs --pdf-only
+          ONELINGUA_VERIFY_FONT_BOOTSTRAP=1 ONELINGUA_PREVIEW_MODE=sponsor node scripts/build-web.mjs --pdf-only
           bash scripts/test-hosted-sponsor-ci.sh
       - name: Isolated candidate Babylon and ASR research
         timeout-minutes: 10
