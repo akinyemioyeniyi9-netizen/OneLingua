@@ -8,14 +8,14 @@ test("A1 original draft expressions compose for every directed pair, no approved
  assert.equal(count,380);
 });
 test("PDF variants share exact original source, separate answers, correct scripts and no unsupported levels",()=>{
- for(const level of ["Pre-A1","A1"])for(const i of LANGUAGES)for(const t of LANGUAGES){if(i===t)continue;for(const type of STARTER_PDF_TYPES){const s=draftPdfSpec(i,t,level,type)!;assert.ok(s);assert.equal(s.status,"draft-not-reviewed");assert.equal(s.items.length,level==="A1"?6:5);assert.equal(s.items.every(x=>x.example===null),type==="workbook");const html=draftPdfHtml(s);assert.match(html,/NOT REVIEWED/);assert.ok(html.includes('lang="'+i+'" dir="auto"'));if(type!=="workbook")assert.ok(html.includes('lang="'+t+'" dir="auto"'));}}
- assert.equal(draftPdfSpec("en","en","A1","workbook"),null);assert.ok(draftPdfSpec("en","fr","B2","workbook"));assert.equal(draftPdfSpec("en","fr","A1","../anything"),null);
+ for(const level of ["Pre-A1","A1"])for(const i of LANGUAGES)for(const t of LANGUAGES){if(i===t)continue;for(const type of STARTER_PDF_TYPES){const s=draftPdfSpec(i,t,level,type)!;assert.ok(s);assert.equal(s.status,"draft-not-reviewed");assert.equal(s.items.length,level==="A1"?6:5);assert.equal(s.items.every(x=>x.example===null),type!=="phrase-guide");if(type==="answer-key")assert.ok(s.items.every(x=>x.answers?.length===1));const html=draftPdfHtml(s);assert.match(html,/NOT REVIEWED/);assert.ok(html.includes('lang="'+i+'" dir="auto"'));if(type!=="workbook")assert.ok(html.includes('lang="'+t+'" dir="auto"'));}}
+ assert.equal(draftPdfSpec("en","en","A1","workbook"),null);assert.equal(draftPdfSpec("en","fr","B2","workbook"),null);assert.ok(draftPdfSpec("en","fr","B2","reading-collection"));assert.equal(draftPdfSpec("en","fr","A1","../anything"),null);
  const s=draftPdfSpec("en","fr","Pre-A1","phrase-guide")!;assert.ok(draftPdfHtml({...s,items:[{id:"x",meaning:"<script>bad</script>",example:"&"}]}).includes("&lt;script&gt;"));assert.ok(!draftPdfHtml({...s,items:[{id:"x",meaning:"<script>bad</script>",example:"&"}]}).includes("<script>"));
 });
 
 import {DRAFT_ITEMS,DRAFT_LESSONS} from "../packages/domain/src/course-draft.ts";
 test("all detailed French PDF categories use existing versioned interactive items; no invented other-pair content",()=>{
- for(const level of ["Pre-A1","A1"])for(const type of FOUNDATIONS_PDF_TYPES){const s=draftPdfSpec("en","fr",level,type)!;assert.ok(s?.items.length);assert.equal(s.masterVersion,["coursebook","revision-guide","assessment-practice","foundations-answer-key"].includes(type)?"foundations-3+foundation-transfer-v2":"foundations-3");assert.ok(draftPdfSpec("ja","fr",level,type));for(const row of s.items){if(row.id.includes("-self-check-"))continue;const source=DRAFT_ITEMS.find(i=>i.id===row.id)!;assert.ok(source);assert.equal(DRAFT_LESSONS.find(l=>l.id===source.lesson)?.level,level);assert.notEqual(source.objective.skill,"listening");assert.equal(row.meaning,source.activity.instruction);if(type==="assessment-practice"){assert.equal(row.teaching,undefined);assert.equal(row.answers,undefined);}else if(type==="foundations-answer-key")assert.deepEqual(row.answers,source.activity.rubric?.variants);else assert.equal(row.teaching,source.teaching);}
+ for(const level of ["Pre-A1","A1"])for(const type of FOUNDATIONS_PDF_TYPES){const s=draftPdfSpec("en","fr",level,type)!;assert.ok(s?.items.length);assert.equal(s.masterVersion,["coursebook","revision-guide","assessment-practice","foundations-answer-key"].includes(type)?"foundations-3+foundation-transfer-v2":"foundations-3");assert.equal(!!draftPdfSpec("ja","fr",level,type),!["coursebook","revision-guide","assessment-practice"].includes(type));for(const row of s.items){if(row.id.includes("-self-check-"))continue;const source=DRAFT_ITEMS.find(i=>i.id===row.id)!;assert.ok(source);assert.equal(DRAFT_LESSONS.find(l=>l.id===source.lesson)?.level,level);assert.notEqual(source.objective.skill,"listening");assert.equal(row.meaning,source.activity.instruction);if(type==="assessment-practice"){assert.equal(row.teaching,undefined);assert.equal(row.answers,undefined);}else if(type==="foundations-answer-key")assert.deepEqual(row.answers,source.activity.rubric?.variants);else assert.equal(row.teaching,source.teaching);}
  const html=draftPdfHtml(s);assert.match(html,/NOT REVIEWED/);assert.ok(!html.includes("CEFR certified"));}
 });
 
@@ -37,15 +37,15 @@ test("all supported pair-level PDF specifications expose only real source materi
  for(const i of LANGUAGES)for(const t of LANGUAGES){if(i===t)continue;for(const level of ["Pre-A1","A1","A2","B1","B2","C1","C2"] as const){
   tracks++;
   const reading=level!=="Pre-A1"&&level!=="A1";
-  const expected=[...STARTER_PDF_TYPES,...FOUNDATIONS_PDF_TYPES];
+  const detailed=!reading&&i==="en"&&t==="fr";const expected=detailed?[...STARTER_PDF_TYPES,...FOUNDATIONS_PDF_TYPES]:reading?["phrase-guide","vocabulary-guide","grammar-guide","phonetics-guide","reading-collection","foundations-answer-key"]:[...STARTER_PDF_TYPES,"vocabulary-guide","grammar-guide","phonetics-guide","reading-collection","foundations-answer-key"];
   for(const type of [...STARTER_PDF_TYPES,...FOUNDATIONS_PDF_TYPES]){
    const s=draftPdfSpec(i,t,level,type);assert.equal(!!s,expected.includes(type),i+"-"+t+" "+level+" "+type);if(!s)continue;count++;
    assert.ok(s.items.length);const html=draftPdfHtml(s);assert.match(html,/NOT REVIEWED/);assert.match(html,/<html lang="en">/);assert.equal((html.match(/<h1>/g)||[]).length,1);
    if(type==="assessment-practice"||type==="workbook"){assert.ok(s.items.every(x=>!x.answers&&!x.teaching&&x.example===null));assert.match(html,/Write your response here:/);assert.ok(!html.includes("________________________________"));}
-   if(reading&&["answer-key","foundations-answer-key","coursebook","revision-guide"].includes(type))assert.ok(s.items.every(x=>x.answers?.length&&x.teaching&&x.passage));
+   if(reading&&type==="foundations-answer-key")assert.ok(s.items.every(x=>x.answers?.length&&x.teaching&&x.passage));
   }
  }}
- assert.equal(tracks,2660);assert.equal(count,29260);
+ assert.equal(tracks,2660);assert.equal(count,17486); // 11,774 unavailable category/track combinations remain in B7; no fabricated documents.
 });
 
 import {studyExtract,extractMaster,extractLocalisation,EXTRACT_ROWS,EXTRACT_VERSION} from "../packages/domain/src/resource-extracts.ts";
@@ -79,4 +79,14 @@ test("French foundation transfer tasks are sourced consistently and assessment a
  assert.equal(p.meaning,prompt);assert.equal(p.answers,undefined);assert.equal(p.teaching,undefined);assert.equal(p.note,undefined);assert.deepEqual(a.answers,[model]);
  }
  }
+});
+
+test("resource contracts prevent duplicate coursebooks, assessments and reading aliases",()=>{
+ const pair=["en","pl"] as const,level="Pre-A1";
+ for(const type of ["coursebook","revision-guide","assessment-practice"])assert.equal(draftPdfSpec(...pair,level,type),null);
+ const phrase=draftPdfSpec(...pair,level,"phrase-guide")!,vocabulary=draftPdfSpec(...pair,level,"vocabulary-guide")!,workbook=draftPdfSpec(...pair,level,"workbook")!,key=draftPdfSpec(...pair,level,"answer-key")!,reading=draftPdfSpec(...pair,level,"reading-collection")!,readingKey=draftPdfSpec(...pair,level,"foundations-answer-key")!;
+ assert.notDeepEqual(phrase.items,vocabulary.items);assert.deepEqual(workbook.items.map(x=>x.id),key.items.map(x=>x.id));assert.ok(workbook.items.every(x=>!x.answers&&x.example===null));assert.deepEqual(key.items.map(x=>x.answers?.[0]),phrase.items.map(x=>x.example));assert.deepEqual(readingKey.items.map(x=>x.id),reading.items.map(x=>x.id));assert.ok(readingKey.items.every(x=>x.answers?.length));
+ for(const level of ["Pre-A1","A1"]){const course=draftPdfSpec("en","fr",level,"coursebook")!,revision=draftPdfSpec("en","fr",level,"revision-guide")!;assert.ok(course.items.length>revision.items.length);assert.match(draftPdfHtml(revision),/condensed review/);}
+ for(const level of ["A2","B1","B2","C1","C2"])for(const type of ["coursebook","revision-guide","assessment-practice","workbook","answer-key"])assert.equal(draftPdfSpec("en","pl",level,type),null);
+ assert.match(draftPdfHtml(readingKey),/Reading practice answer key/);
 });
