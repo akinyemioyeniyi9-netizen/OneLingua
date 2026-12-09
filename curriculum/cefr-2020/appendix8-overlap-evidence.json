@@ -18,13 +18,13 @@
   ],
   "sourceBandChecks": 179,
   "visualVerifiedPages": {
+    "259": 10,
     "260": 19,
     "261": 20,
     "262": 16,
     "263": 20
   },
   "visualOutstandingPages": [
-    259,
     264,
     265,
     266,
@@ -91,8 +91,26 @@
   "mandatoryCoreContribution": 0,
   "limitations": [
     "Text matching is not semantic equivalence. Simhash is a screening method only; no near-duplicate or semantic conclusion follows from distance.",
-    "Visual pages 259,264–268 inaccessible through current retrieval; p268 not present in extracted text.",
+    "Visual pages 264–268 remain inaccessible; p268 not present in extracted text.",
     "Same-heading and related-heading references are reviewer candidates, not validated descriptor mappings.",
     "Original workbook not committed; optional source-bound recheck requires the supplied workbook. CI verifies pinned evidence and metadata integrity only."
-  ]
+  ],
+  "visualEvidenceAddendum": {
+    "page": 259,
+    "source": "https://rm.coe.int/common-european-framework-of-reference-for-languages-learning-teaching/16809ea0d4#page=259",
+    "verification": "Rendered official page visually inspected: C2 3, C1 1, B2 4, B1 2. Introductory example excluded.",
+    "date": "2026-12-09"
+  },
+  "sourceCalibrationEvidence": {
+    "url": "https://www.coe.int/en/web/common-european-framework-reference-languages/bank-of-%20supplementary-descriptors",
+    "status": "publisher-confirmed-validated-and-scaled",
+    "scope": "Original Appendix 8 source descriptors only; does not validate OneLingua equivalence mappings or curriculum."
+  },
+  "qualifiedReviewRegister": {
+    "path": "appendix8-semantic-review.tsv",
+    "occurrences": 179,
+    "decisionsApproved": 0,
+    "decisionStatus": "pending",
+    "purpose": "Reviewer work queue with exact same-band and other-band candidate IDs; not a semantic finding."
+  }
 }

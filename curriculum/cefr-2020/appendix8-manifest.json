@@ -58,9 +58,9 @@
     "individual": 90,
     "signing": 70
   },
-  "sourceBasis": "Official PDF and Goethe-Institut hosted copy: identical extracted Appendix 8 text on nine descriptor-bearing pages; every occurrence and band independently segmented. Official page images 260–263 confirmed.",
+  "sourceBasis": "Official PDF and Goethe-Institut hosted copy: identical extracted Appendix 8 text on nine descriptor-bearing pages; every occurrence and band independently segmented. Official page images 259–263 confirmed.",
   "limitations": [
-    "Page images for 259 and 264–268 not retrievable; p268 absent from text extraction.",
+    "Page images for 264–268 not retrievable; p268 absent from text extraction.",
     "306,448 normalized-text fingerprint comparisons found no exact matches; semantic equivalence not established. Heading crosswalk is candidate metadata only.",
     "Above C2 remains supplementary source metadata.",
     "Qualified independent sign-off and copyright permission outstanding."
