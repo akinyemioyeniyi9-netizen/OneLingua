@@ -70,10 +70,10 @@ jobs:
           docker exec -i "${{ job.services.postgres.id }}" createdb -U postgres onelingua_sponsor_test
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua_sponsor_test < infra/hosted-migrations/001_sponsor_schema.sql
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua_sponsor_test <<'SQL'
-          DO $ BEGIN
+          DO $checks$ BEGIN
             IF NOT has_table_privilege('onelingua_app','b2.accounts','INSERT') OR has_table_privilege('onelingua_app','b2.curriculum_roles','INSERT') OR has_table_privilege('onelingua_app','b2.draft_course_attempts','UPDATE') THEN RAISE EXCEPTION 'Hosted role grants invalid'; END IF;
             IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='sponsor_single_identity' AND conrelid='b2.accounts'::regclass) THEN RAISE EXCEPTION 'Single identity constraint missing'; END IF;
-          END $;
+          END $checks$;
           SQL
       - name: Pure domain and security tests
         run: pnpm test
