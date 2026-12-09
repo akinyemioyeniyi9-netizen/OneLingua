@@ -1,8 +1,8 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {LANGUAGES,type Language} from "../../../packages/domain/src/preferences";
+import {LAND} from "./v5-earth-land";
 
-// Exact draft greeting inventory from ONE-004 V5 candidate. Not qualified linguistic review.
 const catalogue:Record<Language,readonly [string,string,string]> = {
  en:["English","Hello","en-GB"],yo:["Yorùbá","Ẹ n lẹ́","yo-NG"],fr:["Français","Bonjour","fr-FR"],
  es:["Español","Hola","es-ES"],de:["Deutsch","Hallo","de-DE"],pt:["Português","Olá","pt-PT"],
@@ -13,33 +13,57 @@ const catalogue:Record<Language,readonly [string,string,string]> = {
  pl:["Polski","Dzień dobry","pl-PL"],ro:["Română","Bună","ro-RO"]
 };
 const orbit:Language[]=["en","yo",...LANGUAGES.filter(l=>l!=="en"&&l!=="yo")];
-const portraits=new Set<Language>(LANGUAGES);
+
+export const ORBIT_SECONDS=64;
+const TAU=Math.PI*2;
+const positions=orbit.map((language,i)=>({language,angle:i*TAU/orbit.length}));
+const palette=["#234bc8","#08775c","#ac2853","#006f82","#6a30b8"];
+// All portraits share the same angle/time reference as the Earth. The front
+// portion of the orbit shows approximately five portraits; no carousel timer.
+export function orbitPosition(index:number,angle:number){const a=index*TAU/orbit.length-angle,z=Math.cos(a),x=Math.sin(a);return {x,z,visible:z>.65};}
 export function V5World({reduced}:{reduced:boolean}){
- const [index,setIndex]=useState(0),[paused,setPaused]=useState(false),[visible,setVisible]=useState(true),[inView,setInView]=useState(true),[status,setStatus]=useState("");
- const holder=useRef<HTMLDivElement>(null),canvas=useRef<HTMLCanvasElement>(null),phase=useRef(0);
- const active=orbit[index],entry=catalogue[active],running=!reduced&&!paused&&visible&&inView;
+ const holder=useRef<HTMLDivElement>(null),canvas=useRef<HTMLCanvasElement>(null),people=useRef<(HTMLDivElement|null)[]>([]),phase=useRef(0);
+ const [visible,setVisible]=useState(true),[inView,setInView]=useState(true),[ready,setReady]=useState(false);
+ const running=!reduced&&visible&&inView;
  useEffect(()=>{const change=()=>setVisible(!document.hidden);change();document.addEventListener("visibilitychange",change);const node=holder.current;const watcher=node&&typeof IntersectionObserver!=="undefined"?new IntersectionObserver(([e])=>setInView(e.isIntersecting)):null;if(node)watcher?.observe(node);return()=>{document.removeEventListener("visibilitychange",change);watcher?.disconnect();};},[]);
- useEffect(()=>{if(!running)return;const id=window.setInterval(()=>{setIndex(i=>(i+1)%orbit.length);},5000);return()=>window.clearInterval(id);},[running]);
  useEffect(()=>{
   const node=canvas.current;if(!node)return;const ctx=node.getContext("2d");if(!ctx)return;
-  let frame=0,last=0;const draw=()=>{const w=node.width,h=node.height,r=Math.min(w,h)*.43,cx=w/2,cy=h/2;ctx.clearRect(0,0,w,h);
-   const gradient=ctx.createRadialGradient(cx-r*.3,cy-r*.35,5,cx,cy,r);gradient.addColorStop(0,"#72d7ef");gradient.addColorStop(.55,"#4167c7");gradient.addColorStop(1,"#0b1b3f");ctx.fillStyle=gradient;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
-   const project=(lat:number,lon:number)=>{const y=Math.sin(lat),x=Math.cos(lat)*Math.sin(lon),z=Math.cos(lat)*Math.cos(lon),tilt=.24;return [cx+r*x,cy-r*(y*Math.cos(tilt)-z*Math.sin(tilt)),z*Math.cos(tilt)+y*Math.sin(tilt)];};
-   const line=(points:number[][])=>{ctx.beginPath();let pen=false;for(const p of points){if(p[2]>=0){if(!pen)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);pen=true;}else pen=false;}ctx.stroke();};
-   ctx.strokeStyle="rgba(230,248,255,.68)";ctx.lineWidth=1.15;
-   for(let j=-3;j<=3;j++){const pts=[];for(let i=0;i<=100;i++)pts.push(project(j*Math.PI/8,i*Math.PI/50));line(pts);}
-   for(let j=0;j<12;j++){const pts=[];for(let i=0;i<=64;i++)pts.push(project(-Math.PI/2+i*Math.PI/64,j*Math.PI/6+phase.current));line(pts);}
-   ctx.strokeStyle="#cbd5ff";ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();
+  const texture=document.createElement("canvas");texture.width=720;texture.height=360;const tc=texture.getContext("2d");if(!tc)return;
+  tc.fillStyle="#1356aa";tc.fillRect(0,0,720,360);tc.fillStyle="#c2a578";tc.strokeStyle="#ead4a4";tc.lineWidth=.65;
+  for(const polygon of LAND){tc.beginPath();for(const ring of polygon){ring.forEach(([lon,lat],i)=>{const x=(lon+180)*2,y=(90-lat)*2;if(i)tc.lineTo(x,y);else tc.moveTo(x,y);});tc.closePath();}tc.fill("evenodd");tc.stroke();}
+  const map=tc.getImageData(0,0,720,360).data,w=node.width,h=node.height,cx=w/2,cy=h/2,r=Math.min(w,h)*.465,frame=ctx.createImageData(w,h);
+  const samples:{idx:number;lon:number;lat:number;light:number;rim:number}[]=[];
+  const tilt=.25,ct=Math.cos(tilt),st=Math.sin(tilt);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const nx=(x-cx)/r,ny=(cy-y)/r,q=nx*nx+ny*ny;if(q>1)continue;const nz=Math.sqrt(1-q),lat=Math.asin(Math.max(-1,Math.min(1,ny*ct+nz*st))),lon=Math.atan2(nx,nz*ct-ny*st);samples.push({idx:4*(y*w+x),lon,lat,light:.51+.49*Math.max(0,-.38*nx+.44*ny+.81*nz),rim:Math.pow(1-nz,2.3)});}
+  let raf=0,last=0,previous=0;
+  const draw=()=>{
+   const a=phase.current;
+   for(const s of samples){const tx=Math.floor(((s.lon+a)/TAU+.5)%1*720+720)%720,ty=Math.max(0,Math.min(359,Math.floor((.5-s.lat/Math.PI)*360))),i=(ty*720+tx)*4,d=s.idx;
+    frame.data[d]=Math.min(255,map[i]*s.light+s.rim*42);frame.data[d+1]=Math.min(255,map[i+1]*s.light+s.rim*110);frame.data[d+2]=Math.min(255,map[i+2]*s.light+s.rim*160);frame.data[d+3]=255;
+   }
+   ctx.putImageData(frame,0,0);
+   const glow=ctx.createRadialGradient(cx,cy,r*.94,cx,cy,r*1.07);glow.addColorStop(0,"rgba(155,220,255,0)");glow.addColorStop(.54,"rgba(191,231,255,.8)");glow.addColorStop(1,"rgba(96,166,255,0)");ctx.fillStyle=glow;ctx.beginPath();ctx.arc(cx,cy,r*1.07,0,TAU);ctx.fill();
+   let front=0;
+   positions.forEach((p,i)=>{const el=people.current[i];if(!el)return;const {x,z}=orbitPosition(i,a),opacity=Math.max(0,Math.min(1,(z-.65)/.12));if(z>.65)front++;
+    el.style.setProperty("--orbit-x",String(x));el.style.setProperty("--orbit-z",String(z));el.style.setProperty("--orbit-alpha",String(opacity));el.style.zIndex=String(Math.round(10+z*100));el.dataset.front=String(z>.65);
+   });
+   if(holder.current){holder.current.dataset.frontCount=String(front);holder.current.dataset.phase=a.toFixed(4);}
   };
-  const tick=(now:number)=>{if(!last||now-last>=30){phase.current=(phase.current+Math.min(now-last,60)*.00025)%(Math.PI*2);last=now;draw();}frame=requestAnimationFrame(tick);};
-  draw();if(running)frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame);
- },[running]);
- const advance=(by:number)=>{setIndex(i=>(i+by+orbit.length)%orbit.length);setStatus("Greeting selection changed.");};
- return <div ref={holder} className="v5-world" data-testid="v5-globe" data-language={active} data-motion={running?"running":"still"}>
-  <div className="v5-world-art"><canvas width={420} height={420} ref={canvas} aria-hidden="true"/><div className="v5-orbit-ribbon" aria-hidden="true"/>
-  {portraits.has(active)&&<figure className="v5-portrait"><img key={active} src={"/brand/v5/portrait-"+active+"-concept.webp"} alt="" width={230} height={213}/><figcaption>Concept portrait</figcaption></figure>}
-  <div className="v5-greeting"><span className="v5-world-kicker">The World Speaks · {index+1}/{orbit.length}</span><strong lang={active} dir="auto">{entry[1]}</strong><span lang={active} dir="auto">{entry[0]}</span></div></div>
-  <div className="v5-world-controls"><button className="btn secondary small" type="button" onClick={()=>advance(-1)}>Previous greeting</button>{!reduced&&<button className="btn secondary small" type="button" onClick={()=>setPaused(v=>!v)} aria-pressed={paused}>{paused?"Resume globe":"Pause globe"}</button>}<button className="btn secondary small" type="button" onClick={()=>advance(1)}>Next greeting</button><button className="btn secondary small" type="button" onClick={()=>{setIndex(0);setStatus("Greeting sequence restarted.");}}>Replay sequence</button></div>
-  <p className="v5-preview-caption">Silent multilingual greetings. Text and fictional concept portraits are draft materials; language review remains pending.</p><p className="status" role="status">{status}</p>
+  if(reduced)phase.current=0;
+  draw();setReady(true);
+  const tick=(now:number)=>{if(last)phase.current=(phase.current+Math.min(now-last,100)*TAU/(ORBIT_SECONDS*1000))%TAU;last=now;if(now-previous>40){draw();previous=now;}raf=requestAnimationFrame(tick);};
+  if(running)raf=requestAnimationFrame(tick);return()=>cancelAnimationFrame(raf);
+ },[running,reduced]);
+ return <div ref={holder} className="v5-world v5-cinematic-world" data-testid="v5-globe" data-motion={running?"running":"still"} data-ready={ready?"true":"false"}>
+ <div className="v5-cinematic-scene" aria-hidden="true">
+  <div className="v5-atmosphere"/><canvas className="v5-earth" width={360} height={360} ref={canvas}/>
+  <div className="v5-earth-fallback"/>
+  <div className="v5-human-orbit">{positions.map(({language},i)=><div className="v5-orbit-person" key={language} ref={el=>{people.current[i]=el;}} data-language={language} data-front={String(orbitPosition(i,0).visible)} style={{"--orbit-x":orbitPosition(i,0).x,"--orbit-z":orbitPosition(i,0).z,"--orbit-alpha":orbitPosition(i,0).visible?1:0} as React.CSSProperties}>
+    <span className="v5-speech-bubble" lang={language} dir="auto" style={{background:palette[i%palette.length]}}>{catalogue[language][1]}</span>
+    <img src={"/brand/v5/portrait-"+language+"-concept.webp"} alt="" width={230} height={213} decoding="async"/>
+  </div>)}</div>
+  <svg className="v5-cinematic-ribbons" viewBox="0 0 800 340" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="v5-sweep" x1="0" x2="1"><stop stopColor="#00b3ae"/><stop offset=".27" stopColor="#f5b24a"/><stop offset=".59" stopColor="#ff6b6b"/><stop offset="1" stopColor="#7a6cf5"/></linearGradient><filter id="v5-ribbon-glow"><feGaussianBlur stdDeviation="5"/></filter></defs><path d="M-20 282 C180 390 490 185 820 247" stroke="url(#v5-sweep)" strokeWidth="32" fill="none" opacity=".48" filter="url(#v5-ribbon-glow)"/><path d="M-20 284 C180 380 490 172 820 237" stroke="url(#v5-sweep)" strokeWidth="19" fill="none" opacity=".84"/><path d="M-20 284 C180 380 490 172 820 237" stroke="#ffffff" strokeWidth="2" fill="none" opacity=".9"/><path d="M-20 309 C200 395 510 212 820 259" stroke="#8c82ff" strokeWidth="8" fill="none" opacity=".6"/></svg>
+ </div>
+ <div className="v5-sr-only"><p>Silent multilingual greetings. Fictional portraits; draft greeting text.</p><ul>{orbit.map(l=><li key={l}><span lang={l}>{catalogue[l][0]}: {catalogue[l][1]}</span></li>)}</ul></div>
  </div>;
 }

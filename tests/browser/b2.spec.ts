@@ -66,9 +66,11 @@ test("V5 homepage, exact mark, self-hosted typography and full draft greeting in
  await expect(page.getByTestId("v5-language-grid").locator(".v5-language")).toHaveCount(20);
  await expect(page.locator(".v5-home-sections>section")).toHaveCount(9);
  const globe=page.getByTestId("v5-globe");await expect(globe).toHaveAttribute("data-motion","still");
- const seen=new Set<string>(),portraits=new Set<string>();for(let i=0;i<20;i++){seen.add((await globe.getAttribute("data-language"))!);const portrait=globe.locator(".v5-portrait img");await expect.poll(()=>portrait.evaluate((e:HTMLImageElement)=>e.naturalWidth)).toBeGreaterThan(0);portraits.add((await portrait.getAttribute("src"))!);await page.getByRole("button",{name:"Next greeting"}).click();}expect(portraits.size).toBe(20);
- expect(seen.size).toBe(20);expect(seen.has("en")&&seen.has("yo")).toBeTruthy();await expect(globe).toHaveAttribute("data-language","en");
- await expect(page.getByRole("button",{name:"Play local greeting"})).toHaveCount(0);
+ const portraits=globe.locator(".v5-orbit-person img");await expect(portraits).toHaveCount(20);
+ await expect.poll(()=>portraits.evaluateAll(nodes=>nodes.every(e=>(e as HTMLImageElement).naturalWidth>0))).toBeTruthy();
+ const paths=await portraits.evaluateAll(nodes=>nodes.map(n=>n.getAttribute("src")));expect(new Set(paths).size).toBe(20);
+ await expect(globe.locator(".v5-orbit-person[data-front=true]")).toHaveCount(5);
+ await expect(globe.locator("button")).toHaveCount(0);
  await expect(page.getByRole("button",{name:"Enable microphone signal"})).toBeDisabled();
  const families=await page.evaluate(async()=>{await document.fonts.load("600 16px Inter");await document.fonts.load("700 16px Montserrat");return {body:getComputedStyle(document.querySelector(".ol")!).fontFamily,heading:getComputedStyle(document.querySelector("h1")!).fontFamily,inter:document.fonts.check("600 16px Inter"),montserrat:document.fonts.check("700 16px Montserrat")};});
  expect(families.body).toContain("Inter");expect(families.heading).toContain("Montserrat");expect(families.inter&&families.montserrat).toBeTruthy();
@@ -92,7 +94,7 @@ test("V5 silent greetings and real private-preview support destinations",async({
  await page.addInitScript(()=>{Reflect.set(window,"__v5SpeechCalls",0);if("speechSynthesis" in window)Object.defineProperty(window.speechSynthesis,"speak",{configurable:true,value:()=>{Reflect.set(window,"__v5SpeechCalls",Number(Reflect.get(window,"__v5SpeechCalls"))+1);}});});
  await page.emulateMedia({reducedMotion:"reduce"});await page.goto("/");
  await expect(page.getByRole("button",{name:"Play local greeting"})).toHaveCount(0);
- for(let i=0;i<20;i++)await page.getByRole("button",{name:"Next greeting"}).click();
+ await expect(page.getByTestId("v5-globe").locator("button")).toHaveCount(0);
  expect(await page.evaluate(()=>Reflect.get(window,"__v5SpeechCalls"))).toBe(0);
  for(const [label,anchor,title] of [["Preview privacy notice","privacy","Preview privacy notice"],["Preview terms of access","terms","Preview terms of access"],["Copyright and attribution","copyright","Copyright and attribution"],["Cookies and storage","cookies","Cookies and storage"],["Help centre and error reporting","support","Help and support"],["Accessibility statement","accessibility","Accessibility"]]){
   await page.goto("/");await page.getByRole("navigation",{name:"Footer navigation"}).getByRole("link",{name:label,exact:true}).click();
@@ -102,4 +104,42 @@ test("V5 silent greetings and real private-preview support destinations",async({
 
 test("V5 actual 3D ribbon mesh and reduced-motion static fallback",async({page})=>{
  await page.emulateMedia({reducedMotion:"no-preference"});await page.goto("/");const mesh=page.locator(".v5-ribbon-mesh");await expect(mesh).toHaveAttribute("data-render","mesh");await mesh.scrollIntoViewIfNeeded();await page.getByRole("button",{name:"Pause logo motion"}).click();await expect(page.getByRole("button",{name:"Resume logo motion"})).toBeVisible();await page.emulateMedia({reducedMotion:"reduce"});await expect(mesh).toHaveAttribute("data-render","static");await expect(page.locator(".v5-logo-tilt>img")).toBeVisible();await expect(page.getByRole("button",{name:"Enable microphone signal"})).toBeDisabled();
+});
+
+test("V5 cinematic scene synchronises Earth and twenty people, with no hero playback controls",async({page})=>{
+ await page.emulateMedia({reducedMotion:"no-preference",colorScheme:"light"});await page.goto("/");
+ const globe=page.getByTestId("v5-globe");await expect(globe).toHaveAttribute("data-ready","true");await expect(globe).toHaveAttribute("data-motion","running");
+ await expect(globe.locator(".v5-orbit-person")).toHaveCount(20);
+ const before=await globe.getAttribute("data-phase");await expect.poll(()=>globe.getAttribute("data-phase")).not.toBe(before);
+ const phases=await globe.locator(".v5-orbit-person").evaluateAll(nodes=>nodes.map(n=>Number((n as HTMLElement).style.getPropertyValue("--orbit-x"))));
+ expect(phases.every(Number.isFinite)).toBeTruthy();expect(new Set(phases).size).toBeGreaterThan(10);
+ expect(Number(await globe.getAttribute("data-front-count"))).toBeGreaterThanOrEqual(5);expect(Number(await globe.getAttribute("data-front-count"))).toBeLessThanOrEqual(6);
+ await expect(globe.locator("button,audio,video")).toHaveCount(0);await page.screenshot({path:"test-results/v5-cinematic-light.png",fullPage:true});
+ await page.emulateMedia({reducedMotion:"reduce"});await expect(globe).toHaveAttribute("data-motion","still");await expect(globe).toHaveAttribute("data-phase","0.0000");
+ for(const [w,h] of [[390,844],[820,1180],[1440,1000]]){await page.setViewportSize({width:w,height:h});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();}
+ await page.emulateMedia({colorScheme:"dark"});await page.screenshot({path:"test-results/v5-cinematic-dark.png",fullPage:true});
+});
+
+test("V5 shared colour and typography contract on every existing public route",async({page})=>{
+ const routes=["/","/discover","/learn","/signin","/register","/recover","/onboarding","/workspace","/settings","/about"];
+ const primitives={"--v5-teal":"#00B3AE","--v5-coral":"#FF6B6B","--v5-champagne":"#F5B24A","--v5-periwinkle":"#7A6CF5","--v5-navy":"#0B1B3F"};
+ await page.emulateMedia({reducedMotion:"reduce",colorScheme:"light"});
+ for(const theme of ["light","dark"] as const){
+  await page.emulateMedia({colorScheme:theme});
+  for(const route of routes){
+   await page.goto(route);const root=page.locator(".ol");await expect(root).toBeVisible();
+   const values=await root.evaluate((el,keys)=>{const s=getComputedStyle(el);return {primitives:Object.fromEntries(keys.map(k=>[k,s.getPropertyValue(k).trim().toUpperCase()])),body:s.fontFamily,bg:s.backgroundColor,ink:s.color,scheme:s.colorScheme};},Object.keys(primitives));
+   expect(values.primitives).toEqual(primitives);expect(values.body).toContain("Inter");expect(values.scheme).toBe(theme);
+   expect(values.bg).toBe(theme==="light"?"rgb(247, 249, 254)":"rgb(20, 24, 34)");
+   expect(values.ink).toBe(theme==="light"?"rgb(11, 27, 63)":"rgb(247, 249, 254)");
+   const heading=page.locator("main h1").first();await expect(heading).toBeVisible();expect(await heading.evaluate(e=>getComputedStyle(e).fontFamily)).toContain("Montserrat");
+   for(const width of [320,768,1440]){await page.setViewportSize({width,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();}
+  }
+ }
+});
+
+test("V5 all twenty photographic destination tiles use one local atlas in catalogue order",async({page,request})=>{
+ const image=await request.get("/brand/v5/destination-atlas.png");expect(image.ok()).toBeTruthy();expect(image.headers()["content-type"]).toContain("image/png");
+ await page.emulateMedia({reducedMotion:"reduce"});await page.goto("/");const tiles=page.locator(".v5-photographic-destination");await expect(tiles).toHaveCount(20);
+ const styles=await tiles.evaluateAll(nodes=>nodes.map(n=>({index:(n as HTMLElement).dataset.destinationIndex,background:getComputedStyle(n).backgroundImage,position:getComputedStyle(n).backgroundPosition,size:getComputedStyle(n).backgroundSize})));expect(styles.map(x=>Number(x.index))).toEqual(Array.from({length:20},(_,i)=>i));expect(new Set(styles.map(x=>x.position)).size).toBe(20);expect(styles.every(x=>x.background.includes("/brand/v5/destination-atlas.png")&&x.size==="500% 400%")).toBeTruthy();
 });
