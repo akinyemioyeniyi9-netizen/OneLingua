@@ -2,6 +2,7 @@
 import { createServer } from "node:http";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { existsSync } from "node:fs";
 const env = process.env;
 const forbidden = ["ONELINGUA_FIXTURE_MODE", "ONELINGUA_B2_ACCOUNTS", "FIXTURE_SECRET", "DATABASE_URL", "B2_DATABASE_URL"];
 const sponsorMode=env.ONELINGUA_PREVIEW_MODE==="sponsor";
@@ -17,7 +18,7 @@ if ((!sponsorMode&&env.ONELINGUA_PREVIEW_MODE !== "restricted") ||
   console.error("Restricted preview configuration invalid; refusing to listen.");
   process.exit(1);
 }
-if(sponsorMode){env.ONELINGUA_SPONSOR_GATEWAY=randomBytes(32).toString("hex");env.ONELINGUA_DRAFT_PDF_DIR??=fileURLToPath(new URL("../.hosted-draft-pdfs",import.meta.url));}
+if(sponsorMode){env.ONELINGUA_SPONSOR_GATEWAY=randomBytes(32).toString("hex");env.ONELINGUA_DRAFT_PDF_DIR??=fileURLToPath(new URL("../.hosted-draft-pdfs",import.meta.url));const fonts=fileURLToPath(new URL("../.hosted-fonts/fonts.conf",import.meta.url));if(existsSync(fonts))env.FONTCONFIG_FILE=fonts;}
 else delete env.ONELINGUA_SPONSOR_GATEWAY;
 env.NODE_ENV = "production";
 env.NEXT_TELEMETRY_DISABLED = "1";
