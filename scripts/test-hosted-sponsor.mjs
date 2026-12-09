@@ -59,6 +59,9 @@ try{
  const polish="/api/draft-pdf?instruction=en&target=pl&level=Pre-A1&type=";
  const polishList=await json(polish+"list",200,{cookie});assert(!polishList.types.includes("coursebook"));assert(!polishList.types.includes("assessment-practice"));assert.equal((await request(polish+"coursebook",{cookie})).status,404);
  const [first,second]=await Promise.all([request(polish+"phrase-guide",{cookie}),request(polish+"phrase-guide",{cookie})]);assert.equal(first.status,200);assert.equal(second.status,200);const firstBytes=Buffer.from(await first.arrayBuffer()),secondBytes=Buffer.from(await second.arrayBuffer());assert.deepEqual(firstBytes,secondBytes);assert.equal(firstBytes.subarray(0,5).toString(),"%PDF-");
+ const polishWorkbook=await request(polish+"workbook",{cookie});assert.equal(polishWorkbook.status,200);
+ for(const bytes of [firstBytes,Buffer.from(await polishWorkbook.arrayBuffer())]){const info=spawnSync("pdfinfo",["-"],{input:bytes,encoding:"utf8"});assert.equal(info.status,0);assert.match(info.stdout,/^Pages:\s+1\s*$/m);const fonts=spawnSync("pdffonts",["-"],{input:bytes,encoding:"utf8"});assert.equal(fonts.status,0);assert.match(fonts.stdout,/SourceSans3/);const images=spawnSync("pdfimages",["-list","-"],{input:bytes,encoding:"utf8"});assert.equal(images.status,0);assert.match(images.stdout,/\bimage\b/);}
+ 
  const print=await request(pdfQuery+"workbook&format=print",{cookie});assert.equal(print.status,200);assert.match(await print.text(),/OneLingua/);
  // Verify direct downloads for multilingual resources not present in the initial generated set.
  for(const [instruction,target,level,type,ranges,word] of [
@@ -100,6 +103,7 @@ try{
    }
    if(width===1440){
     const side=page.getByRole("complementary",{name:"Learner sidebar"});
+    assert.equal(await navigation.locator("a:not(:has(svg))").count(),0);assert.equal(await side.evaluate(el=>getComputedStyle(el).scrollbarWidth),"thin");assert(await navigation.getByRole("link",{name:"Learn",exact:true}).evaluate(el=>el.getBoundingClientRect().height>=48));
     const before=await side.boundingBox();await page.getByRole("button",{name:"Collapse sidebar"}).click();const after=await side.boundingBox();assert(after.width<before.width);
     await page.getByRole("button",{name:"Expand sidebar"}).click();
    }else{
