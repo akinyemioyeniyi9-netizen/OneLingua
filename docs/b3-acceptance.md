@@ -43,3 +43,6 @@ Sponsor authorised descriptor retrieval/reconciliation and multilingual authorin
 
 ## Global production architecture
 Sponsor approved shared master + directed localisation production approach. 140 master slots; existing 20 starter masters and 380 localisations compose, preserving prior local exercises. Added reference lead register, read-only gap audit and exact-content release proof including modality/runtime constraints. Prior 783ac69 CI PASS. Official inventory, permission, all-level authoring, reviewer evidence, actual device/audio and other mandatory release evidence remain open. No new paid dependencies or release. See docs/curriculum-production.md.
+
+## Sponsor-approved supplementary PDF and A1 increment
+ONE-001–007 updated for SYN-005 (70 functional requirements), same master/localisation, primary interactive experience. CoE request received 9 Dec, pending rights decision. Added A1 partial draft expressions across all directed pairs, local-only source/hash-bound PDF generation/download for three formats, representative Unicode/RTL/script and text extraction CI. No claim of all resource types, all curriculum tracks, PDF accessibility certification or final acceptance. Exact-head CI pending. No paid services or deployment.

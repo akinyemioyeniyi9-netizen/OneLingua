@@ -27,3 +27,6 @@ Original multilingual starter: 100 authored target-language example strings (fiv
 
 ## Shared production architecture
 Sponsor approved master-content + localisation architecture. See [curriculum-production.md](curriculum-production.md). Existing 20 starter masters compose 380 localised drafts; separate French A1 draft remains. New version-bound content, assessment, transfer, rights and runtime gates prevent incomplete or mismatched tracks from publication. Official searchable source direct endpoint remains inaccessible, and permission request is prepared but not submitted. Zero verified complete tracks. Prior 783ac69 CI 48220154788 PASS; new exact-head validation pending.
+
+## Current incremental baseline
+Council of Europe application received 9 December 2026, permission and full source inventory pending. A1 everyday request draft content authored across all 20 languages (120 new original strings, 2,280 paired examples). All 760 Pre-A1/A1 pair-level tracks now have partial draft content; 1,900 tracks have no authored material; zero complete. Shared local PDF phrase guide/workbook/answer-key generator added under SYN-005; no public PDF distribution. Full global authoring and independent descriptor reconciliation remain open.

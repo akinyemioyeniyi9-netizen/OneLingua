@@ -4,10 +4,11 @@ import {MASTER_SLOTS,compose,contentIssues,type Master,type Localisation} from "
 import {LANGUAGES,LEVELS,parsePair} from "../packages/domain/src/learning.ts";
 import {REQUIRED_TRACKS,OFFICIAL_INVENTORY,inventoryIssues,type DescriptorInventory} from "../packages/domain/src/curriculum-coverage.ts";
 import {targetStarterMaster,directedStarterLocalisation} from "../packages/domain/src/multilingual-starters.ts";
+import {everydayMaster,everydayLocalisation} from "../packages/domain/src/everyday-production.ts";
 import {LANGUAGE_REFERENCE_LEADS} from "../packages/domain/src/language-reference-register.ts";
 const args=process.argv.slice(2),inputIndex=args.indexOf("--input"),inputPath=inputIndex>=0?args[inputIndex+1]:null;
 if(inputIndex>=0&&(!inputPath||inputPath.startsWith("--")))throw Error("Use --input PATH");
-const builtInMasters=LANGUAGES.map(targetStarterMaster),builtInLocalisations=REQUIRED_TRACKS.filter(t=>t.level==="Pre-A1").map(t=>directedStarterLocalisation(t.pair));
+const builtInMasters=LANGUAGES.flatMap(l=>[targetStarterMaster(l),everydayMaster(l)]),builtInLocalisations=REQUIRED_TRACKS.filter(t=>t.level==="Pre-A1"||t.level==="A1").map(t=>t.level==="Pre-A1"?directedStarterLocalisation(t.pair):everydayLocalisation(t.pair));
 if(args.includes("--template")){
  if(inputPath)throw Error("Choose --template or --input, not both");
  console.log(JSON.stringify({masters:[builtInMasters[0]],localisations:[builtInLocalisations.find(l=>l.pair.target===builtInMasters[0].target)],inventory:null},null,2)); 
@@ -36,7 +37,7 @@ if(args.includes("--template")){
   const candidate=compose(master,local),gaps=contentIssues(master,local,data.inventory);
   return {key:t.key,composed:!!candidate,contentReady:!!candidate&&gaps.length===0,issues:gaps};
  });
- const report={source:inputPath?"untrusted-local-authoring-input":"repository-starter-baseline",inventoryIssues:issues,masterSlots:slots.length,masterDrafts:slots.filter(s=>s.authored).length,requiredTracks:tracks.length,composedDraftTracks:tracks.filter(t=>t.composed).length,contentPolicyReadyTracks:tracks.filter(t=>t.contentReady).length,otherExistingDrafts:inputPath?[]:["en-fr:A1"],verifiedCompleteTracks:0,reviewTrust:"No verified release registry connected",referenceLeads:LANGUAGE_REFERENCE_LEADS,slots,tracks};
+ const report={source:inputPath?"untrusted-local-authoring-input":"repository-starter-baseline",inventoryIssues:issues,masterSlots:slots.length,masterDrafts:slots.filter(s=>s.authored).length,requiredTracks:tracks.length,composedDraftTracks:tracks.filter(t=>t.composed).length,contentPolicyReadyTracks:tracks.filter(t=>t.contentReady).length,otherExistingDrafts:inputPath?[]:["en-fr:Pre-A1/A1 extended foundations; already counted as tracks"],verifiedCompleteTracks:0,reviewTrust:"No verified release registry connected",referenceLeads:LANGUAGE_REFERENCE_LEADS,slots,tracks};
  console.log(JSON.stringify(report,null,2));
  if(args.includes("--require-complete"))process.exitCode=1; // only a trusted release registry may clear global completion; none is connected.
 }
