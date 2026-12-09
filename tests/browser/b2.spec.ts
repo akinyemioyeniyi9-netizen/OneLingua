@@ -1,8 +1,8 @@
 import {test,expect} from "@playwright/test";import AxeBuilder from "@axe-core/playwright";import {randomBytes} from "node:crypto";
 test("responsive landing, actual artwork fallback, catalogue and independent locale controls",async({page})=>{
- await page.goto("/");await expect(page.getByRole("heading",{level:1})).toContainText("One world.");
+ await page.goto("/");await expect(page.getByRole("heading",{level:1})).toContainText("Learn Any Language.");
  await expect(page.locator(".brand img")).toBeVisible();await expect.poll(()=>page.locator(".brand img").evaluate((e:HTMLImageElement)=>e.naturalWidth)).toBeGreaterThan(0);
- await expect(page.locator(".hero-art")).toHaveAttribute("data-render","live");const canvas=page.locator(".hero-art canvas");const before=await canvas.evaluate((c:HTMLCanvasElement)=>c.toDataURL());await expect.poll(()=>canvas.evaluate((c:HTMLCanvasElement)=>c.toDataURL()),{timeout:5000}).not.toBe(before);await page.getByRole("button",{name:"Pause art"}).click();await expect(page.getByRole("button",{name:"Resume art"})).toBeVisible();
+ await expect(page.locator(".hero-art")).toHaveAttribute("data-render","live");await page.locator(".hero-art").scrollIntoViewIfNeeded();const canvas=page.locator(".hero-art canvas");const before=await canvas.evaluate((c:HTMLCanvasElement)=>c.toDataURL());await expect.poll(()=>canvas.evaluate((c:HTMLCanvasElement)=>c.toDataURL()),{timeout:5000}).not.toBe(before);await page.getByRole("button",{name:"Pause art"}).click();await expect(page.getByRole("button",{name:"Resume art"})).toBeVisible();
  await page.emulateMedia({colorScheme:"dark"});await page.evaluate(()=>document.fonts.ready);for(const [name,w,h] of [["desktop",1440,1000],["tablet",820,1180],["mobile",390,844]] as const){await page.setViewportSize({width:w,height:h});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();await page.screenshot({path:"test-results/b2-"+name+".png",fullPage:true});}
  await page.emulateMedia({colorScheme:"light"});await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:"test-results/b2-light.png",fullPage:true});await page.setViewportSize({width:390,height:844});await page.getByRole("link",{name:"Explore languages"}).click();await expect(page.getByRole("heading",{name:"Find your next language."})).toBeVisible();await page.getByRole("textbox",{name:"Search languages"}).fill("Yorùbá");await expect(page.getByRole("heading",{name:"Yorùbá"})).toBeVisible();
  await page.getByRole("link",{name:"Settings"}).click();await page.getByLabel("Interface language").selectOption("ar");await expect(page.locator("html")).toHaveAttribute("dir","rtl");await page.getByLabel("Motion").selectOption("reduce");await page.getByLabel("Appearance").selectOption("dark");await page.reload();await expect(page.locator(".ol")).toHaveAttribute("data-motion","reduce");await expect(page.locator("html")).toHaveAttribute("dir","rtl");
@@ -57,3 +57,33 @@ test("B2 critical authenticated screens, recovery, accessibility and responsive 
  await page.getByRole("link",{name:"About OneLingua"}).click();await expect(page).toHaveURL(/\/about$/);await expect(page.getByRole("heading",{name:"One world. Every language."})).toBeVisible();
  expect((await request.get("/not-a-website-page")).status()).toBe(404);
  });
+
+test("V5 homepage, exact mark, self-hosted typography and full draft greeting inventory",async({page})=>{
+ await page.emulateMedia({reducedMotion:"reduce",colorScheme:"light"});
+ await page.goto("/");
+ const mark=page.locator(".header .brand img");await expect.poll(()=>mark.evaluate((e:HTMLImageElement)=>e.naturalWidth)).toBeGreaterThan(0);expect(await mark.getAttribute("src")).toContain("approved-global-dialogue.webp");
+ await expect(page.getByTestId("v5-feature-grid").locator("article")).toHaveCount(4);
+ await expect(page.getByTestId("v5-language-grid").locator(".v5-language")).toHaveCount(20);
+ await expect(page.locator(".v5-home-sections>section")).toHaveCount(9);
+ const globe=page.getByTestId("v5-globe");await expect(globe).toHaveAttribute("data-motion","still");
+ const seen=new Set<string>();for(let i=0;i<20;i++){seen.add((await globe.getAttribute("data-language"))!);await page.getByRole("button",{name:"Next greeting"}).click();}
+ expect(seen.size).toBe(20);expect(seen.has("en")&&seen.has("yo")).toBeTruthy();await expect(globe).toHaveAttribute("data-language","en");
+ await expect(page.getByRole("button",{name:"Play local greeting"})).toBeDisabled();
+ await expect(page.getByRole("button",{name:"Enable microphone signal"})).toBeDisabled();
+ const families=await page.evaluate(async()=>{await document.fonts.load("600 16px Inter");await document.fonts.load("700 16px Montserrat");return {body:getComputedStyle(document.querySelector(".ol")!).fontFamily,heading:getComputedStyle(document.querySelector("h1")!).fontFamily,inter:document.fonts.check("600 16px Inter"),montserrat:document.fonts.check("700 16px Montserrat")};});
+ expect(families.body).toContain("Inter");expect(families.heading).toContain("Montserrat");expect(families.inter&&families.montserrat).toBeTruthy();
+ await expect(page.getByRole("navigation",{name:"Footer navigation"})).toBeVisible();
+ for(const width of [320,390,768,1024,1440]){await page.setViewportSize({width,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();}
+});
+test("V5 local signal permission denial, no automatic microphone or sound",async({page})=>{
+ await page.addInitScript(()=>{Reflect.set(window,"__v5MicCalls",0);if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{configurable:true,value:async()=>{Reflect.set(window,"__v5MicCalls",Number(Reflect.get(window,"__v5MicCalls"))+1);throw new DOMException("Denied","NotAllowedError");}});});
+ await page.emulateMedia({reducedMotion:"no-preference"});await page.goto("/");
+ expect(await page.evaluate(()=>Reflect.get(window,"__v5MicCalls"))).toBe(0);
+ await page.getByRole("button",{name:"Enable microphone signal"}).click();
+ await expect(page.getByTestId("v5-logo-study").getByRole("status")).toContainText("Microphone permission denied or unavailable.");
+ expect(await page.evaluate(()=>Reflect.get(window,"__v5MicCalls"))).toBe(1);
+ await expect(page.getByRole("button",{name:"Stop microphone"})).toBeDisabled();
+ await page.getByRole("link",{name:"Settings",exact:true}).click();await expect(page.getByRole("button",{name:"Play sound preview"})).toBeDisabled();
+ await page.getByLabel("Brand sound").check();const response=page.waitForResponse(r=>r.url().includes("/brand/v5/signature-stereo-candidate.ogg")&&r.ok());await page.getByRole("button",{name:"Play sound preview"}).click();await response;
+ await page.getByLabel("Brand sound").uncheck();await expect(page.getByRole("button",{name:"Play sound preview"})).toBeDisabled();
+});

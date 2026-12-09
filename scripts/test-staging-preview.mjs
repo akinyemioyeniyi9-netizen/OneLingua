@@ -63,7 +63,7 @@ try {
       const page = await context.newPage();
       await page.goto(origin);
       await page.getByRole("heading",{level:1}).waitFor();
-      assert.match(await page.getByRole("heading",{level:1}).innerText(),/One world\./);
+      assert.match(await page.getByRole("heading",{level:1}).innerText(),/Learn Any Language\./);
       await page.locator(".brand img").waitFor();
       await page.waitForFunction(() => document.querySelector(".brand img")?.naturalWidth > 0);
       await page.waitForFunction(() => document.querySelector(".hero-art")?.getAttribute("data-render") === "static");
