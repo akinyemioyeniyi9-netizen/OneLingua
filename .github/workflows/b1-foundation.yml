@@ -130,6 +130,10 @@ jobs:
           pdftoppm -f 1 -l 1 -r 110 -png -singlefile "$ONELINGUA_DRAFT_PDF_DIR/draft-ko-hi-A1-phrase-guide.pdf" test-results/b3-pdf-ko-hi
       - name: Restricted preview security and browser smoke
         run: pnpm test:preview
+      - name: Private hosted Sponsor resource build and TLS integration
+        run: |
+          ONELINGUA_PREVIEW_MODE=sponsor node scripts/build-web.mjs --pdf-only
+          bash scripts/test-hosted-sponsor-ci.sh
       - name: Isolated candidate Babylon and ASR research
         timeout-minutes: 10
         run: |
