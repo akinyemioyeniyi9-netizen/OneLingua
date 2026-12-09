@@ -111,6 +111,7 @@ try{
    await visit("Study");await page.getByRole("heading",{name:"Language study"}).waitFor();
    await visit("Resources");await page.getByRole("link",{name:"Draft phrase guide PDF"}).waitFor();
    await visit("Learn");assert.equal(await page.getByLabel("Starter response").inputValue(),"unfinished response");
+   await page.goBack();await page.getByRole("heading",{name:"Resource library",exact:true}).waitFor();await page.goForward();await page.getByRole("heading",{name:"Français practice",exact:true}).waitFor();assert.equal(await page.getByLabel("Starter response").inputValue(),"unfinished response");
    const headerBefore=await page.locator(".learner-header").boundingBox();
    await page.locator(".learner-main").evaluate(el=>el.scrollTop=el.scrollHeight);
    const headerAfter=await page.locator(".learner-header").boundingBox();assert.equal(headerBefore.y,headerAfter.y);
@@ -128,7 +129,8 @@ try{
    await visit("Speak");await page.getByText("The versioned course, persistent scoring and offline/audio practice",{exact:false}).waitFor();
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await json("/api/account",200,{cookie,body:{action:"preferences",preferences}});
-   await page.goto(base+"/speak");await page.getByRole("link",{name:"Open offline and speech practice"}).click();
+   await page.goto(base+"/speak");const offlineLink=page.getByRole("link",{name:"Open offline and speech practice"});await offlineLink.waitFor();assert.equal(await offlineLink.getAttribute("target"),"_blank");
+   await page.goto(base+"/engineering/draft/pack");
 await page.getByRole("heading",{name:"Guided speaking and replay"}).waitFor();
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    if(width===1440){
