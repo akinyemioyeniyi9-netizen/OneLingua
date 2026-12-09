@@ -31,5 +31,5 @@ test -n "$ip"
 printf '%s %s\n' "$ip" "$host" | sudo tee -a /etc/hosts >/dev/null
 export NODE_EXTRA_CA_CERTS="$certdir/server.crt"
 export ONELINGUA_SPONSOR_DATABASE_URL="postgresql://onelingua_app:$rolepw@$host/onelingua?sslmode=require"
-export ONELINGUA_DRAFT_PDF_DIR="$RUNNER_TEMP/ol-draft-pdfs"
+export ONELINGUA_DRAFT_PDF_DIR="$(pwd)/.hosted-draft-pdfs"
 node scripts/test-hosted-sponsor.mjs
