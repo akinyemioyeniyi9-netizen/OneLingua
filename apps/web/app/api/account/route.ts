@@ -1,11 +1,12 @@
 import {NextRequest,NextResponse} from "next/server";
 import {accountRequestAllowed,ACCOUNT_COOKIE,register,login,getAccount,logout,savePreferences,resetPassword,deleteAccount,handleValid,passwordValid,tokenValid} from "../../../lib/accounts";
+import {sponsorEnabled} from "../../../lib/sponsor-account-policy";
 import {validatePreferences} from "../../../../../packages/domain/src/preferences";
 export const runtime="nodejs";
 const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"no-store"}});
 const fail=(error:string,status=400)=>reply({error},status);
-function withSession(data:{account:unknown;session:string;recovery?:string}){const res=reply({account:data.account,...(data.recovery?{recovery:data.recovery}:{})});res.cookies.set(ACCOUNT_COOKIE,data.session,{httpOnly:true,sameSite:"strict",secure:false,path:"/",maxAge:7*86400});return res;}
-function clear(res:NextResponse){res.cookies.set(ACCOUNT_COOKIE,"",{httpOnly:true,sameSite:"strict",path:"/",maxAge:0});return res;}
+function withSession(data:{account:unknown;session:string;recovery?:string}){const res=reply({account:data.account,...(data.recovery?{recovery:data.recovery}:{})});res.cookies.set(ACCOUNT_COOKIE,data.session,{httpOnly:true,sameSite:"strict",secure:sponsorEnabled(),path:"/",maxAge:7*86400});return res;}
+function clear(res:NextResponse){res.cookies.set(ACCOUNT_COOKIE,"",{httpOnly:true,sameSite:"strict",secure:sponsorEnabled(),path:"/",maxAge:0});return res;}
 async function readBoundedBody(req:Request):Promise<string|null>{const declared=req.headers.get("content-length");if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>8192))return null;const reader=req.body?.getReader();if(!reader)return "";const decoder=new TextDecoder("utf-8",{fatal:true});let total=0,raw="";try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>8192){await reader.cancel().catch(()=>{});return null;}raw+=decoder.decode(value,{stream:true});}return raw+decoder.decode();}finally{reader.releaseLock();}}
 let attempts=0,windowStart=Date.now();
 function allowAttempt(){const now=Date.now();if(now-windowStart>60000){windowStart=now;attempts=0;}return ++attempts<=40;}
