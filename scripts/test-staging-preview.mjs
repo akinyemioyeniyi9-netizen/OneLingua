@@ -125,7 +125,7 @@ try{
  assert.equal((await fetch(localHosted+"/api/account",mutation(sponsorOrigin,{"x-onelingua-sponsor-gateway":"forged"}))).status,401,"gateway replaces injected proof and rejects other identity");
  assert.equal((await fetch(localHosted+"/api/account",{...mutation(sponsorOrigin),body:JSON.stringify({action:"register",handle:"not_sponsor",password:"test-only-password"})})).status,409);
  assert.equal((await fetch(localHosted+"/api/fixture/session",{headers:auth})).status,404);
- assert.equal((await fetch(localHosted+"/engineering/draft/pack",{headers:auth})).status,404);
+ for(const path of ["/engineering/draft/pack","/engineering/draft/pack.js","/engineering/draft/sw.js"]){assert.equal((await fetch(localHosted+path)).status,401);assert.equal((await fetch(localHosted+path,{headers:auth})).status,401,"account session also required");}
  assert.equal((await fetch(localHosted+"/register",{headers:auth})).status,200);
  const pageBody=await (await fetch(localHosted+"/register",{headers:auth})).text();
  assert.match(pageBody,/Private Sponsor testing/);
