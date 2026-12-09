@@ -61,12 +61,13 @@ test("B2 critical authenticated screens, recovery, accessibility and responsive 
 test("V5 homepage, exact mark, self-hosted typography and full draft greeting inventory",async({page})=>{
  await page.emulateMedia({reducedMotion:"reduce",colorScheme:"light"});
  await page.goto("/");
- const mark=page.locator(".header .brand img");await expect.poll(()=>mark.evaluate((e:HTMLImageElement)=>e.naturalWidth)).toBeGreaterThan(0);expect(await mark.getAttribute("src")).toContain("approved-global-dialogue.webp");
+ const mark=page.locator(".header .brand img");await expect.poll(()=>mark.evaluate((e:HTMLImageElement)=>e.naturalWidth)).toBeGreaterThan(0);expect(await mark.getAttribute("src")).toContain("logo-transparent-light.svg");
  await expect(page.getByTestId("v5-feature-grid").locator("article")).toHaveCount(4);
  await expect(page.getByTestId("v5-language-grid").locator(".v5-language")).toHaveCount(5);
  await expect(page.locator(".v5-home-sections>section")).toHaveCount(4);
  const globe=page.getByTestId("v5-globe");await expect(globe).toHaveAttribute("data-motion","still");
  const portraits=globe.locator(".v5-orbit-person img");await expect(portraits).toHaveCount(20);
+ await expect.poll(()=>portraits.evaluateAll(nodes=>nodes.every(n=>n.getAttribute("src")?.endsWith("-cutout.svg")))).toBeTruthy();
  await expect.poll(()=>portraits.evaluateAll(nodes=>nodes.every(e=>(e as HTMLImageElement).naturalWidth>0))).toBeTruthy();
  const paths=await portraits.evaluateAll(nodes=>nodes.map(n=>n.getAttribute("src")));expect(new Set(paths).size).toBe(20);
  await expect(globe.locator(".v5-orbit-person[data-front=true]")).toHaveCount(3);
@@ -147,3 +148,5 @@ test("V5 all twenty photographic destination tiles use one local atlas in catalo
 });
 
  test("V5 compact homepage retains dedicated destinations",async({page})=>{await page.emulateMedia({reducedMotion:"reduce"});await page.goto("/");await expect(page.locator(".v5-home-sections>section")).toHaveCount(4);await expect(page.locator(".hero-art,.v5-logo-study,.v5-faq")).toHaveCount(0);await expect(page.locator('a[href="/settings"]')).toHaveCount(0);const footer=page.getByRole("navigation",{name:"Footer navigation"});await expect(footer.getByRole("link",{name:"FAQ",exact:true})).toHaveAttribute("href","/about#v5-faq");await expect(footer.getByRole("link",{name:"Contact us",exact:true})).toHaveAttribute("href","/about#contact");await page.getByRole("link",{name:"Browse language catalogue"}).click();await expect(page.locator(".v5-photographic-destination")).toHaveCount(20);await page.goto("/");await page.getByRole("link",{name:"FAQ",exact:true}).click();await expect(page.locator("#v5-faq")).toBeVisible();await expect(page.locator(".hero-art")).toHaveAttribute("data-render","static");await expect(page.getByRole("button",{name:"Enable microphone signal"})).toBeDisabled();});
+
+ test("V5 transparent source assets have genuine alpha outside their subject",async({page})=>{await page.goto("/");const samples=await page.evaluate(async()=>{const urls=[...document.querySelectorAll<HTMLImageElement>(".v5-orbit-person img")].map(i=>i.src);urls.push("/brand/v5/logo-transparent-light.svg","/brand/v5/logo-transparent-dark.svg");return Promise.all(urls.map(async url=>{const i=new Image();i.src=url;await i.decode();const canvas=document.createElement("canvas");canvas.width=i.naturalWidth;canvas.height=i.naturalHeight;const ctx=canvas.getContext("2d")!;ctx.drawImage(i,0,0);const d=ctx.getImageData(0,0,canvas.width,canvas.height).data;let clear=0,opaque=0;for(let j=3;j<d.length;j+=4){if(d[j]===0)clear++;if(d[j]>=250)opaque++;}return {url,clear:clear/(d.length/4),opaque:opaque/(d.length/4)};}));});expect(samples).toHaveLength(22);expect(samples.every(s=>s.clear>.08&&s.opaque>.15)).toBeTruthy();});

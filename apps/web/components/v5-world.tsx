@@ -61,7 +61,7 @@ export function V5World({reduced}:{reduced:boolean}){
   <div className="v5-earth-fallback"/>
   <div className="v5-human-orbit">{positions.map(({language},i)=><div className="v5-orbit-person" key={language} ref={el=>{people.current[i]=el;}} data-language={language} data-front={String(orbitPosition(i,0).visible)} style={{"--orbit-x":orbitPosition(i,0).x,"--orbit-z":orbitPosition(i,0).z,"--orbit-alpha":orbitPosition(i,0).visible?1:0} as React.CSSProperties}>
     <span className="v5-speech-bubble" lang={language} dir="auto" style={{background:palette[i%palette.length]}}>{catalogue[language][1]}</span>
-    <img src={"/brand/v5/portrait-"+language+"-concept.webp"} alt="" width={230} height={213} decoding="async"/>
+    <img src={"/brand/v5/portrait-"+language+"-cutout.svg"} alt="" width={230} height={213} decoding="async"/>
   </div>)}</div>
   <svg className="v5-cinematic-ribbons" viewBox="0 0 800 340" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="v5-sweep" x1="0" x2="1"><stop stopColor="#00b3ae"/><stop offset=".27" stopColor="#f5b24a"/><stop offset=".59" stopColor="#ff6b6b"/><stop offset="1" stopColor="#7a6cf5"/></linearGradient><filter id="v5-ribbon-glow"><feGaussianBlur stdDeviation="5"/></filter></defs><path d="M-20 304 C180 346 490 276 820 302" stroke="url(#v5-sweep)" strokeWidth="32" fill="none" opacity=".48" filter="url(#v5-ribbon-glow)"/><path d="M-20 304 C180 346 490 276 820 302" stroke="url(#v5-sweep)" strokeWidth="19" fill="none" opacity=".84"/><path d="M-20 304 C180 346 490 276 820 302" stroke="#ffffff" strokeWidth="2" fill="none" opacity=".9"/><path d="M-20 322 C200 357 510 293 820 319" stroke="#8c82ff" strokeWidth="8" fill="none" opacity=".6"/></svg>
  </div>
