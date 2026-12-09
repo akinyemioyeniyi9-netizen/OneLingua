@@ -67,7 +67,7 @@ const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, as
   const sponsorApi=sponsorMode&&sponsorApis.has(path);
   const sponsorPack=sponsorMode&&read&&["/engineering/draft/pack","/engineering/draft/pack.js","/engineering/draft/sw.js"].includes(path)&&raw===path;
   if(!read&&(!sponsorApi||path==="/api/draft-pdf"||req.headers.origin!==sponsorOrigin||req.headers["content-type"]?.split(";")[0]!=="application/json"))return reply(res,403,"Mutation unavailable");
-  const image = path === "/_next/image" && new URLSearchParams(raw.slice(path.length+1)).get("url") === "/brand/approved-primary.png";
+  const image = path === "/_next/image" && ["/brand/approved-primary.png","/brand/approved-global-dialogue.webp"].includes(new URLSearchParams(raw.slice(path.length+1)).get("url")??"");
   const pagePaths = new Set(["/","/discover","/learn","/signin","/register","/recover","/onboarding","/workspace","/settings","/about"]);
   const learnerPages=new Set(["/study","/speak","/assess","/resources","/journey","/admin"]);
   if (!(sponsorApi || sponsorPack || (sponsorMode&&learnerPages.has(path)) || pagePaths.has(path) || path === "/expression-field.svg" || image || /^\/(?:$|_next\/static\/[A-Za-z0-9_./-]+$|brand\/[A-Za-z0-9_./-]+$|fonts\/[A-Za-z0-9_./-]+$)/.test(path)) ||
