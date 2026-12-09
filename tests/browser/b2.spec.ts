@@ -119,3 +119,21 @@ test("V5 cinematic scene synchronises Earth and twenty people, with no hero play
  for(const [w,h] of [[390,844],[820,1180],[1440,1000]]){await page.setViewportSize({width:w,height:h});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();}
  await page.emulateMedia({colorScheme:"dark"});await page.screenshot({path:"test-results/v5-cinematic-dark.png",fullPage:true});
 });
+
+test("V5 shared colour and typography contract on every existing public route",async({page})=>{
+ const routes=["/","/discover","/learn","/signin","/register","/recover","/onboarding","/workspace","/settings","/about"];
+ const primitives={"--v5-teal":"#00B3AE","--v5-coral":"#FF6B6B","--v5-champagne":"#F5B24A","--v5-periwinkle":"#7A6CF5","--v5-navy":"#0B1B3F"};
+ await page.emulateMedia({reducedMotion:"reduce",colorScheme:"light"});
+ for(const theme of ["light","dark"] as const){
+  await page.emulateMedia({colorScheme:theme});
+  for(const route of routes){
+   await page.goto(route);const root=page.locator(".ol");await expect(root).toBeVisible();
+   const values=await root.evaluate((el,keys)=>{const s=getComputedStyle(el);return {primitives:Object.fromEntries(keys.map(k=>[k,s.getPropertyValue(k).trim().toUpperCase()])),body:s.fontFamily,bg:s.backgroundColor,ink:s.color,scheme:s.colorScheme};},Object.keys(primitives));
+   expect(values.primitives).toEqual(primitives);expect(values.body).toContain("Inter");expect(values.scheme).toBe(theme);
+   expect(values.bg).toBe(theme==="light"?"rgb(247, 249, 254)":"rgb(20, 24, 34)");
+   expect(values.ink).toBe(theme==="light"?"rgb(11, 27, 63)":"rgb(247, 249, 254)");
+   const heading=page.locator("main h1").first();await expect(heading).toBeVisible();expect(await heading.evaluate(e=>getComputedStyle(e).fontFamily)).toContain("Montserrat");
+   for(const width of [320,768,1440]){await page.setViewportSize({width,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();}
+  }
+ }
+});

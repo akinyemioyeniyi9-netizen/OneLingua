@@ -95,6 +95,13 @@ try{
    await page.goto(base+"/recover");await page.getByRole("button",{name:"Reset password"}).waitFor();
    const eq=cookie.indexOf("=");await context.addCookies([{name:cookie.slice(0,eq),value:cookie.slice(eq+1),url:base,httpOnly:true,secure:true,sameSite:"Strict"}]);
    await page.goto(base+"/workspace");await page.getByRole("heading",{name:"Your learning space",exact:true}).waitFor();
+   // V5 shared theme applies to the actual authenticated learner shell as well.
+   await page.emulateMedia({colorScheme:"light",reducedMotion:"reduce"});
+   const v5Theme=await page.locator(".ol").evaluate(el=>{const s=getComputedStyle(el);return {teal:s.getPropertyValue("--v5-teal").trim().toUpperCase(),coral:s.getPropertyValue("--v5-coral").trim().toUpperCase(),champagne:s.getPropertyValue("--v5-champagne").trim().toUpperCase(),periwinkle:s.getPropertyValue("--v5-periwinkle").trim().toUpperCase(),navy:s.getPropertyValue("--v5-navy").trim().toUpperCase(),font:s.fontFamily};});
+   assert.deepEqual([v5Theme.teal,v5Theme.coral,v5Theme.champagne,v5Theme.periwinkle,v5Theme.navy],["#00B3AE","#FF6B6B","#F5B24A","#7A6CF5","#0B1B3F"]);
+   assert.match(v5Theme.font,/Inter/);
+   assert.equal(await page.locator(".learner-sidebar").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(11, 27, 63)");
+
    const navigation=page.getByRole("navigation",{name:width===1440?"Learner navigation":"Mobile learner navigation",exact:true});
    async function visit(name){
     if(width!==1440){await page.getByRole("button",{name:"Open navigation"}).click();await page.getByRole("dialog",{name:"Learner navigation menu"}).waitFor();}
