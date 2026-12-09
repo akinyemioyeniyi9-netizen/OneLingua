@@ -1,6 +1,6 @@
 // Only runs on disposable CI infrastructure. Never point at the hosted database.
 import assert from "node:assert/strict";
-import {spawn} from "node:child_process";
+import {spawn,spawnSync} from "node:child_process";
 import {once} from "node:events";
 import {randomBytes,randomUUID} from "node:crypto";
 import {chromium} from "@playwright/test";
@@ -57,6 +57,22 @@ try{
  const list=await json(pdfQuery+"list",200,{cookie});assert(list.types.includes("phrase-guide"));assert(list.printable.includes("workbook"));
  const pdf=await request(pdfQuery+"phrase-guide",{cookie});assert.equal(pdf.status,200);assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0,5).toString(),"%PDF-");
  const print=await request(pdfQuery+"workbook&format=print",{cookie});assert.equal(print.status,200);assert.match(await print.text(),/OneLingua/);
+ // On-demand direct downloads must work outside the build-time French set.
+ for(const [instruction,target,level,type,scripts] of [
+  ["ja","ar","A1","phrase-guide",[/[\\u3040-\\u30ff\\u4e00-\\u9fff]/,/[\\u0600-\\u06ff]/]],
+  ["ko","hi","A1","phrase-guide",[/[\\uac00-\\ud7af]/,/[\\u0900-\\u097f]/]],
+  ["en","sw","A2","reading-collection",[/Maktaba/]],
+  ["en","fr","C2","coursebook",[/OneLingua/]]
+ ]){
+  const query="/api/draft-pdf?"+new URLSearchParams({instruction,target,level,type:"list"});
+  const resources=await json(query,200,{cookie});assert(resources.types.includes(type));
+  const response=await request(query.replace("type=list","type="+type),{cookie});
+  assert.equal(response.status,200);assert.match(response.headers.get("content-type")??"",/application\\/pdf/);
+  assert.match(response.headers.get("content-disposition")??"",/attachment/);
+  const bytes=Buffer.from(await response.arrayBuffer());assert.equal(bytes.subarray(0,5).toString(),"%PDF-");
+  const info=spawnSync("pdfinfo",["-"],{input:bytes,encoding:"utf8"});assert.equal(info.status,0);assert.match(info.stdout,/Tagged:\\s+yes/);
+  const text=spawnSync("pdftotext",["-","-"],{input:bytes,encoding:"utf8"});assert.equal(text.status,0);for(const pattern of scripts)assert.match(text.stdout,pattern);
+ }
  for(const path of ["/engineering/draft/pack","/engineering/draft/pack.js","/engineering/draft/sw.js"]){assert.equal((await request(path)).status,401);assert.equal((await request(path,{cookie})).status,200);}
  browser=await chromium.launch();
  for(const width of [1440,390]){
