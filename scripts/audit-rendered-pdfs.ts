@@ -8,7 +8,8 @@ import {createHash} from "node:crypto";
 import {LANGUAGES} from "../packages/domain/src/learning.ts";
 import {draftPdfSpec,draftPdfHtml,DRAFT_PDF_TYPES} from "../packages/domain/src/pdf-resources.ts";
 const dir=await mkdtemp(join(tmpdir(),"ol-pdf-audit-"));
-const records:{key:string;sha256:string;pages:number}[]=[];
+const records:{key:string;sha256:string;pages:number;structureChecked:boolean}[]=[];
+const coverage=new Set<string>();
 const browser=await chromium.launch();
 try {
  const page=await browser.newPage();
@@ -19,8 +20,15 @@ try {
  if(!pairs.some(p=>p.instruction==="en"&&p.target==="fr"))pairs.push({instruction:"en",target:"fr"});
  for(const pair of pairs)for(const level of ["Pre-A1","A1","A2","B1","B2","C1","C2"] as const)for(const type of DRAFT_PDF_TYPES){
   const spec=draftPdfSpec(pair.instruction,pair.target,level,type);if(!spec)continue;
+  // Keep the all-language/level cycle, plus one actual render for every available level/type and all detailed French categories.
+  const baselineType=level==="Pre-A1"||level==="A1"?["phrase-guide","workbook","answer-key"]:["reading-collection","foundations-answer-key"];
+  const categoryKey=level+":"+type;
+  if(!baselineType.includes(type)&&coverage.has(categoryKey)&&!(pair.instruction==="en"&&pair.target==="fr"))continue;
+  coverage.add(categoryKey);
   await page.setContent(draftPdfHtml(spec));
   await page.evaluate(()=>document.fonts.ready);
+  const semantics=await page.evaluate(()=>({lang:document.documentElement.lang,main:document.querySelectorAll("main").length,h1:document.querySelectorAll("h1").length,sections:document.querySelectorAll("main section").length,heads:document.querySelectorAll("main section h2").length,empty:[...document.querySelectorAll("[lang]")].some(x=>!x.getAttribute("lang")),blank:[...document.querySelectorAll(".response-space")].every(x=>x.getAttribute("aria-hidden")==="true")}));
+  if(semantics.lang!=="en"||semantics.main!==1||semantics.h1!==1||semantics.sections!==spec.items.length||semantics.heads!==spec.items.length||semantics.empty||!semantics.blank)throw Error("Source semantic structure "+spec.key);
   const bytes=await page.pdf({format:"A4",printBackground:true,tagged:true,outline:true,preferCSSPageSize:true});
   if(bytes.length>4*1024*1024||!bytes.subarray(0,5).equals(Buffer.from("%PDF-")))throw Error("Invalid PDF "+spec.key);
   const file=join(dir,spec.key+".pdf");await writeFile(file,bytes);
@@ -38,11 +46,14 @@ try {
    if(!words.length)throw Error("Empty rendered page "+spec.key);
    for(const word of words){const [x1,y1,x2,y2]=word.slice(1).map(Number);if(x1< -1||y1< -1||x2>width+1||y2>height+1||x2<x1||y2<y1)throw Error("Text outside physical page "+spec.key);}
   }
-  records.push({key:spec.key,sha256:createHash("sha256").update(bytes).digest("hex"),pages});
+  const structure=execFileSync("pdfinfo",["-struct",file],{encoding:"utf8"});
+  if(!/\bH1\b/.test(structure)||!/\bH2\b/.test(structure))throw Error("Rendered heading structure missing "+spec.key);
+  records.push({key:spec.key,sha256:createHash("sha256").update(bytes).digest("hex"),pages,structureChecked:true});
  }
  for(const language of LANGUAGES)for(const level of ["Pre-A1","A1","A2","B1","B2","C1","C2"]){
   if(!records.some(r=>r.key.startsWith("draft-"+language+"-")&&r.key.includes("-"+level+"-"))||
      !records.some(r=>r.key.split("-")[2]===language&&r.key.includes("-"+level+"-")))throw Error("Missing matrix language/level "+language+" "+level);
  }
- console.log(JSON.stringify({status:"sample-rendered-structural-checks",languages:LANGUAGES.length,pairs:pairs.length,pdfs:records.length,records,limitations:["Not all directed pairs","No visual or assistive-technology sign-off","Not PDF/UA certification","Draft content only"]},null,2));
+ for(const level of ["Pre-A1","A1","A2","B1","B2","C1","C2"])for(const type of DRAFT_PDF_TYPES){if(pairs.some(p=>draftPdfSpec(p.instruction,p.target,level,type))&&!coverage.has(level+":"+type))throw Error("Missing rendered category "+level+":"+type);}
+ console.log(JSON.stringify({status:"sample-rendered-structural-and-heading-checks",categoryLevelCombinations:coverage.size,languages:LANGUAGES.length,pairs:pairs.length,pdfs:records.length,records,limitations:["Not all directed pairs","No visual or assistive-technology sign-off","Not PDF/UA certification","Draft content only"]},null,2));
 } finally {await browser.close();await rm(dir,{recursive:true,force:true});}
