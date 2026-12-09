@@ -97,13 +97,13 @@ export async function curriculumChange(session:string|undefined,expected:unknown
  });
 }
 
-import {DRAFT_COURSE,draftCatalogue,parseCourseCommand,scoreCourseAttempt,draftProgress,type CourseRecord,type DraftState} from "../../../packages/domain/src/course-draft.ts";
+import {DRAFT_TRACK,draftCatalogue,parseCourseCommand,scoreCourseAttempt,draftProgress,type CourseRecord,type DraftState} from "../../../packages/domain/src/course-draft.ts";
 type CourseRow={id:string;item_id:string;occurred_at:string;assisted:boolean;correct:boolean};
 const courseFields="id,item_id,occurred_at,assisted,correct";
 function courseProject(r:CourseRow):CourseRecord{return {id:r.id,itemId:r.item_id,occurredAt:Number(r.occurred_at),assisted:r.assisted,correct:r.correct};}
 async function courseState(c:PoolClient,account:string):Promise<DraftState>{
- const enrollment=await c.query("SELECT 1 FROM b2.draft_enrolments WHERE account_id=$1 AND course_id=$2 AND version=$3",[account,DRAFT_COURSE.id,DRAFT_COURSE.version]);
- const rows=await c.query<CourseRow>("SELECT "+courseFields+" FROM b2.draft_course_attempts WHERE account_id=$1 AND course_id=$2 AND version=$3 ORDER BY occurred_at,id",[account,DRAFT_COURSE.id,DRAFT_COURSE.version]);
+ const enrollment=await c.query("SELECT 1 FROM b2.draft_enrolments WHERE account_id=$1 AND course_id=$2 AND version=$3",[account,DRAFT_TRACK.id,DRAFT_TRACK.version]);
+ const rows=await c.query<CourseRow>("SELECT "+courseFields+" FROM b2.draft_course_attempts WHERE account_id=$1 AND course_id=$2 AND version=$3 ORDER BY occurred_at,id",[account,DRAFT_TRACK.id,DRAFT_TRACK.version]);
  return {catalogue:draftCatalogue,enrolled:!!enrollment.rowCount,progress:draftProgress(rows.rows.map(courseProject))};
 }
 export async function getDraftCourse(session:string|undefined,expected:unknown){
