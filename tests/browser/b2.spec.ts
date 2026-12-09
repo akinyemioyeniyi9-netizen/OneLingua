@@ -137,3 +137,9 @@ test("V5 shared colour and typography contract on every existing public route",a
   }
  }
 });
+
+test("V5 all twenty photographic destination tiles use one local atlas in catalogue order",async({page,request})=>{
+ const image=await request.get("/brand/v5/destination-atlas.png");expect(image.ok()).toBeTruthy();expect(image.headers()["content-type"]).toContain("image/png");
+ await page.emulateMedia({reducedMotion:"reduce"});await page.goto("/");const tiles=page.locator(".v5-photographic-destination");await expect(tiles).toHaveCount(20);
+ const styles=await tiles.evaluateAll(nodes=>nodes.map(n=>({index:(n as HTMLElement).dataset.destinationIndex,background:getComputedStyle(n).backgroundImage,position:getComputedStyle(n).backgroundPosition,size:getComputedStyle(n).backgroundSize})));expect(styles.map(x=>Number(x.index))).toEqual(Array.from({length:20},(_,i)=>i));expect(new Set(styles.map(x=>x.position)).size).toBe(20);expect(styles.every(x=>x.background.includes("/brand/v5/destination-atlas.png")&&x.size==="500% 400%")).toBeTruthy();
+});
