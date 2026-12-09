@@ -68,7 +68,7 @@ test("V5 homepage, exact mark, self-hosted typography and full draft greeting in
  const globe=page.getByTestId("v5-globe");await expect(globe).toHaveAttribute("data-motion","still");
  const seen=new Set<string>();for(let i=0;i<20;i++){seen.add((await globe.getAttribute("data-language"))!);await page.getByRole("button",{name:"Next greeting"}).click();}
  expect(seen.size).toBe(20);expect(seen.has("en")&&seen.has("yo")).toBeTruthy();await expect(globe).toHaveAttribute("data-language","en");
- await expect(page.getByRole("button",{name:"Play local greeting"})).toBeDisabled();
+ await expect(page.getByRole("button",{name:"Play local greeting"})).toHaveCount(0);
  await expect(page.getByRole("button",{name:"Enable microphone signal"})).toBeDisabled();
  const families=await page.evaluate(async()=>{await document.fonts.load("600 16px Inter");await document.fonts.load("700 16px Montserrat");return {body:getComputedStyle(document.querySelector(".ol")!).fontFamily,heading:getComputedStyle(document.querySelector("h1")!).fontFamily,inter:document.fonts.check("600 16px Inter"),montserrat:document.fonts.check("700 16px Montserrat")};});
  expect(families.body).toContain("Inter");expect(families.heading).toContain("Montserrat");expect(families.inter&&families.montserrat).toBeTruthy();
@@ -86,4 +86,16 @@ test("V5 local signal permission denial, no automatic microphone or sound",async
  await page.getByRole("link",{name:"Settings",exact:true}).click();await expect(page.getByRole("button",{name:"Play sound preview"})).toBeDisabled();
  await page.getByLabel("Brand sound").check();const response=page.waitForResponse(r=>r.url().includes("/brand/v5/signature-stereo-candidate.ogg")&&r.ok());await page.getByRole("button",{name:"Play sound preview"}).click();await response;
  await page.getByLabel("Brand sound").uncheck();await expect(page.getByRole("button",{name:"Play sound preview"})).toBeDisabled();
+});
+
+test("V5 silent greetings and real private-preview support destinations",async({page})=>{
+ await page.addInitScript(()=>{Reflect.set(window,"__v5SpeechCalls",0);if("speechSynthesis" in window)Object.defineProperty(window.speechSynthesis,"speak",{configurable:true,value:()=>{Reflect.set(window,"__v5SpeechCalls",Number(Reflect.get(window,"__v5SpeechCalls"))+1);}});});
+ await page.emulateMedia({reducedMotion:"reduce"});await page.goto("/");
+ await expect(page.getByRole("button",{name:"Play local greeting"})).toHaveCount(0);
+ for(let i=0;i<20;i++)await page.getByRole("button",{name:"Next greeting"}).click();
+ expect(await page.evaluate(()=>Reflect.get(window,"__v5SpeechCalls"))).toBe(0);
+ for(const [label,anchor,title] of [["Preview privacy notice","privacy","Preview privacy notice"],["Preview terms of access","terms","Preview terms of access"],["Copyright and attribution","copyright","Copyright and attribution"],["Cookies and storage","cookies","Cookies and storage"],["Help centre and error reporting","support","Help and support"],["Accessibility statement","accessibility","Accessibility"]]){
+  await page.goto("/");await page.getByRole("navigation",{name:"Footer navigation"}).getByRole("link",{name:label,exact:true}).click();
+  await expect(page).toHaveURL(new RegExp("/about#"+anchor+"$"));await expect(page.locator("#"+anchor).getByRole("heading",{name:title,exact:true})).toBeVisible();
+ }
 });

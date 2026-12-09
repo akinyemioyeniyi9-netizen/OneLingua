@@ -14,14 +14,12 @@ const catalogue:Record<Language,readonly [string,string,string]> = {
 };
 const orbit:Language[]=["en","yo",...LANGUAGES.filter(l=>l!=="en"&&l!=="yo")];
 const portraits=new Set<Language>(["en","yo","fr","ar","zh"]);
-export function V5World({reduced,audioEnabled}:{reduced:boolean;audioEnabled:boolean}){
+export function V5World({reduced}:{reduced:boolean}){
  const [index,setIndex]=useState(0),[paused,setPaused]=useState(false),[visible,setVisible]=useState(true),[inView,setInView]=useState(true),[status,setStatus]=useState("");
- const holder=useRef<HTMLDivElement>(null),canvas=useRef<HTMLCanvasElement>(null),phase=useRef(0),utterance=useRef<SpeechSynthesisUtterance|null>(null);
+ const holder=useRef<HTMLDivElement>(null),canvas=useRef<HTMLCanvasElement>(null),phase=useRef(0);
  const active=orbit[index],entry=catalogue[active],running=!reduced&&!paused&&visible&&inView;
- function stopSpeech(){if(utterance.current&&typeof window!=="undefined"&&"speechSynthesis" in window){utterance.current.onend=null;utterance.current.onerror=null;window.speechSynthesis.cancel();utterance.current=null;}}
- useEffect(()=>{const change=()=>setVisible(!document.hidden);change();document.addEventListener("visibilitychange",change);const node=holder.current;const watcher=node&&typeof IntersectionObserver!=="undefined"?new IntersectionObserver(([e])=>setInView(e.isIntersecting)):null;if(node)watcher?.observe(node);return()=>{document.removeEventListener("visibilitychange",change);watcher?.disconnect();stopSpeech();};},[]);
- useEffect(()=>{if(!audioEnabled||!visible||!inView)stopSpeech();},[audioEnabled,visible,inView]);
- useEffect(()=>{if(!running)return;const id=window.setInterval(()=>{if(!utterance.current)setIndex(i=>(i+1)%orbit.length);},5000);return()=>window.clearInterval(id);},[running]);
+ useEffect(()=>{const change=()=>setVisible(!document.hidden);change();document.addEventListener("visibilitychange",change);const node=holder.current;const watcher=node&&typeof IntersectionObserver!=="undefined"?new IntersectionObserver(([e])=>setInView(e.isIntersecting)):null;if(node)watcher?.observe(node);return()=>{document.removeEventListener("visibilitychange",change);watcher?.disconnect();};},[]);
+ useEffect(()=>{if(!running)return;const id=window.setInterval(()=>{setIndex(i=>(i+1)%orbit.length);},5000);return()=>window.clearInterval(id);},[running]);
  useEffect(()=>{
   const node=canvas.current;if(!node)return;const ctx=node.getContext("2d");if(!ctx)return;
   let frame=0,last=0;const draw=()=>{const w=node.width,h=node.height,r=Math.min(w,h)*.43,cx=w/2,cy=h/2;ctx.clearRect(0,0,w,h);
@@ -36,18 +34,12 @@ export function V5World({reduced,audioEnabled}:{reduced:boolean;audioEnabled:boo
   const tick=(now:number)=>{if(!last||now-last>=30){phase.current=(phase.current+Math.min(now-last,60)*.00025)%(Math.PI*2);last=now;draw();}frame=requestAnimationFrame(tick);};
   draw();if(running)frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame);
  },[running]);
- const advance=(by:number)=>{stopSpeech();setIndex(i=>(i+by+orbit.length)%orbit.length);setStatus("Greeting selection changed.");};
- const speak=()=>{if(!audioEnabled||!("speechSynthesis" in window)){setStatus("Optional device speech is unavailable.");return;}stopSpeech();
-  const local=window.speechSynthesis.getVoices().filter(v=>v.localService);const voice=local.find(v=>v.lang.toLowerCase()===entry[2].toLowerCase())??local.find(v=>v.lang.toLowerCase().split("-")[0]===active);
-  if(!voice){setStatus("No matching local device voice for "+entry[0]+".");return;}
-  const u=new SpeechSynthesisUtterance(entry[1]);u.lang=voice.lang;u.voice=voice;utterance.current=u;
-  u.onend=()=>{utterance.current=null;setStatus("Device voice preview ended. Linguistic review pending.");};u.onerror=()=>{utterance.current=null;setStatus("Device speech unavailable.");};
-  window.speechSynthesis.speak(u);setStatus("Playing local draft voice preview.");};
+ const advance=(by:number)=>{setIndex(i=>(i+by+orbit.length)%orbit.length);setStatus("Greeting selection changed.");};
  return <div ref={holder} className="v5-world" data-testid="v5-globe" data-language={active} data-motion={running?"running":"still"}>
   <div className="v5-world-art"><canvas width={420} height={420} ref={canvas} aria-hidden="true"/><div className="v5-orbit-ribbon" aria-hidden="true"/>
   {portraits.has(active)&&<figure className="v5-portrait"><img src={"/brand/v5/portrait-"+active+"-concept.webp"} alt="" width={230} height={213}/><figcaption>Concept portrait</figcaption></figure>}
   <div className="v5-greeting"><span className="v5-world-kicker">The World Speaks · {index+1}/{orbit.length}</span><strong lang={active} dir="auto">{entry[1]}</strong><span lang={active} dir="auto">{entry[0]}</span></div></div>
-  <div className="v5-world-controls"><button className="btn secondary small" type="button" onClick={()=>advance(-1)}>Previous greeting</button>{!reduced&&<button className="btn secondary small" type="button" onClick={()=>setPaused(v=>!v)} aria-pressed={paused}>{paused?"Resume globe":"Pause globe"}</button>}<button className="btn secondary small" type="button" onClick={()=>advance(1)}>Next greeting</button><button className="btn secondary small" type="button" onClick={()=>{stopSpeech();setIndex(0);setStatus("Greeting sequence restarted.");}}>Replay sequence</button><button className="btn secondary small" type="button" disabled={!audioEnabled} onClick={speak}>Play local greeting</button></div>
-  <p className="v5-preview-caption">Draft greetings and fictional concept portraits. Reviewed recordings and synchronised speakers are pending. Optional local voice previews require decorative audio in Settings.</p><p className="status" role="status">{status}</p>
+  <div className="v5-world-controls"><button className="btn secondary small" type="button" onClick={()=>advance(-1)}>Previous greeting</button>{!reduced&&<button className="btn secondary small" type="button" onClick={()=>setPaused(v=>!v)} aria-pressed={paused}>{paused?"Resume globe":"Pause globe"}</button>}<button className="btn secondary small" type="button" onClick={()=>advance(1)}>Next greeting</button><button className="btn secondary small" type="button" onClick={()=>{setIndex(0);setStatus("Greeting sequence restarted.");}}>Replay sequence</button></div>
+  <p className="v5-preview-caption">Silent multilingual greetings. Text and fictional concept portraits are draft materials; language review remains pending.</p><p className="status" role="status">{status}</p>
  </div>;
 }
