@@ -2,6 +2,7 @@ import {NextRequest,NextResponse} from "next/server";
 import {readFile,stat} from "node:fs/promises";
 import {resolve,isAbsolute} from "node:path";
 import {createHash} from "node:crypto";
+import {spawn} from "node:child_process";
 import {ACCOUNT_COOKIE,accountRequestAllowed,getAccount} from "../../../lib/accounts";
 import {sponsorEnabled} from "../../../lib/sponsor-account-policy";
 import {draftPdfSpec,draftPdfHtml,DRAFT_PDF_TYPES} from "../../../../../packages/domain/src/pdf-resources";
@@ -9,6 +10,23 @@ export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const hash=(v:string|Buffer)=>createHash("sha256").update(v).digest("hex");
 const response=(status:number)=>new NextResponse(null,{status,headers:{"Cache-Control":"no-store"}});
+let generating=false;
+async function renderDraft(html:string):Promise<Buffer>{
+ if(generating)throw new Error("PDF renderer busy");
+ if(Buffer.byteLength(html)>512*1024)throw new Error("PDF source exceeds limit");
+ generating=true;
+ try{return await new Promise<Buffer>((resolveBytes,reject)=>{
+  const child=spawn(process.execPath,[resolve(process.cwd(),"scripts/render-hosted-draft-pdf.mjs")],{stdio:["pipe","pipe","ignore"],env:Object.fromEntries(["PATH","HOME","TMPDIR","PLAYWRIGHT_BROWSERS_PATH","LD_LIBRARY_PATH","FONTCONFIG_FILE","FONTCONFIG_PATH","LANG","LC_ALL"].flatMap(k=>process.env[k]===undefined?[]:[[k,process.env[k]]]))});
+  let size=0;const chunks:Buffer[]=[];let failed=false;
+  const timer=setTimeout(()=>{failed=true;child.kill("SIGTERM");},25000);
+  child.on("error",e=>{clearTimeout(timer);reject(e);});
+  child.stdout.on("data",(chunk:Buffer)=>{size+=chunk.length;if(size>4*1024*1024){failed=true;child.kill("SIGTERM");}else chunks.push(chunk);});
+  child.stdin.on("error",()=>{failed=true;});
+  child.on("close",code=>{clearTimeout(timer);const bytes=Buffer.concat(chunks);if(failed||code!==0||bytes.subarray(0,5).toString()!=="%PDF-")reject(new Error("Draft PDF unavailable"));else resolveBytes(bytes);});
+  child.stdin.end(html);
+ });}finally{generating=false;}
+}
+function pdfResponse(bytes:Buffer,file:string){return new NextResponse(new Uint8Array(bytes),{headers:{"Content-Type":"application/pdf","Content-Disposition":'attachment; filename="'+file+'"',"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow"}});}
 export async function GET(req:NextRequest){
  if(!accountRequestAllowed(req,false))return response(404);
  const hosted=sponsorEnabled();
@@ -31,10 +49,12 @@ export async function GET(req:NextRequest){
    const row=manifest[spec.key];if(!row||row.file!==spec.key+".pdf"||row.sourceHash!==hash(draftPdfHtml(spec))||!/^[a-f0-9]{64}$/.test(row.hash))return null;
    return {spec,row};
   };
-  if(q.get("type")==="list")return NextResponse.json({types:DRAFT_PDF_TYPES.filter(t=>!!find(t)),...(hosted?{printable}: {})},{headers:{"Cache-Control":"no-store"}});
-  const item=find(q.get("type")??"");if(!item||!dir||!isAbsolute(dir))return response(404);
+  if(q.get("type")==="list")return NextResponse.json({types:hosted?printable:DRAFT_PDF_TYPES.filter(t=>!!find(t)),...(hosted?{printable}: {})},{headers:{"Cache-Control":"no-store"}});
+  const item=find(q.get("type")??"");
+  if(!item&&hosted){const spec=specFor(q.get("type")??"");if(!spec)return response(404);if(generating)return new NextResponse(null,{status:429,headers:{"Retry-After":"5","Cache-Control":"no-store"}});return pdfResponse(await renderDraft(draftPdfHtml(spec)),spec.key+".pdf");}
+  if(!item||!dir||!isAbsolute(dir))return response(404);
   const file=resolve(dir,item.row.file),info=await stat(file);if(!info.isFile()||info.size>4*1024*1024)return response(503);
   const bytes=await readFile(file);if(bytes.length>4*1024*1024||hash(bytes)!==item.row.hash||bytes.subarray(0,5).toString()!=="%PDF-")return response(503);
-  return new NextResponse(new Uint8Array(bytes),{headers:{"Content-Type":"application/pdf","Content-Disposition":'attachment; filename="'+item.row.file+'"',"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow"}});
+  return pdfResponse(bytes,item.row.file);
  }catch{return response(503);}
 }
