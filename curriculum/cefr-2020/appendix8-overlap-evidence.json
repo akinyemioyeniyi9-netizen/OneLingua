@@ -164,6 +164,18 @@
     "qualifiedApprovalCount": 0,
     "qualifiedApprovalStatus": "pending",
     "copyrightPermissionStatus": "external-decision-pending",
-    "sponsorApprovalStatus": "not-yet-granted"
+    "sponsorApprovalStatus": "approved-restricted-development",
+    "sponsorApproval": {
+      "status": "approved-restricted-development",
+      "date": "2026-12-09",
+      "authority": "OneLingua Project Sponsor / Product Owner",
+      "decision": "I APPROVE",
+      "reviewedCommit": "848278b7c3259b60dc559c4490c6311ee2034c38",
+      "scope": "AI-assisted provisional semantic audit of 179 Appendix 8 occurrences, conservative separate retention and restricted development only",
+      "condition": "Successful integrated CI; no production release approval",
+      "independentQualifiedApproval": false,
+      "copyrightPermissionGranted": false,
+      "mandatoryCoreContribution": 0
+    }
   }
 }

@@ -120,7 +120,10 @@ for p, pending in zip(provisional, review):
 require(dict(decision_counts)==audit["classificationCounts"]==a8["aiSemanticAudit"]["classificationCounts"]==m["appendix8"]["aiSemanticAudit"]["classificationCounts"], "Audit totals mismatch")
 require(audit["reviewedOccurrences"]==179 and audit["coreDescriptorOccurrences"]==1712 and audit["comparisonPairsScreened"]==179*1712, "Screening scope mismatch")
 require(audit["sourcePdfSha256"]==e["visualSource"]["sha256"] and audit["sourceWorkbookSha256"]==m["sourceSha256"], "Audit source hash mismatch")
-require(audit["qualifiedApprovalCount"]==0 and audit["mandatoryCoreContribution"]==0 and audit["qualifiedApprovalStatus"]=="pending" and audit["copyrightPermissionStatus"]=="external-decision-pending" and audit["sponsorApprovalStatus"]=="not-yet-granted", "Unapproved release or review decision")
+require(audit["qualifiedApprovalCount"]==0 and audit["mandatoryCoreContribution"]==0 and audit["qualifiedApprovalStatus"]=="pending" and audit["copyrightPermissionStatus"]=="external-decision-pending" and audit["sponsorApprovalStatus"]==a8["aiSemanticAudit"]["sponsorApprovalStatus"]==m["appendix8"]["aiSemanticAudit"]["sponsorApprovalStatus"]=="approved-restricted-development", "Unapproved release or review decision")
+approval = audit["sponsorApproval"]
+require(approval["status"]==audit["sponsorApprovalStatus"] and approval["reviewedCommit"]=="848278b7c3259b60dc559c4490c6311ee2034c38" and approval["date"]=="2026-12-09" and approval["decision"]=="I APPROVE", "Sponsor approval provenance mismatch")
+require(approval["independentQualifiedApproval"] is False and approval["copyrightPermissionGranted"] is False and approval["mandatoryCoreContribution"]==0, "Sponsor approval must not waive release gates")
 print(json.dumps({"ai_provisional_reviewed":len(provisional),"classification_counts":dict(decision_counts),"qualified_approved":0,"visual_pages_verified":10}))
 
 # Optional source-bound reproduction; CI deliberately does not acquire or distribute the protected workbook.

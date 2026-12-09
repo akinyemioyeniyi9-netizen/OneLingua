@@ -148,7 +148,7 @@
   "appendix8": {
     "manifest": "appendix8-manifest.json",
     "groups": "appendix8-groups.tsv",
-    "status": "source-text-reconciled; all ten pages visually verified; AI-assisted provisional occurrence review complete; independent qualified semantic approval pending",
+    "status": "source and visual reconciliation complete; provisional semantic audit sponsor-approved for restricted development subject to CI; independent qualified approval pending",
     "descriptorOccurrences": 179,
     "overlapEvidence": "appendix8-overlap-evidence.json",
     "qualifiedReviewRegister": "appendix8-semantic-review.tsv",
@@ -169,7 +169,8 @@
         "equivalent-candidate": 4,
         "distinct-candidate": 21,
         "uncertain": 1
-      }
+      },
+      "sponsorApprovalStatus": "approved-restricted-development"
     }
   }
 }

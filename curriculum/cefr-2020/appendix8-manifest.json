@@ -83,6 +83,7 @@
       "equivalent-candidate": 4,
       "distinct-candidate": 21,
       "uncertain": 1
-    }
+    },
+    "sponsorApprovalStatus": "approved-restricted-development"
   }
 }
