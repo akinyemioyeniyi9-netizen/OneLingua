@@ -66,6 +66,7 @@ try {
       await page.getByRole("heading",{name:"Find your next language."}).waitFor();
       await page.goto(origin+"/learn");
       await page.getByRole("heading",{name:"Learn your way."}).waitFor();
+      assert.equal(await page.getByRole("heading",{name:"Core learning exercise"}).count(),0,"local engineering exercise must not appear on hosted preview");
       await page.goto(origin+"/#register");
       await page.getByText("Account registration and authentication are unavailable outside the enabled local preview.").waitFor();
       assert.equal(await page.locator('input[type="password"]').count(),0);
