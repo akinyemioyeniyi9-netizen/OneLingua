@@ -53,7 +53,8 @@ const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, as
   res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
   const read=req.method==="GET"||req.method==="HEAD";
   if (!read&&(!sponsorMode||req.method!=="POST")) return reply(res,405,"Method unavailable");
-  if (req.url === "/healthz"&&read) return reply(res,databaseReady?200:503,databaseReady?"ok":"unavailable");
+  if (req.url === "/healthz"&&read) return reply(res,200,"ok");
+  if (req.url === "/readyz"&&read) return reply(res,databaseReady?200:503,databaseReady?"ok":"unavailable");
   if (!allowed(req.headers.authorization)) {
     res.setHeader("WWW-Authenticate", 'Basic realm="OneLingua restricted preview", charset="UTF-8"');
     return reply(res, 401, "Restricted Sponsor preview");
