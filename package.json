@@ -13,7 +13,9 @@
     "test": "node --experimental-strip-types --test tests/domain.test.ts tests/session.test.ts",
     "typecheck": "tsc --noEmit -p apps/web/tsconfig.json",
     "test:e2e": "playwright test",
-    "test:db": "node --experimental-strip-types --test tests/database.test.ts"
+    "test:db": "node --experimental-strip-types --test tests/database.test.ts",
+    "start:preview": "node scripts/staging-server.mjs",
+    "test:preview": "node scripts/test-staging-preview.mjs"
   },
   "dependencies": {
     "next": "16.5.1",

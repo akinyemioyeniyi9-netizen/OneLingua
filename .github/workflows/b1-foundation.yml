@@ -77,6 +77,8 @@ jobs:
         run: |
           pnpm exec playwright install --with-deps chromium
           pnpm test:e2e
+      - name: Restricted preview security and browser smoke
+        run: pnpm test:preview
       - name: Isolated candidate Babylon and ASR research
         timeout-minutes: 10
         run: |
