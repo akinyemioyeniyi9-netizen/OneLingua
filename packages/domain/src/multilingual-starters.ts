@@ -1,5 +1,6 @@
 // Original local draft content, not reviewed, not complete courses. No automatic translation service.
 import {LANGUAGES,parsePair,pairId,type Language,type Pair} from "./learning.ts";
+import {composeStarter,starterMaster,starterLocalisation} from "./starter-production.ts";
 export const STARTER_KEYS=["greeting","thanks","farewell","apology","repetition"] as const;
 type Phrases=readonly [string,string,string,string,string];
 export const STARTER_PHRASES:Readonly<Record<Language,Phrases>>={
@@ -166,9 +167,12 @@ export const STARTER_VARIETY:Readonly<Record<Language,string>>={
   "pl": "Standard Polish; pan addresses a man",
   "ro": "Standard Romanian; polite address"
 };
+export const STARTER_SOURCE={keys:STARTER_KEYS,phrases:STARTER_PHRASES,varieties:STARTER_VARIETY};
+export const targetStarterMaster=(target:Language)=>starterMaster(target,STARTER_SOURCE);
+export const directedStarterLocalisation=(pair:Pair)=>starterLocalisation(pair,STARTER_SOURCE);
 export function starterLesson(instruction:unknown,target:unknown){
- const pair=parsePair(instruction,target);if(!pair)return null;
- return {id:pairId(pair)+":Pre-A1:starter",version:"starter-v1",pair,level:"Pre-A1" as const,state:"draft" as const,sourceVariety:STARTER_VARIETY[pair.instruction],targetVariety:STARTER_VARIETY[pair.target],activities:STARTER_KEYS.map((key,i)=>({id:pairId(pair)+":"+key,concept:key,meaning:STARTER_PHRASES[pair.instruction][i],example:STARTER_PHRASES[pair.target][i]}))};
+ const pair=parsePair(instruction,target);if(!pair)return null;const assembled=composeStarter(pair,STARTER_SOURCE);if(!assembled)return null;
+ return {id:pairId(pair)+":Pre-A1:starter",version:"starter-v1",pair,level:"Pre-A1" as const,state:"draft" as const,sourceVariety:STARTER_VARIETY[pair.instruction],targetVariety:STARTER_VARIETY[pair.target],activities:assembled.items.map(({master,local})=>({id:pairId(pair)+":"+master.id,concept:master.id,meaning:local.meaning,example:master.targetExample}))};
 }
 export function checkStarter(pair:Pair,activityId:string,response:unknown):"matches-example"|"retry"|"unavailable"{
  const activity=starterLesson(pair.instruction,pair.target)?.activities.find(a=>a.id===activityId);
