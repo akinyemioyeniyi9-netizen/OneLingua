@@ -8,7 +8,13 @@ export const VIEW_PATHS={
   "onboard": "/onboarding",
   "workspace": "/workspace",
   "settings": "/settings",
-  "about": "/about"
+  "about": "/about",
+  "study": "/study",
+  "speak": "/speak",
+  "assess": "/assess",
+  "resources": "/resources",
+  "journey": "/journey",
+  "admin": "/admin"
 } as const;
 export type View=keyof typeof VIEW_PATHS;
 export const VIEW_TITLES:Record<View,string>={
@@ -21,7 +27,13 @@ export const VIEW_TITLES:Record<View,string>={
   "onboard": "Learning preferences | OneLingua",
   "workspace": "Your learning space | OneLingua",
   "settings": "Settings | OneLingua",
-  "about": "About | OneLingua"
+  "about": "About | OneLingua",
+  "study": "Study | OneLingua",
+  "speak": "Speak | OneLingua",
+  "assess": "Assess | OneLingua",
+  "resources": "Resource library | OneLingua",
+  "journey": "My Journey | OneLingua",
+  "admin": "Curriculum administration | OneLingua"
 };
 export function viewFromLocation(path:string,hash:string):View {
  const legacy=hash.slice(1);

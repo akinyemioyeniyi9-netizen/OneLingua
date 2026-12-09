@@ -1,4 +1,4 @@
-name: B1 foundation
+name: OneLingua Engineering Validation
 on:
   pull_request:
     branches: [main]
@@ -12,6 +12,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   foundation:
+    name: Integrated Engineering & Regression Tests
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -192,6 +193,7 @@ jobs:
         run: git diff --exit-code -- pnpm-lock.yaml
 
   descriptor-reconciliation:
+    name: Curriculum & CEFR Reconciliation
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
