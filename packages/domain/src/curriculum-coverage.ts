@@ -5,8 +5,8 @@ import {LANGUAGES,LEVELS,parsePair,pairId,publicationEligible,type Language,type
 export const FRAMEWORK_SOURCE="https://www.coe.int/en/web/common-european-framework-reference-languages/cefr-descriptors";
 export const FRAMEWORK_EDITION="CEFR-CV-2020";
 export const COVERAGE_SECTIONS=[
- "listening","reading","spoken-production","written-production","spoken-interaction","written-interaction",
- "online-interaction","mediation-text","mediation-concepts","mediation-communication",
+ "listening","audiovisual","reading","spoken-production","written-production","spoken-interaction","written-interaction",
+ "online-interaction","mediation-overall","mediation-text","mediation-concepts","mediation-communication",
  "reception-strategies","production-strategies","interaction-strategies","mediation-strategies",
  "linguistic-range","vocabulary","grammar","phonology","orthography","sociolinguistic","pragmatic",
  "plurilingual","pluricultural"

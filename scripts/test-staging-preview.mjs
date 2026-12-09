@@ -79,6 +79,7 @@ try {
       assert.equal(await page.getByRole("heading",{name:"Core learning exercise"}).count(),0,"local engineering exercise must not appear on hosted preview");
       assert.equal(await page.getByRole("heading",{name:"Local curriculum review desk"}).count(),0);
       assert.equal(await page.getByRole("heading",{name:"French through English — draft course"}).count(),0);
+      assert.equal(await page.getByRole("heading",{name:"Multilingual starter practice"}).count(),0);
       assert.equal(await page.getByRole("link",{name:"Open offline engineering pack"}).count(),0);
       await page.goto(origin+"/#register");
       await page.getByText("Account registration and authentication are unavailable outside the enabled local preview.").waitFor();
