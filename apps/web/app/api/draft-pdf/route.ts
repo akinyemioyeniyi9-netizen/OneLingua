@@ -16,7 +16,7 @@ async function renderDraft(html:string):Promise<Buffer>{
  if(Buffer.byteLength(html)>512*1024)throw new Error("PDF source exceeds limit");
  generating=true;
  try{return await new Promise<Buffer>((resolveBytes,reject)=>{
-  const child=spawn(process.execPath,[resolve(process.cwd(),"scripts/render-hosted-draft-pdf.mjs")],{stdio:["pipe","pipe","ignore"],env:Object.fromEntries(["PATH","HOME","TMPDIR","PLAYWRIGHT_BROWSERS_PATH","LD_LIBRARY_PATH","FONTCONFIG_FILE","FONTCONFIG_PATH","LANG","LC_ALL"].flatMap(k=>process.env[k]===undefined?[]:[[k,process.env[k]]]))});
+  const child=spawn(process.execPath,[resolve(process.cwd(),"scripts/render-hosted-draft-pdf.mjs")],{stdio:["pipe","pipe","ignore"],env:{NODE_ENV:"production",...Object.fromEntries(["PATH","HOME","TMPDIR","PLAYWRIGHT_BROWSERS_PATH","LD_LIBRARY_PATH","FONTCONFIG_FILE","FONTCONFIG_PATH","LANG","LC_ALL"].flatMap(k=>process.env[k]===undefined?[]:[[k,process.env[k]]]))}});
   let size=0;const chunks:Buffer[]=[];let failed=false;
   const timer=setTimeout(()=>{failed=true;child.kill("SIGTERM");},25000);
   child.on("error",e=>{clearTimeout(timer);reject(e);});
