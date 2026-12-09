@@ -1,0 +1,53 @@
+"use client";
+import {useEffect,useRef,useState,type FormEvent} from "react";
+import type {CourseCommand,DraftState} from "../../../packages/domain/src/course-draft";
+export function CourseDraft({accountId}:{accountId:string}){
+ const [state,setState]=useState<DraftState|null>(null),[busy,setBusy]=useState(true),[message,setMessage]=useState(""),[index,setIndex]=useState(0),[answer,setAnswer]=useState(""),[assisted,setAssisted]=useState(false),[showTeaching,setShowTeaching]=useState(false);
+ const pending=useRef<Extract<CourseCommand,{action:"attempt"}>|null>(null);
+ const [hasPending,setHasPending]=useState(false);
+ const active=useRef(false);
+ const headers={"x-learning-account":accountId,"Content-Type":"application/json"};
+ async function load(){
+  setBusy(true);try{const response=await fetch("/api/course-draft",{headers,cache:"no-store"});if(!response.ok)throw Error("Unavailable");const data:DraftState=await response.json();if(active.current){setState(data);setMessage("");}}catch{if(active.current)setMessage("Draft unavailable. Reconnect and retry.");}finally{if(active.current)setBusy(false);}
+ }
+ useEffect(()=>{active.current=true;void load();return()=>{active.current=false;};},[accountId]);
+ async function send(command:CourseCommand){
+  setBusy(true);setMessage("");
+  try{
+   const response=await fetch("/api/course-draft",{method:"POST",headers,body:JSON.stringify(command)});
+   const result=await response.json();
+   if(!active.current)return;
+   if(!response.ok){
+    // Transient/unknown outcomes retain the same attempt identifier for explicit retry.
+    if([400,401,409,429].includes(response.status)){
+     pending.current=null;setHasPending(false);setMessage("Attempt not accepted: "+String(result.status??result.error??"unavailable")+".");
+    }else{setMessage("Connection or storage unavailable. Retry the same attempt.");}
+    return;
+   }
+   setState(result.state);pending.current=null;setHasPending(false);
+   if(command.action==="enrol")setMessage("Draft enrolment saved.");
+   else{setMessage(result.feedback);setAnswer("");setAssisted(false);setShowTeaching(false);}
+  }catch{if(active.current)setMessage("Connection unavailable. Retry the same attempt without changing its answer.");}
+  finally{if(active.current)setBusy(false);}
+ }
+ function submit(e:FormEvent){e.preventDefault();if(!state?.enrolled||busy||hasPending||!answer)return;const item=state.catalogue.activities[index];const command:Extract<CourseCommand,{action:"attempt"}>={action:"attempt",courseId:state.catalogue.id,version:state.catalogue.version,id:crypto.randomUUID(),itemId:item.id,answer,assisted};pending.current=command;setHasPending(true);void send(command);}
+ function choose(next:number){if(!state||next<0||next>=state.catalogue.activities.length||hasPending||busy)return;setIndex(next);setAnswer("");setAssisted(false);setShowTeaching(false);setMessage("");}
+ const item=state?.catalogue.activities[index],progress=item&&state?.progress.items.find(i=>i.itemId===item.id);
+ return <article className="card form" style={{marginTop:"1.5rem"}} aria-labelledby="course-draft-title">
+  <p className="eyebrow">Local curriculum candidate · not published</p><h2 id="course-draft-title">French through English — draft course</h2>
+  <p>Original, unreviewed introductory material for fictional accounts only. Do not enter personal information. This is not an approved course or a proficiency assessment. Listening, guided speaking and pronunciation remain unavailable pending the required implementation, review and rights.</p>
+  {!state?<button type="button" className="btn secondary" disabled={busy} onClick={()=>void load()}>Reload draft catalogue</button>:!state.enrolled?<button type="button" className="btn primary" disabled={busy} onClick={()=>void send({action:"enrol",courseId:state.catalogue.id,version:state.catalogue.version})}>Enrol in local draft</button>:item&&<>
+   <p>{state.catalogue.level} · Activity {index+1} of {state.catalogue.activities.length}</p><p>Draft objectives with an independent correct attempt: {state.progress.demonstrated} of {state.progress.total}</p>
+   <label className="field">Draft lesson activity<select value={index} disabled={busy||hasPending} onChange={e=>choose(Number(e.target.value))}>{state.catalogue.activities.map((a,i)=><option key={a.id} value={i}>{a.lesson==="greet"?"Greetings":"Politeness"} · {a.title}</option>)}</select></label>
+   <h3>{item.title}</h3><p>Skill: {item.skill}</p>
+   <button type="button" className="btn secondary" aria-expanded={showTeaching} disabled={busy||hasPending} onClick={()=>{setShowTeaching(v=>!v);setAssisted(true);}}>Study the draft teaching example</button>{showTeaching&&<p>{item.teaching}</p>}
+   <form className="form" onSubmit={submit}><label className="field">Draft response<span>{item.prompt}</span><input value={answer} onChange={e=>setAnswer(e.target.value)} maxLength={160} required autoComplete="off" disabled={busy||hasPending}/></label>
+   <button type="submit" className="btn primary" disabled={busy||hasPending||!answer}>Check draft response</button></form>
+   {hasPending&&<button type="button" className="btn secondary" disabled={busy} onClick={()=>{if(pending.current)void send(pending.current);}}>Retry pending draft response</button>}
+   {progress&&<p>Independent correct: {progress.independentCorrect} · Independent retry: {progress.independentRetry} · Supported practice: {progress.assisted}{progress.review&&(" · Candidate review interval: "+progress.review.intervalDays+" day(s)")}</p>}
+   <p>Progress is a draft practice record, not validated mastery. Pending responses are held only in this page; offline course download and queued draft synchronisation are not available.</p>
+   <div className="actions"><button type="button" className="btn secondary" disabled={busy||hasPending||index===0} onClick={()=>choose(index-1)}>Previous draft activity</button><button type="button" className="btn secondary" disabled={busy||hasPending||index===state.catalogue.activities.length-1} onClick={()=>choose(index+1)}>Next draft activity</button></div>
+  </>}
+  <p role="status">{message}</p>
+ </article>;
+}

@@ -96,3 +96,40 @@ export async function curriculumChange(session:string|undefined,expected:unknown
   const next=await c.query<DraftRow>("UPDATE b2.curriculum_drafts SET state=$2,reviewer_id=$3,version=version+1,updated_at=now() WHERE id=$1 RETURNING "+draftFields,[row.id,state,reviewer]);return {status:"ok",draft:next.rows[0]} as const;
  });
 }
+
+import {DRAFT_COURSE,draftCatalogue,parseCourseCommand,scoreCourseAttempt,draftProgress,type CourseRecord,type DraftState} from "../../../packages/domain/src/course-draft.ts";
+type CourseRow={id:string;item_id:string;occurred_at:string;assisted:boolean;correct:boolean};
+const courseFields="id,item_id,occurred_at,assisted,correct";
+function courseProject(r:CourseRow):CourseRecord{return {id:r.id,itemId:r.item_id,occurredAt:Number(r.occurred_at),assisted:r.assisted,correct:r.correct};}
+async function courseState(c:PoolClient,account:string):Promise<DraftState>{
+ const enrollment=await c.query("SELECT 1 FROM b2.draft_enrolments WHERE account_id=$1 AND course_id=$2 AND version=$3",[account,DRAFT_COURSE.id,DRAFT_COURSE.version]);
+ const rows=await c.query<CourseRow>("SELECT "+courseFields+" FROM b2.draft_course_attempts WHERE account_id=$1 AND course_id=$2 AND version=$3 ORDER BY occurred_at,id",[account,DRAFT_COURSE.id,DRAFT_COURSE.version]);
+ return {catalogue:draftCatalogue,enrolled:!!enrollment.rowCount,progress:draftProgress(rows.rows.map(courseProject))};
+}
+export async function getDraftCourse(session:string|undefined,expected:unknown){
+ if(!accountEnabled())return null;
+ return tx(async c=>{const a=await current(c,session,true);return a&&a.id===expected?courseState(c,a.id):null;});
+}
+export async function changeDraftCourse(session:string|undefined,expected:unknown,input:unknown){
+ if(!accountEnabled())return {status:"unauthorized"} as const;
+ const value=parseCourseCommand(input);if(!value)return {status:"invalid"} as const;
+ return tx(async c=>{
+  const a=await current(c,session,true);if(!a||a.id!==expected)return {status:"unauthorized"} as const;
+  if(value.action==="enrol"){
+   await c.query("INSERT INTO b2.draft_enrolments(account_id,course_id,version) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",[a.id,value.courseId,value.version]);
+   return {status:"enrolled",state:await courseState(c,a.id)} as const;
+  }
+  const enrolled=await c.query("SELECT 1 FROM b2.draft_enrolments WHERE account_id=$1 AND course_id=$2 AND version=$3",[a.id,value.courseId,value.version]);
+  if(!enrolled.rowCount)return {status:"not-enrolled"} as const;
+  const fingerprint=digest(JSON.stringify(value));
+  const previous=await c.query<CourseRow&{request_digest:string}>("SELECT "+courseFields+",request_digest FROM b2.draft_course_attempts WHERE account_id=$1 AND id=$2",[a.id,value.id]);
+  if(previous.rowCount){
+   if(previous.rows[0].request_digest!==fingerprint)return {status:"conflict"} as const;
+   return {status:"duplicate",feedback:scoreCourseAttempt(value).feedback,state:await courseState(c,a.id)} as const;
+  }
+  const count=await c.query("SELECT count(*)::int AS n FROM b2.draft_course_attempts WHERE account_id=$1",[a.id]);if(count.rows[0].n>=1000)return {status:"quota"} as const;
+  const result=scoreCourseAttempt(value);if(result.status==="not-assessed")return {status:"invalid"} as const;
+  await c.query("INSERT INTO b2.draft_course_attempts(account_id,course_id,version,id,item_id,occurred_at,assisted,correct,request_digest) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)",[a.id,value.courseId,value.version,value.id,value.itemId,Date.now(),value.assisted,result.status==="correct",fingerprint]);
+  return {status:"added",feedback:result.feedback,state:await courseState(c,a.id)} as const;
+ });
+}

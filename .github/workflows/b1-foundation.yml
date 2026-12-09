@@ -58,6 +58,7 @@ jobs:
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/002_local_accounts.sql
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/003_local_learning.sql
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/004_local_curriculum.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/005_local_course_draft.sql
           secret=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
           echo "::add-mask::$secret"
           echo "FIXTURE_SECRET=$secret" >> "$GITHUB_ENV"
@@ -77,6 +78,8 @@ jobs:
         env:
           B3_TEST_ADMIN_URL: postgresql://postgres:fixture_local_admin_only@127.0.0.1:5432/onelingua
         run: node --experimental-strip-types --test tests/b3-curriculum.test.ts
+      - name: B3 local draft course integration
+        run: node --experimental-strip-types --test tests/b3-course-draft-db.test.ts
       - name: Typecheck
         run: pnpm typecheck
       - name: Build
@@ -104,6 +107,7 @@ jobs:
         run: |
           for size in desktop mobile; do test -s "test-results/b3-curriculum-$size.png"; done
           test -s test-results/b3-offline.png
+          for size in desktop mobile; do test -s "test-results/b3-draft-$size.png"; done
       - name: Dependency vulnerability audit
         run: pnpm audit --audit-level high
       - name: Verify engineering evidence files
@@ -136,7 +140,7 @@ jobs:
               printf '\n'
             done
           done
-          for file in b3-curriculum-desktop b3-curriculum-mobile b3-offline; do
+          for file in b3-curriculum-desktop b3-curriculum-mobile b3-offline b3-draft-desktop b3-draft-mobile; do
             sha256sum "test-results/$file.png"
             base64 -w 0 "test-results/$file.png" | fold -w 400 | sed "s/^/B3_SCREENSHOT_${file}_B64:/"
             printf '\n'
