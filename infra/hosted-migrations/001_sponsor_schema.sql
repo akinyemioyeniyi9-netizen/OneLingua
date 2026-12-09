@@ -1,8 +1,8 @@
 -- Dedicated private Sponsor database only; no fixture credentials.
 -- Provision onelingua_app externally as a least-privilege LOGIN role; apply once as owner on an empty dedicated database.
 BEGIN;
-DO $$ BEGIN IF to_regnamespace('b2') IS NOT NULL THEN RAISE EXCEPTION 'Sponsor schema already exists'; END IF; IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='onelingua_app' AND rolcanlogin AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolbypassrls AND NOT rolinherit) THEN RAISE EXCEPTION 'Required least-privilege role missing'; END IF; END $$;
-DO $ BEGIN IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.member WHERE r.rolname='onelingua_app') THEN RAISE EXCEPTION 'Hosted app role must not inherit other roles'; END IF; END $;
+DO $$ BEGIN IF to_regnamespace('b2') IS NOT NULL THEN RAISE EXCEPTION 'Sponsor schema already exists'; END IF; IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='onelingua_app' AND rolcanlogin AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolbypassrls) THEN RAISE EXCEPTION 'Required least-privilege role missing'; END IF; END $$;
+DO $guard$ BEGIN IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.member WHERE r.rolname='onelingua_app') THEN RAISE EXCEPTION 'Hosted app role must not inherit other roles'; END IF; END $guard$;
 CREATE SCHEMA IF NOT EXISTS b2;
 CREATE TABLE IF NOT EXISTS b2.accounts(id uuid PRIMARY KEY,handle text UNIQUE NOT NULL CHECK(handle ~ '^[a-z0-9_]{3,32}$'), password_hash text NOT NULL, preferences jsonb NOT NULL, recovery_hash text UNIQUE, recovery_expires timestamptz, created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS b2.sessions(token_hash text PRIMARY KEY, account_id uuid NOT NULL REFERENCES b2.accounts(id) ON DELETE CASCADE, expires_at timestamptz NOT NULL);
