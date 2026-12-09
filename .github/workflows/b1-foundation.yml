@@ -189,3 +189,5 @@ jobs:
         run: python3 scripts/test-reconcile-cefr-workbook.py
       - name: Verify complete pinned workbook metadata
         run: python3 scripts/verify-cefr-inventory.py
+      - name: Verify Appendix 8 supplementary occurrence inventory
+        run: python3 scripts/verify-cefr-appendix8.py
