@@ -43,8 +43,8 @@ export async function GET(req:NextRequest){
   const specFor=(type:string)=>draftPdfSpec(q.get("instruction"),q.get("target"),q.get("level"),type);
   if(hosted&&keys==="format,instruction,level,target,type"&&q.get("format")==="print"){
    const spec=specFor(q.get("type")??"");if(!spec)return response(404);
-   const fonts='<style>@font-face{font-family:"Noto Sans";src:url("/fonts/noto-sans.ttf")}@font-face{font-family:"Noto Sans Arabic";src:url("/fonts/noto-arabic.ttf")}@font-face{font-family:"Noto Sans Devanagari";src:url("/fonts/noto-devanagari.ttf")}</style>';
-   return new NextResponse(draftPdfHtml(spec).replace("</head>",fonts+"</head>"),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
+   
+   return new NextResponse(draftPdfHtml(spec),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
   }
   if(keys!=="instruction,level,target,type")return response(400);
   let manifest:Record<string,{file:string;hash:string;sourceHash:string}>={};
