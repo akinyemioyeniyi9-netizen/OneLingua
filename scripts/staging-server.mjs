@@ -54,10 +54,11 @@ const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, as
   const path = raw.split("?")[0];
   const sponsorApis=new Set(["/api/account","/api/course-draft","/api/learning","/api/curriculum","/api/draft-pdf"]);
   const sponsorApi=sponsorMode&&sponsorApis.has(path);
+  const sponsorPack=sponsorMode&&read&&["/engineering/draft/pack","/engineering/draft/pack.js","/engineering/draft/sw.js"].includes(path)&&raw===path;
   if(!read&&(!sponsorApi||path==="/api/draft-pdf"||req.headers.origin!==sponsorOrigin||req.headers["content-type"]?.split(";")[0]!=="application/json"))return reply(res,403,"Mutation unavailable");
   const image = path === "/_next/image" && new URLSearchParams(raw.slice(path.length+1)).get("url") === "/brand/approved-primary.png";
   const pagePaths = new Set(["/","/discover","/learn","/signin","/register","/recover","/onboarding","/workspace","/settings","/about"]);
-  if (!(sponsorApi || pagePaths.has(path) || path === "/expression-field.svg" || image || /^\/(?:$|_next\/static\/[A-Za-z0-9_./-]+$|brand\/[A-Za-z0-9_./-]+$|fonts\/[A-Za-z0-9_./-]+$)/.test(path)) ||
+  if (!(sponsorApi || sponsorPack || pagePaths.has(path) || path === "/expression-field.svg" || image || /^\/(?:$|_next\/static\/[A-Za-z0-9_./-]+$|brand\/[A-Za-z0-9_./-]+$|fonts\/[A-Za-z0-9_./-]+$)/.test(path)) ||
       path.includes("..") || path.includes("//")) return reply(res, 404, "Unavailable in restricted preview");
   // Never forward the preview credential to the application.
   delete req.headers.authorization;
@@ -65,7 +66,7 @@ const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, as
   for (const name of Object.keys(req.headers)) {
     if (/^(?:x-middleware-|x-invoke-|x-nextjs-|x-now-route-matches$|x-matched-path$|next-action$)/i.test(name)) delete req.headers[name];
   }
-  if(sponsorApi)req.headers["x-onelingua-sponsor-gateway"]=env.ONELINGUA_SPONSOR_GATEWAY;
+  if(sponsorApi||sponsorPack)req.headers["x-onelingua-sponsor-gateway"]=env.ONELINGUA_SPONSOR_GATEWAY;
   try { await handle(req, res); } catch {
     if (!res.headersSent) reply(res, 500, "Preview unavailable");
     else res.destroy();
