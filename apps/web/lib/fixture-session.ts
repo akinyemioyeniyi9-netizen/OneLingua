@@ -4,7 +4,7 @@ export const COOKIE="ol_fixture_session";
 export const FIXTURE_ORIGIN="http://127.0.0.1:3000";
 const TTL=3600;
 export function fixtureEnabled(env:NodeJS.ProcessEnv=process.env):boolean {
-  return env.ONELINGUA_FIXTURE_MODE==="local" && /^[a-f0-9]{64}$/i.test(env.FIXTURE_SECRET??"") && !env.VERCEL && !env.CF_PAGES && !env.RENDER;
+  return !env.ONELINGUA_PREVIEW_MODE && env.ONELINGUA_FIXTURE_MODE==="local" && /^[a-f0-9]{64}$/i.test(env.FIXTURE_SECRET??"") && !env.VERCEL && !env.CF_PAGES && !env.RENDER;
 }
 export function requestAllowed(request:Request, mutation:boolean,env:NodeJS.ProcessEnv=process.env):boolean {
   if(!fixtureEnabled(env)) return false;

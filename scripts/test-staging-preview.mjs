@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { randomBytes } from "node:crypto";
+import { chromium } from "@playwright/test";
+const env = { ...process.env, PORT: "10001", ONELINGUA_PREVIEW_MODE: "restricted", RENDER: "true" };
+for (const key of ["ONELINGUA_FIXTURE_MODE","ONELINGUA_B2_ACCOUNTS","FIXTURE_SECRET","DATABASE_URL","B2_DATABASE_URL","ONELINGUA_PREVIEW_PASSWORD"]) delete env[key];
+const launch = (e) => spawn(process.execPath, ["scripts/staging-server.mjs"], { env: e, stdio: ["ignore","inherit","inherit"] });
+const password = randomBytes(32).toString("hex");
+for (const bad of [env, { ...env, ONELINGUA_PREVIEW_PASSWORD: password, ONELINGUA_FIXTURE_MODE: "local" }, { ...env, ONELINGUA_PREVIEW_PASSWORD: password, DATABASE_URL: "postgresql://invalid" }]) {
+  const child = launch(bad);
+  const [code] = await once(child, "exit");
+  assert.equal(code, 1, "misconfigured preview must fail closed");
+}
+const child = launch({ ...env, ONELINGUA_PREVIEW_PASSWORD: password });
+const origin = "http://127.0.0.1:10001";
+const auth = { Authorization: "Basic " + Buffer.from("sponsor:" + password).toString("base64") };
+let browser;
+try {
+  let ready = false;
+  for (let i=0; i<100; i++) {
+    if (child.exitCode !== null) throw Error("Preview exited before readiness");
+    try { if ((await fetch(origin+"/healthz")).status === 200) { ready = true; break; } } catch {}
+    await new Promise(r => setTimeout(r, 250));
+  }
+  assert(ready, "health endpoint ready");
+  const anonymous = await fetch(origin);
+  assert.equal(anonymous.status, 401);
+  assert.match(anonymous.headers.get("www-authenticate") ?? "", /Basic/);
+  assert.equal((await fetch(origin, { headers: { Authorization: "Basic " + Buffer.from("sponsor:wrong").toString("base64") } })).status, 401);
+  for (const path of ["/api/account","/api/fixture/session","/api/fixture/attempts","/engineering/fixture","/%61pi/account","/_next/data/private/engineering/fixture.json","/_next/image?url=%2Fapi%2Faccount&w=256&q=75"]) {
+    assert.equal((await fetch(origin+path,{headers:auth})).status, 404, path);
+    assert.equal((await fetch(origin+path,{headers:auth,method:"POST"})).status, 405, path+" mutation");
+  }
+  const home = await fetch(origin,{headers:auth});
+  assert.equal(home.status, 200);
+  assert.match(home.headers.get("cache-control") ?? "", /no-store/);
+  assert.match(await home.text(), /OneLingua/);
+  const injected = await fetch(origin,{headers:{...auth,"x-invoke-path":"/engineering/fixture","x-middleware-rewrite":"/api/account","x-matched-path":"/api/account"}});
+  assert.equal(injected.status,200);
+  assert.match(await injected.text(),/OneLingua/);
+  browser = await chromium.launch();
+  for (const width of [1440,390]) {
+    const context = await browser.newContext({ viewport: {width,height:900}, httpCredentials:{username:"sponsor",password}, reducedMotion:"reduce" });
+    try {
+      const page = await context.newPage();
+      await page.goto(origin);
+      await page.getByRole("heading",{level:1}).waitFor();
+      assert.match(await page.getByRole("heading",{level:1}).innerText(),/One world\./);
+      await page.locator(".brand img").waitFor();
+      await page.waitForFunction(() => document.querySelector(".brand img")?.naturalWidth > 0);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.getByRole("link",{name:"Explore languages"}).click();
+      await page.getByRole("heading",{name:"Find your next language."}).waitFor();
+      await page.goto(origin+"/#register");
+      await page.getByText("Account registration and authentication are unavailable outside the enabled local preview.").waitFor();
+      assert.equal(await page.locator('input[type="password"]').count(),0);
+      const asset = await page.locator(".brand img").getAttribute("src");
+      assert(asset);
+      assert.equal((await fetch(new URL(asset,origin))).status,401,"asset requires authorization");
+    } finally { await context.close(); }
+  }
+  console.log("PREVIEW_PASS: fail closed, auth, health, protected assets, disabled APIs, 1440/390 browser journeys");
+} finally {
+  await browser?.close();
+  if (child.exitCode === null) child.kill("SIGTERM");
+}
