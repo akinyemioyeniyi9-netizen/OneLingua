@@ -69,7 +69,8 @@ test("V5 homepage, exact mark, self-hosted typography and full draft greeting in
  const portraits=globe.locator(".v5-orbit-person img");await expect(portraits).toHaveCount(20);
  await expect.poll(()=>portraits.evaluateAll(nodes=>nodes.every(e=>(e as HTMLImageElement).naturalWidth>0))).toBeTruthy();
  const paths=await portraits.evaluateAll(nodes=>nodes.map(n=>n.getAttribute("src")));expect(new Set(paths).size).toBe(20);
- await expect(globe.locator(".v5-orbit-person[data-front=true]")).toHaveCount(5);
+ await expect(globe.locator(".v5-orbit-person[data-front=true]")).toHaveCount(3);
+ const separated=await globe.locator(".v5-orbit-person[data-front=true] img").evaluateAll(nodes=>{const boxes=nodes.map(n=>n.getBoundingClientRect()).sort((a,b)=>a.left-b.left);return boxes.every((b,i)=>i===0||b.left>boxes[i-1].right);});expect(separated).toBeTruthy();
  await expect(globe.locator("button")).toHaveCount(0);
  await expect(page.getByRole("button",{name:"Enable microphone signal"})).toBeDisabled();
  const families=await page.evaluate(async()=>{await document.fonts.load("600 16px Inter");await document.fonts.load("700 16px Montserrat");return {body:getComputedStyle(document.querySelector(".ol")!).fontFamily,heading:getComputedStyle(document.querySelector("h1")!).fontFamily,inter:document.fonts.check("600 16px Inter"),montserrat:document.fonts.check("700 16px Montserrat")};});
@@ -113,7 +114,7 @@ test("V5 cinematic scene synchronises Earth and twenty people, with no hero play
  const before=await globe.getAttribute("data-phase");await expect.poll(()=>globe.getAttribute("data-phase")).not.toBe(before);
  const phases=await globe.locator(".v5-orbit-person").evaluateAll(nodes=>nodes.map(n=>Number((n as HTMLElement).style.getPropertyValue("--orbit-x"))));
  expect(phases.every(Number.isFinite)).toBeTruthy();expect(new Set(phases).size).toBeGreaterThan(10);
- expect(Number(await globe.getAttribute("data-front-count"))).toBeGreaterThanOrEqual(5);expect(Number(await globe.getAttribute("data-front-count"))).toBeLessThanOrEqual(6);
+ expect(Number(await globe.getAttribute("data-front-count"))).toBeGreaterThanOrEqual(2);expect(Number(await globe.getAttribute("data-front-count"))).toBeLessThanOrEqual(3);
  await expect(globe.locator("button,audio,video")).toHaveCount(0);await page.screenshot({path:"test-results/v5-cinematic-light.png",fullPage:true});
  await page.emulateMedia({reducedMotion:"reduce"});await expect(globe).toHaveAttribute("data-motion","still");await expect(globe).toHaveAttribute("data-phase","0.0000");
  for(const [w,h] of [[390,844],[820,1180],[1440,1000]]){await page.setViewportSize({width:w,height:h});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();}
