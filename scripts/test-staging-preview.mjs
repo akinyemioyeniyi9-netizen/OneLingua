@@ -32,6 +32,15 @@ try {
     assert.equal((await fetch(origin+path,{headers:auth})).status, 404, path);
     assert.equal((await fetch(origin+path,{headers:auth,method:"POST"})).status, 405, path+" mutation");
   }
+  for (const path of ["/discover","/learn","/signin","/register","/recover","/onboarding","/workspace","/settings","/about"]) {
+    assert.equal((await fetch(origin+path)).status,401,path+" requires authentication");
+    const result=await fetch(origin+path,{headers:auth});
+    assert.equal(result.status,200,path);
+    assert.match(result.headers.get("cache-control")??"",/no-store/);
+    assert.match(result.headers.get("x-robots-tag")??"",/noindex/);
+    assert.equal((await fetch(origin+path,{headers:auth,method:"POST"})).status,405);
+  }
+  for(const path of ["/courses/french","/unknown","/discover/extra","/%64iscover"]) assert.equal((await fetch(origin+path,{headers:auth})).status,404,path);
   const home = await fetch(origin,{headers:auth});
   assert.equal(home.status, 200);
   assert.match(home.headers.get("cache-control") ?? "", /no-store/);
@@ -52,6 +61,11 @@ try {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.getByRole("link",{name:"Explore languages"}).click();
       await page.getByRole("heading",{name:"Find your next language."}).waitFor();
+      assert.equal(new URL(page.url()).pathname,"/discover");
+      await page.reload();
+      await page.getByRole("heading",{name:"Find your next language."}).waitFor();
+      await page.goto(origin+"/learn");
+      await page.getByRole("heading",{name:"Learn your way."}).waitFor();
       await page.goto(origin+"/#register");
       await page.getByText("Account registration and authentication are unavailable outside the enabled local preview.").waitFor();
       assert.equal(await page.locator('input[type="password"]').count(),0);
