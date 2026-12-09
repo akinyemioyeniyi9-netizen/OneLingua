@@ -9,7 +9,7 @@ const config: NextConfig = {
       {key:"Permissions-Policy",value:"camera=(), microphone=(), geolocation=()"},
       {key:"X-Robots-Tag",value:"noindex, nofollow"},
       {key:"Content-Security-Policy",value:"frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"}
-    ]}];
+    ]},{source:"/engineering/draft/pack",headers:[{key:"Permissions-Policy",value:"camera=(), microphone=(self), geolocation=()"}]}];
   }
 };
 export default config;

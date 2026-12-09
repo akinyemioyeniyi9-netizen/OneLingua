@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS b2.draft_course_attempts(
  course_id text NOT NULL,
  version text NOT NULL,
  id uuid NOT NULL,
- item_id text NOT NULL CHECK(item_id IN ('greeting','reading','reply','thanks','grammar','accent')),
+ item_id text NOT NULL CHECK(item_id IN ('greeting','reading','reply','thanks','grammar','accent','listening','phonetics')),
  occurred_at bigint NOT NULL CHECK(occurred_at>=0 AND occurred_at<=9007199254740991),
  assisted boolean NOT NULL,
  correct boolean NOT NULL,

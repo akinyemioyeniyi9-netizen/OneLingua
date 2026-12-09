@@ -14,10 +14,12 @@ export const DRAFT_ITEMS:readonly Item[]=[
  item("thanks","polite","Recognise an expression of thanks","vocabulary","Merci means thank you. Merci beaucoup means thank you very much.","Give the French word for thank you.",["Merci","merci","Merci.","merci."],"Merci expresses thanks.","The short French expression of thanks begins with m."),
  item("grammar","polite","Use a polite expression","grammar","S'il vous plaît means please. Add it to a simple request to make the request more polite.","Write the French expression for please.",["S'il vous plaît","s'il vous plaît","S’il vous plaît","s’il vous plaît"],"S'il vous plaît is a polite expression.","Check the apostrophe and circumflex in the example.",["obj-thanks"]),
  item("accent","polite","Notice an accent in spelling","writing","In the written expression s'il vous plaît, the letter î has a circumflex. This is a spelling observation, not a pronunciation assessment.","Copy the word plaît, including its accent.",["plaît","Plaît"],"The circumflex is present on î.","Retain the accent on î.",["obj-grammar"]),
+ item("listening","greet","Listen for a greeting","listening","Listen to the French greeting Bonjour. The accessible transcript is Bonjour.","Listen to the example, then give its English meaning.",["hello","Hello","good day","Good day"],"The greeting means hello or good day.","Replay the greeting or use its transcript.",["obj-greeting"]),
+ item("phonetics","polite","Recognise a nasal vowel symbol","phonetics","In a standard French pronunciation of bonjour, the first vowel is commonly transcribed /ɔ̃/. This is a draft explanation, not an accent assessment.","Which IPA symbol represents the nasal vowel in this example?",["ɔ̃","/ɔ̃/"],"The symbol ɔ̃ represents the nasal vowel in this example.","Review the phonetic symbol; include the tilde.",["obj-greeting"]),
 ];
 const makeLesson=(id:string)=>({id,objectives:DRAFT_ITEMS.filter(i=>i.lesson===id).map(i=>i.objective),activities:DRAFT_ITEMS.filter(i=>i.lesson===id).map(i=>i.activity)});
 export const DRAFT_COURSE:Curriculum={id:"draft-en-fr-pre-a1",version:"1",pair:{instruction:"en",target:"fr"},level:"Pre-A1",state:"draft",modules:[{id:"everyday",units:[{id:"greetings",lessons:[makeLesson("greet")]},{id:"politeness",lessons:[makeLesson("polite")]}]}]};
-export const draftCatalogue={id:DRAFT_COURSE.id,version:DRAFT_COURSE.version,title:"French through English",level:"Proposed Pre-A1 introductory draft",review:"Not reviewed; not published",activities:DRAFT_ITEMS.map(i=>({id:i.id,lesson:i.lesson,title:i.title,teaching:i.teaching,prompt:i.activity.instruction,skill:i.objective.skill}))};
+export const draftCatalogue={id:DRAFT_COURSE.id,version:DRAFT_COURSE.version,title:"French through English",level:"Proposed Pre-A1 introductory draft",review:"Not reviewed; not published",activities:DRAFT_ITEMS.map(i=>({id:i.id,lesson:i.lesson,title:i.title,teaching:i.teaching,prompt:i.activity.instruction,skill:i.objective.skill,audio:i.id==="listening"?"Bonjour":null}))};
 export type CourseCommand={action:"enrol";courseId:string;version:string}|{action:"attempt";courseId:string;version:string;id:string;itemId:string;answer:string;assisted:boolean};
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 export function parseCourseCommand(value:unknown):CourseCommand|null{
@@ -27,7 +29,7 @@ export function parseCourseCommand(value:unknown):CourseCommand|null{
  const keys=Object.keys(v).sort().join(",");
  if(v.action==="enrol"&&keys==="action,courseId,version")return {action:"enrol",courseId:DRAFT_COURSE.id,version:DRAFT_COURSE.version};
  if(v.action!=="attempt"||keys!=="action,answer,assisted,courseId,id,itemId,version"||typeof v.id!=="string"||!UUID.test(v.id)||typeof v.itemId!=="string"||!DRAFT_ITEMS.some(i=>i.id===v.itemId)||typeof v.answer!=="string"||v.answer.length<1||v.answer.length>160||typeof v.assisted!=="boolean")return null;
- return {action:"attempt",courseId:DRAFT_COURSE.id,version:DRAFT_COURSE.version,id:v.id,itemId:v.itemId,answer:v.answer,assisted:v.assisted};
+ return {action:"attempt",courseId:DRAFT_COURSE.id,version:DRAFT_COURSE.version,id:v.id,itemId:v.itemId,answer:v.answer,assisted:v.assisted||v.itemId==="listening"};
 }
 export type CourseRecord={id:string;itemId:string;occurredAt:number;assisted:boolean;correct:boolean};
 export function scoreCourseAttempt(input:Extract<CourseCommand,{action:"attempt"}>){

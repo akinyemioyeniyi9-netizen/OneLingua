@@ -35,19 +35,20 @@ export function CourseDraft({accountId}:{accountId:string}){
  const item=state?.catalogue.activities[index],progress=item&&state?.progress.items.find(i=>i.itemId===item.id);
  return <article className="card form" style={{marginTop:"1.5rem"}} aria-labelledby="course-draft-title">
   <p className="eyebrow">Local curriculum candidate · not published</p><h2 id="course-draft-title">French through English — draft course</h2>
-  <p>Original, unreviewed introductory material for fictional accounts only. Do not enter personal information. This is not an approved course or a proficiency assessment. Listening, guided speaking and pronunciation remain unavailable pending the required implementation, review and rights.</p>
+  <p>Original, unreviewed introductory material for fictional accounts only. Do not enter personal information. This is not an approved course or a proficiency assessment. Listening and guided speaking use the separate local practice page; reference voice quality, pronunciation and course content remain unvalidated.</p>
   {!state?<button type="button" className="btn secondary" disabled={busy} onClick={()=>void load()}>Reload draft catalogue</button>:!state.enrolled?<button type="button" className="btn primary" disabled={busy} onClick={()=>void send({action:"enrol",courseId:state.catalogue.id,version:state.catalogue.version})}>Enrol in local draft</button>:item&&<>
    <p>{state.catalogue.level} · Activity {index+1} of {state.catalogue.activities.length}</p><p>Draft objectives with an independent correct attempt: {state.progress.demonstrated} of {state.progress.total}</p>
    <label className="field">Draft lesson activity<select value={index} disabled={busy||hasPending} onChange={e=>choose(Number(e.target.value))}>{state.catalogue.activities.map((a,i)=><option key={a.id} value={i}>{a.lesson==="greet"?"Greetings":"Politeness"} · {a.title}</option>)}</select></label>
-   <h3>{item.title}</h3><p>Skill: {item.skill}</p>
+   <h3>{item.title}</h3><p>Skill: {item.skill}</p>{item.audio&&<p>Text alternative: <span lang="fr">{item.audio}</span>. This response is counted as supported practice; use the local practice page for audio.</p>}
    <button type="button" className="btn secondary" aria-expanded={showTeaching} disabled={busy||hasPending} onClick={()=>{setShowTeaching(v=>!v);setAssisted(true);}}>Study the draft teaching example</button>{showTeaching&&<p>{item.teaching}</p>}
    <form className="form" onSubmit={submit}><label className="field">Draft response<span>{item.prompt}</span><input value={answer} onChange={e=>setAnswer(e.target.value)} maxLength={160} required autoComplete="off" disabled={busy||hasPending}/></label>
    <button type="submit" className="btn primary" disabled={busy||hasPending||!answer}>Check draft response</button></form>
    {hasPending&&<button type="button" className="btn secondary" disabled={busy} onClick={()=>{if(pending.current)void send(pending.current);}}>Retry pending draft response</button>}
    {progress&&<p>Independent correct: {progress.independentCorrect} · Independent retry: {progress.independentRetry} · Supported practice: {progress.assisted}{progress.review&&(" · Candidate review interval: "+progress.review.intervalDays+" day(s)")}</p>}
-   <p>Progress is a draft practice record, not validated mastery. Pending responses are held only in this page; offline course download and queued draft synchronisation are not available.</p>
+   <p>Progress is a draft practice record, not validated mastery. This screen needs a connection. The local practice page provides an explicitly downloaded draft pack and durable offline queue.</p>
    <div className="actions"><button type="button" className="btn secondary" disabled={busy||hasPending||index===0} onClick={()=>choose(index-1)}>Previous draft activity</button><button type="button" className="btn secondary" disabled={busy||hasPending||index===state.catalogue.activities.length-1} onClick={()=>choose(index+1)}>Next draft activity</button></div>
   </>}
+  {state?.enrolled&&<a className="btn secondary" href="/engineering/draft/pack">Open local offline and speech practice</a>}
   <p role="status">{message}</p>
  </article>;
 }

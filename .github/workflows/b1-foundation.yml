@@ -107,6 +107,7 @@ jobs:
         run: |
           for size in desktop mobile; do test -s "test-results/b3-curriculum-$size.png"; done
           test -s test-results/b3-offline.png
+          test -s test-results/b3-draft-offline.png
           for size in desktop mobile; do test -s "test-results/b3-draft-$size.png"; done
       - name: Dependency vulnerability audit
         run: pnpm audit --audit-level high
@@ -140,7 +141,7 @@ jobs:
               printf '\n'
             done
           done
-          for file in b3-curriculum-desktop b3-curriculum-mobile b3-offline b3-draft-desktop b3-draft-mobile; do
+          for file in b3-curriculum-desktop b3-curriculum-mobile b3-offline b3-draft-desktop b3-draft-mobile b3-draft-offline; do
             sha256sum "test-results/$file.png"
             base64 -w 0 "test-results/$file.png" | fold -w 400 | sed "s/^/B3_SCREENSHOT_${file}_B64:/"
             printf '\n'
