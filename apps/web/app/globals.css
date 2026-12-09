@@ -318,7 +318,7 @@ html:has(.ol[data-scale=extra]){font-size:125%}
 .ol .learner-sidebar::-webkit-scrollbar,.ol .learner-main::-webkit-scrollbar,.ol .learner-drawer::-webkit-scrollbar{width:6px;height:6px}
 .ol .learner-collapse{width:44px;height:44px;min-height:44px;min-width:44px;justify-content:center;padding:0;background:transparent}
 .ol .learner-collapse .learner-nav-text{display:none}
-.ol .learner-sidebar nav a{min-height:44px}
+.ol .learner-sidebar nav a{min-height:48px}
 .ol[data-view=home] .v5-section{padding:clamp(1.8rem,3.4vw,3.2rem) 0}
 .ol[data-view=home] .v5-feature-grid,.ol[data-view=home] .v5-language-grid,.ol .learner-area-grid{gap:clamp(.75rem,1.2vw,1.1rem)}
 .ol .learner-area,.ol .v5-feature-card,.ol .v5-mini-grid .card{background:linear-gradient(145deg,var(--panel),color-mix(in srgb,var(--panel) 94%,var(--accent)));box-shadow:var(--shadow-card)}
