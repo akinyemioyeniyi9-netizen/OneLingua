@@ -13,7 +13,7 @@ const catalogue:Record<Language,readonly [string,string,string]> = {
  pl:["Polski","Dzień dobry","pl-PL"],ro:["Română","Bună","ro-RO"]
 };
 const orbit:Language[]=["en","yo",...LANGUAGES.filter(l=>l!=="en"&&l!=="yo")];
-const portraits=new Set<Language>(["en","yo","fr","ar","zh"]);
+const portraits=new Set<Language>(LANGUAGES);
 export function V5World({reduced}:{reduced:boolean}){
  const [index,setIndex]=useState(0),[paused,setPaused]=useState(false),[visible,setVisible]=useState(true),[inView,setInView]=useState(true),[status,setStatus]=useState("");
  const holder=useRef<HTMLDivElement>(null),canvas=useRef<HTMLCanvasElement>(null),phase=useRef(0);
@@ -37,7 +37,7 @@ export function V5World({reduced}:{reduced:boolean}){
  const advance=(by:number)=>{setIndex(i=>(i+by+orbit.length)%orbit.length);setStatus("Greeting selection changed.");};
  return <div ref={holder} className="v5-world" data-testid="v5-globe" data-language={active} data-motion={running?"running":"still"}>
   <div className="v5-world-art"><canvas width={420} height={420} ref={canvas} aria-hidden="true"/><div className="v5-orbit-ribbon" aria-hidden="true"/>
-  {portraits.has(active)&&<figure className="v5-portrait"><img src={"/brand/v5/portrait-"+active+"-concept.webp"} alt="" width={230} height={213}/><figcaption>Concept portrait</figcaption></figure>}
+  {portraits.has(active)&&<figure className="v5-portrait"><img key={active} src={"/brand/v5/portrait-"+active+"-concept.webp"} alt="" width={230} height={213}/><figcaption>Concept portrait</figcaption></figure>}
   <div className="v5-greeting"><span className="v5-world-kicker">The World Speaks · {index+1}/{orbit.length}</span><strong lang={active} dir="auto">{entry[1]}</strong><span lang={active} dir="auto">{entry[0]}</span></div></div>
   <div className="v5-world-controls"><button className="btn secondary small" type="button" onClick={()=>advance(-1)}>Previous greeting</button>{!reduced&&<button className="btn secondary small" type="button" onClick={()=>setPaused(v=>!v)} aria-pressed={paused}>{paused?"Resume globe":"Pause globe"}</button>}<button className="btn secondary small" type="button" onClick={()=>advance(1)}>Next greeting</button><button className="btn secondary small" type="button" onClick={()=>{setIndex(0);setStatus("Greeting sequence restarted.");}}>Replay sequence</button></div>
   <p className="v5-preview-caption">Silent multilingual greetings. Text and fictional concept portraits are draft materials; language review remains pending.</p><p className="status" role="status">{status}</p>

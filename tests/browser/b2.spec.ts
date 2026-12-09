@@ -66,7 +66,7 @@ test("V5 homepage, exact mark, self-hosted typography and full draft greeting in
  await expect(page.getByTestId("v5-language-grid").locator(".v5-language")).toHaveCount(20);
  await expect(page.locator(".v5-home-sections>section")).toHaveCount(9);
  const globe=page.getByTestId("v5-globe");await expect(globe).toHaveAttribute("data-motion","still");
- const seen=new Set<string>();for(let i=0;i<20;i++){seen.add((await globe.getAttribute("data-language"))!);await page.getByRole("button",{name:"Next greeting"}).click();}
+ const seen=new Set<string>(),portraits=new Set<string>();for(let i=0;i<20;i++){seen.add((await globe.getAttribute("data-language"))!);const portrait=globe.locator(".v5-portrait img");await expect.poll(()=>portrait.evaluate((e:HTMLImageElement)=>e.naturalWidth)).toBeGreaterThan(0);portraits.add((await portrait.getAttribute("src"))!);await page.getByRole("button",{name:"Next greeting"}).click();}expect(portraits.size).toBe(20);
  expect(seen.size).toBe(20);expect(seen.has("en")&&seen.has("yo")).toBeTruthy();await expect(globe).toHaveAttribute("data-language","en");
  await expect(page.getByRole("button",{name:"Play local greeting"})).toHaveCount(0);
  await expect(page.getByRole("button",{name:"Enable microphone signal"})).toBeDisabled();
@@ -98,4 +98,8 @@ test("V5 silent greetings and real private-preview support destinations",async({
   await page.goto("/");await page.getByRole("navigation",{name:"Footer navigation"}).getByRole("link",{name:label,exact:true}).click();
   await expect(page).toHaveURL(new RegExp("/about#"+anchor+"$"));await expect(page.locator("#"+anchor).getByRole("heading",{name:title,exact:true})).toBeVisible();
  }
+});
+
+test("V5 actual 3D ribbon mesh and reduced-motion static fallback",async({page})=>{
+ await page.emulateMedia({reducedMotion:"no-preference"});await page.goto("/");const mesh=page.locator(".v5-ribbon-mesh");await expect(mesh).toHaveAttribute("data-render","mesh");await mesh.scrollIntoViewIfNeeded();await page.getByRole("button",{name:"Pause logo motion"}).click();await expect(page.getByRole("button",{name:"Resume logo motion"})).toBeVisible();await page.emulateMedia({reducedMotion:"reduce"});await expect(mesh).toHaveAttribute("data-render","static");await expect(page.locator(".v5-logo-tilt>img")).toBeVisible();await expect(page.getByRole("button",{name:"Enable microphone signal"})).toBeDisabled();
 });
