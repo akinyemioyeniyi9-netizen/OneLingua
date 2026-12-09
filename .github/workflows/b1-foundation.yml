@@ -106,6 +106,8 @@ jobs:
           pdftotext "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-A1-grammar-guide.pdf" - | grep -q "Conjugate a regular verb"
           pdfinfo "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-A1-coursebook.pdf" | grep -E "Pages: +[2-9][0-9]*|Pages: +1[0-9]+"
           pdftotext "$ONELINGUA_DRAFT_PDF_DIR/draft-en-sw-A2-reading-collection.pdf" - | grep -q Maktaba
+          node --experimental-strip-types scripts/audit-rendered-pdfs.ts > b1-evidence/b3-pdf-matrix.json
+          cat b1-evidence/b3-pdf-matrix.json
           mkdir -p test-results
           pnpm test:e2e
           pdftoppm -f 1 -l 1 -r 110 -png -singlefile "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-A1-coursebook.pdf" test-results/b3-pdf-fr-coursebook
