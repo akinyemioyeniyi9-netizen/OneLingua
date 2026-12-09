@@ -41,6 +41,14 @@ try {
     assert.equal((await fetch(origin+path,{headers:auth,method:"POST"})).status,405);
   }
   for(const path of ["/courses/french","/unknown","/discover/extra","/%64iscover"]) assert.equal((await fetch(origin+path,{headers:auth})).status,404,path);
+  assert.equal((await fetch(origin+"/expression-field.svg")).status,401,"art fallback requires authentication");
+  const artwork=await fetch(origin+"/expression-field.svg",{headers:auth});
+  assert.equal(artwork.status,200,"approved fallback asset must be served");
+  assert.match(artwork.headers.get("content-type")??"",/image\/svg\+xml/);
+  assert.match(artwork.headers.get("cache-control")??"",/no-store/);
+  assert.match(await artwork.text(),/<svg\b/);
+  for(const path of ["/expression-field.svg/extra","/%65xpression-field.svg","/other.svg"])assert.equal((await fetch(origin+path,{headers:auth})).status,404,path);
+  assert.equal((await fetch(origin+"/expression-field.svg",{headers:auth,method:"POST"})).status,405);
   const home = await fetch(origin,{headers:auth});
   assert.equal(home.status, 200);
   assert.match(home.headers.get("cache-control") ?? "", /no-store/);
@@ -58,6 +66,8 @@ try {
       assert.match(await page.getByRole("heading",{level:1}).innerText(),/One world\./);
       await page.locator(".brand img").waitFor();
       await page.waitForFunction(() => document.querySelector(".brand img")?.naturalWidth > 0);
+      await page.waitForFunction(() => document.querySelector(".hero-art")?.getAttribute("data-render") === "static");
+      await page.waitForFunction(() => document.querySelector(".art-fallback")?.naturalWidth > 0);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.getByRole("link",{name:"Explore languages"}).click();
       await page.getByRole("heading",{name:"Find your next language."}).waitFor();
