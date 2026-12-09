@@ -10,7 +10,7 @@
     "dev": "next dev apps/web --hostname 127.0.0.1 --port 3000",
     "build": "next build apps/web",
     "start": "next start apps/web --hostname 127.0.0.1 --port 3000",
-    "test": "node --experimental-strip-types --test tests/domain.test.ts tests/session.test.ts",
+    "test": "node --experimental-strip-types --test tests/domain.test.ts tests/session.test.ts tests/b3-learning.test.ts",
     "typecheck": "tsc --noEmit -p apps/web/tsconfig.json",
     "test:e2e": "playwright test",
     "test:db": "node --experimental-strip-types --test tests/database.test.ts",
