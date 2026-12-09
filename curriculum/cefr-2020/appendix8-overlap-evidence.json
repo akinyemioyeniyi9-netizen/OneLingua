@@ -142,5 +142,28 @@
       "267": "53ee4ac77b244f1f119a4824f481eb808f59fecbac704919993bf9e101af6552",
       "268": "1bca0900cf909b0834130e95107784d9a80d351515e0813019cf712f4bf790e1"
     }
+  },
+  "aiSemanticAudit": {
+    "status": "ai-assisted-provisional-occurrence-review-complete",
+    "reviewDate": "2026-12-09",
+    "reviewedOccurrences": 179,
+    "coreDescriptorOccurrences": 1712,
+    "sourcePdfSha256": "bfbd8c74090419ac4b9b352d6ba26e180713b31f45265d7d775b7c36dd7ad1b1",
+    "sourceWorkbookSha256": "7c80f798758b7c780225376f1bdedaef7a073c8f6616810f36e13b74b6f614d7",
+    "classificationCounts": {
+      "partial": 153,
+      "equivalent-candidate": 4,
+      "distinct-candidate": 21,
+      "uncertain": 1
+    },
+    "comparisonMethod": "Read every supplementary table occurrence from uploaded PDF, canonical English workbook records; word unigram/bigram and character 3–5-gram TF-IDF cosine screen all pairs (weighted 0.55/0.45), shortlist within source-heading crosswalk and global candidates, inspect actual candidate texts and additional relevant core groups, then record provisional individual judgement and rationale. Lexical screen is not an exhaustive human semantic comparison.",
+    "comparisonPairsScreened": 306448,
+    "interpretation": "Equivalent-candidate means no material difference identified in the reviewed pair; partial means related but differences in action, context, band, modality or support; distinct-candidate means reviewed candidates do not establish the same construct; uncertain means evidence too weak. None establishes absence of other possible matches.",
+    "register": "appendix8-ai-semantic-audit.tsv",
+    "mandatoryCoreContribution": 0,
+    "qualifiedApprovalCount": 0,
+    "qualifiedApprovalStatus": "pending",
+    "copyrightPermissionStatus": "external-decision-pending",
+    "sponsorApprovalStatus": "not-yet-granted"
   }
 }

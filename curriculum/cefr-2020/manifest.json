@@ -148,7 +148,7 @@
   "appendix8": {
     "manifest": "appendix8-manifest.json",
     "groups": "appendix8-groups.tsv",
-    "status": "source-text-reconciled; lexical-screened; all ten pages visually verified; qualified semantic review pending",
+    "status": "source-text-reconciled; all ten pages visually verified; AI-assisted provisional occurrence review complete; independent qualified semantic approval pending",
     "descriptorOccurrences": 179,
     "overlapEvidence": "appendix8-overlap-evidence.json",
     "qualifiedReviewRegister": "appendix8-semantic-review.tsv",
@@ -160,6 +160,16 @@
       "blankPages": [
         268
       ]
+    },
+    "aiSemanticAudit": {
+      "register": "appendix8-ai-semantic-audit.tsv",
+      "status": "ai-assisted-provisional-occurrence-review-complete",
+      "classificationCounts": {
+        "partial": 153,
+        "equivalent-candidate": 4,
+        "distinct-candidate": 21,
+        "uncertain": 1
+      }
     }
   }
 }

@@ -103,6 +103,26 @@ require(a8["visualVerification"]["pagesVerified"] == 10 and a8["visualVerificati
 require(e["visualSource"]["blankPage"] == 268 and e["visualSource"]["blankPagePixelRange"] == [255,255] and e["visualSource"]["followingAppendixStarts"] == 269, "Blank page evidence missing")
 require(set(e["visualSource"]["renderSha256"]) == {"264","265","266","267","268"} and all(re.fullmatch(r"[0-9a-f]{64}", h) for h in e["visualSource"]["renderSha256"].values()), "Missing render provenance")
 
+# AI-assisted provisional decisions are separate from the independent reviewer queue.
+audit = e["aiSemanticAudit"]
+with (folder / audit["register"]).open(encoding="utf-8", newline="") as stream:
+    provisional = list(csv.DictReader(stream, delimiter="\t"))
+require(len(provisional)==len(review)==179, "Provisional audit incomplete")
+decision_counts = collections.Counter()
+for p, pending in zip(provisional, review):
+    require(all(p[k]==pending[k] for k in ("occurrence_id","page","heading","band")), "Occurrence audit order or locator mismatch")
+    require(p["provisional_classification"] in ("equivalent-candidate","partial","distinct-candidate","uncertain"), "Invalid provisional classification")
+    candidate_ids = list(map(int,p["compared_core_ids"].split(",")))
+    require(candidate_ids and len(set(candidate_ids))==len(candidate_ids) and all(n in core for n in candidate_ids), "Invalid compared core descriptor")
+    require(p["compared_core_bands"]==",".join(core[n] for n in candidate_ids), "Candidate band mismatch")
+    require(len(p["analytical_rationale"])>=40 and p["curriculum_disposition"].startswith("retain-separately;") and p["independent_review"]=="pending", "Missing rationale or improper release decision")
+    decision_counts[p["provisional_classification"]]+=1
+require(dict(decision_counts)==audit["classificationCounts"]==a8["aiSemanticAudit"]["classificationCounts"]==m["appendix8"]["aiSemanticAudit"]["classificationCounts"], "Audit totals mismatch")
+require(audit["reviewedOccurrences"]==179 and audit["coreDescriptorOccurrences"]==1712 and audit["comparisonPairsScreened"]==179*1712, "Screening scope mismatch")
+require(audit["sourcePdfSha256"]==e["visualSource"]["sha256"] and audit["sourceWorkbookSha256"]==m["sourceSha256"], "Audit source hash mismatch")
+require(audit["qualifiedApprovalCount"]==0 and audit["mandatoryCoreContribution"]==0 and audit["qualifiedApprovalStatus"]=="pending" and audit["copyrightPermissionStatus"]=="external-decision-pending" and audit["sponsorApprovalStatus"]=="not-yet-granted", "Unapproved release or review decision")
+print(json.dumps({"ai_provisional_reviewed":len(provisional),"classification_counts":dict(decision_counts),"qualified_approved":0,"visual_pages_verified":10}))
+
 # Optional source-bound reproduction; CI deliberately does not acquire or distribute the protected workbook.
 stop = set("a an the of in to can for and or with is are as at by on from be that they their them it its this these those which who when where how what have has had may must if so not without using use able about into than also such e g".split())
 def norm(s):
