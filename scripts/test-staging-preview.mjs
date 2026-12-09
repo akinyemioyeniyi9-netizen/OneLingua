@@ -28,7 +28,7 @@ try {
   assert.equal(anonymous.status, 401);
   assert.match(anonymous.headers.get("www-authenticate") ?? "", /Basic/);
   assert.equal((await fetch(origin, { headers: { Authorization: "Basic " + Buffer.from("sponsor:wrong").toString("base64") } })).status, 401);
-  for (const path of ["/api/account","/api/fixture/session","/api/fixture/attempts","/engineering/fixture","/%61pi/account","/_next/data/private/engineering/fixture.json","/_next/image?url=%2Fapi%2Faccount&w=256&q=75"]) {
+  for (const path of ["/api/account","/api/learning","/api/fixture/session","/api/fixture/attempts","/engineering/fixture","/%61pi/account","/_next/data/private/engineering/fixture.json","/_next/image?url=%2Fapi%2Faccount&w=256&q=75"]) {
     assert.equal((await fetch(origin+path,{headers:auth})).status, 404, path);
     assert.equal((await fetch(origin+path,{headers:auth,method:"POST"})).status, 405, path+" mutation");
   }

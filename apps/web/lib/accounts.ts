@@ -1,5 +1,6 @@
 import {createHash,randomBytes,randomUUID,scrypt,timingSafeEqual} from "node:crypto";
 import {promisify} from "node:util";
+import {parseSyncInput,scoreSync,type SyncRecord} from "../../../packages/domain/src/sync-fixture.ts";
 import {Pool,type PoolClient} from "pg";
 import {fixtureEnabled,requestAllowed} from "./fixture-session.ts";
 import {DEFAULT_PREFERENCES,validatePreferences,type Preferences} from "../../../packages/domain/src/preferences.ts";
@@ -28,3 +29,22 @@ export async function logout(session:string|undefined){if(!tokenValid(session))r
 export async function savePreferences(session:string|undefined,prefs:Preferences){return tx(async c=>{const a=await current(c,session,true);if(!a)return null;const result=await c.query("UPDATE b2.accounts SET preferences=$1 WHERE id=$2 RETURNING id,handle,preferences",[JSON.stringify(prefs),a.id]);return project(result.rows[0]);});}
 export async function resetPassword(handle:string,code:string,password:string){const hash=await hashPassword(password),next=token();return tx(async c=>{const r=await c.query("UPDATE b2.accounts SET password_hash=$1,recovery_hash=$2,recovery_expires=$3 WHERE handle=$4 AND recovery_hash=$5 AND recovery_expires>now() RETURNING id,handle,preferences",[hash,digest(next),new Date(Date.now()+30*DAY),handle,digest(code)]);if(!r.rowCount)return null;const account=project(r.rows[0]);await c.query("DELETE FROM b2.sessions WHERE account_id=$1",[account.id]);return {account,session:await issue(c,account.id),recovery:next};});}
 export async function deleteAccount(session:string|undefined,password:string){return tx(async c=>{const a=await current(c,session,true);if(!a)return false;const r=await c.query("SELECT password_hash FROM b2.accounts WHERE id=$1",[a.id]);if(!await checkPassword(password,r.rows[0].password_hash))return false;await c.query("DELETE FROM b2.accounts WHERE id=$1",[a.id]);return true;});}
+
+type SyncRow={id:string;version:SyncRecord["version"];occurred_at:string;assisted:boolean;correct:boolean};
+function syncProject(r:SyncRow):SyncRecord{return {id:r.id,version:r.version,occurredAt:Number(r.occurred_at),assisted:r.assisted,correct:r.correct};}
+export async function listLearningAttempts(session:string|undefined,expectedAccount?:string){
+ if(!accountEnabled())return null;
+ return tx(async c=>{const a=await current(c,session);if(!a||a.id!==expectedAccount)return null;const r=await c.query<SyncRow>("SELECT id,version,occurred_at,assisted,correct FROM b2.learning_attempts WHERE account_id=$1 ORDER BY occurred_at,id",[a.id]);return r.rows.map(syncProject);});
+}
+export async function submitLearningAttempt(session:string|undefined,expectedAccount:unknown,input:unknown){
+ if(!accountEnabled())return {status:"unauthorized"} as const;
+ const value=parseSyncInput(input);if(!value)return {status:"invalid"} as const;
+ return tx(async c=>{const a=await current(c,session,true);if(!a||a.id!==expectedAccount)return {status:"unauthorized"} as const;
+ const fingerprint=digest(JSON.stringify(value));const previous=await c.query<SyncRow&{request_digest:string}>("SELECT id,version,occurred_at,assisted,correct,request_digest FROM b2.learning_attempts WHERE account_id=$1 AND id=$2",[a.id,value.id]);
+ if(previous.rowCount)return previous.rows[0].request_digest===fingerprint?{status:"duplicate",record:syncProject(previous.rows[0])} as const:{status:"conflict"} as const;
+ const count=await c.query("SELECT count(*)::int AS count FROM b2.learning_attempts WHERE account_id=$1",[a.id]);if(count.rows[0].count>=1000)return {status:"quota"} as const;
+ const record=scoreSync(value);
+ await c.query("INSERT INTO b2.learning_attempts(account_id,id,version,occurred_at,assisted,correct,request_digest) VALUES($1,$2,$3,$4,$5,$6,$7)",[a.id,record.id,record.version,record.occurredAt,record.assisted,record.correct,fingerprint]);
+ return {status:"added",record} as const;
+ });
+}

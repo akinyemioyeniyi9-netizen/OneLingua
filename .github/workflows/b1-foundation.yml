@@ -56,6 +56,7 @@ jobs:
         run: |
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/001_fixture.sql
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/002_local_accounts.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/003_local_learning.sql
           secret=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
           echo "::add-mask::$secret"
           echo "FIXTURE_SECRET=$secret" >> "$GITHUB_ENV"
@@ -69,6 +70,8 @@ jobs:
         run: bash scripts/restore-b2.sh "${{ job.services.postgres.id }}"
       - name: B2 local account integration
         run: node --experimental-strip-types --test tests/accounts.test.ts
+      - name: B3 local learning integration
+        run: node --experimental-strip-types --test tests/b3-sync.test.ts
       - name: Typecheck
         run: pnpm typecheck
       - name: Build

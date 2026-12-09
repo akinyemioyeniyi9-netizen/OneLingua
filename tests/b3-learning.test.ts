@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {LANGUAGES,parsePair,pairId,RELEASED_PAIRS,publicationEligible,evaluate,mergeAttempt,objectiveEvidence} from "../packages/domain/src/learning.ts";
+import {transition,type ReviewEntry} from "../packages/domain/src/review-workflow.ts";
 import type {Activity,Attempt,Curriculum,ReviewEvidence} from "../packages/domain/src/learning.ts";
 const pair=parsePair("yo","ja")!;
 const activity:Activity={id:"a",objectiveId:"o",instruction:"Synthetic token recall",kind:"text-recall",accessibleAlternative:"Text",rubric:{version:"r1",variants:["É","TOKEN-B"],correctFeedback:"Correct token",retryFeedback:"Retry token"}};
@@ -35,4 +36,22 @@ test("B3 immutable event merge distinguishes retries from conflicting replays",(
 test("B3 evidence isolates learner and version, separates assistance and deduplicates",()=>{
  const rows=[attempt,attempt,{...attempt,id:"a2",assisted:true},{...attempt,id:"a3",outcome:"retry" as const},{...attempt,id:"a4",outcome:"not-assessed" as const},{...attempt,id:"a5",learnerId:"other"},{...attempt,id:"a6",contentVersion:"v2"}];
  assert.deepEqual(objectiveEvidence(rows,attempt),{independentCorrect:1,independentRetry:1,assisted:1,notAssessed:1});
+});
+
+test("B3 lifecycle separates author, reviewer and publisher and enforces approved pair and version",()=>{
+ const approved=new Set(["yo-ja"]),author={id:"author",role:"author"} as const,reviewer={id:"reviewer",role:"reviewer"} as const,publisher={id:"publisher",role:"publisher"} as const;
+ const draft:ReviewEntry={courseId:course.id,version:course.version,state:"draft",authorId:author.id};
+ const submitted=transition(draft,author,"submit",{...course,state:"draft"},null,approved);assert.ok(submitted);
+ assert.equal(transition(submitted,{id:author.id,role:"reviewer"},"approve",{...course,state:"in-review"},null,approved),null);
+ const reviewed=transition(submitted,reviewer,"approve",{...course,state:"in-review"},null,approved);assert.ok(reviewed);
+ assert.equal(transition(reviewed,publisher,"publish",course,review,new Set()),null);
+ assert.equal(transition(reviewed,publisher,"publish",course,{...review,version:"v0"},approved),null);
+ const published=transition(reviewed,publisher,"publish",course,review,approved);assert.ok(published);assert.equal(published.state,"published");
+ assert.equal(transition(published,publisher,"revoke",{...course,state:"published"},null,approved)?.state,"revoked");
+});
+test("B3 curriculum rejects cyclic prerequisites and duplicate activities",()=>{
+ const objective=course.modules[0].units[0].lessons[0].objectives[0];
+ const build=(objectives:readonly typeof objective[],activities:readonly Activity[]):Curriculum=>({...course,modules:[{id:"m",units:[{id:"u",lessons:[{id:"l",objectives,activities}]}]}]});
+ assert.equal(publicationEligible(build([{...objective,prerequisites:["o2"]},{...objective,id:"o2",prerequisites:["o"]}],[activity,{...activity,id:"a2",objectiveId:"o2"}]),review,new Set(["yo-ja"])),false);
+ assert.equal(publicationEligible(build([objective],[activity,activity]),review,new Set(["yo-ja"])),false);
 });
