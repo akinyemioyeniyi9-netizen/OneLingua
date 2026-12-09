@@ -148,7 +148,8 @@
   "appendix8": {
     "manifest": "appendix8-manifest.json",
     "groups": "appendix8-groups.tsv",
-    "status": "source-text-enumerated; independent visual review pending",
-    "descriptorOccurrences": 179
+    "status": "source-text-reconciled; lexical-screened; four pages visually verified; qualified semantic/visual review pending",
+    "descriptorOccurrences": 179,
+    "overlapEvidence": "appendix8-overlap-evidence.json"
   }
 }

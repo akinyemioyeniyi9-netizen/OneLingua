@@ -1,0 +1,98 @@
+{
+  "sourceWorkbookSha256": "7c80f798758b7c780225376f1bdedaef7a073c8f6616810f36e13b74b6f614d7",
+  "fingerprintsSha256": "a45e719037f1dbdac0c406480569e11a05697bd1973e02c49f2270ce1333041a",
+  "sourceTextCopies": [
+    "https://rm.coe.int/common-european-framework-of-reference-for-languages-learning-teaching/16809ea0d4",
+    "https://www.goethe.de/resources/files/pdf342/cefr-companion-volume_eng-v1.pdf"
+  ],
+  "matchingTextPages": [
+    259,
+    260,
+    261,
+    262,
+    263,
+    264,
+    265,
+    266,
+    267
+  ],
+  "sourceBandChecks": 179,
+  "visualVerifiedPages": {
+    "260": 19,
+    "261": 20,
+    "262": 16,
+    "263": 20
+  },
+  "visualOutstandingPages": [
+    259,
+    264,
+    265,
+    266,
+    267,
+    268
+  ],
+  "supplementaryOccurrences": 179,
+  "coreDescriptorOccurrences": 1712,
+  "comparisonPairs": 306448,
+  "exactNormalizedFingerprintMatches": 0,
+  "closestSimhashHammingHistogram": {
+    "10": 1,
+    "12": 8,
+    "13": 5,
+    "14": 11,
+    "15": 25,
+    "16": 34,
+    "17": 28,
+    "18": 28,
+    "19": 27,
+    "20": 10,
+    "21": 2
+  },
+  "headingLinks": 31,
+  "sameHeadingOccurrences": 148,
+  "relatedHeadingOccurrences": 31,
+  "occurrencesWithSameBandCandidates": 174,
+  "uniqueSameBandCoreCandidates": 472,
+  "noSameBandCandidates": [
+    [
+      "262",
+      "creative-response",
+      "A2+",
+      1
+    ],
+    [
+      "264",
+      "pluricultural-repertoire",
+      "B2+",
+      1
+    ],
+    [
+      "264",
+      "pluricultural-repertoire",
+      "B2+",
+      2
+    ],
+    [
+      "266",
+      "diagrammatical-accuracy",
+      "C1",
+      1
+    ],
+    [
+      "267",
+      "setting-perspectives",
+      "Above C2",
+      1
+    ]
+  ],
+  "semanticEquivalenceStatus": "qualified-review-pending",
+  "qualifiedReviewStatus": "not-evidenced",
+  "reproductionPermissionStatus": "external-decision-pending",
+  "mandatoryCoreContribution": 0,
+  "limitations": [
+    "Text matching is not semantic equivalence. Simhash is a screening method only; no near-duplicate or semantic conclusion follows from distance.",
+    "Visual pages 259,264–268 inaccessible through current retrieval; p268 not present in extracted text.",
+    "Same-heading and related-heading references are reviewer candidates, not validated descriptor mappings.",
+    "Original workbook not committed; optional source-bound recheck requires the supplied workbook. CI verifies pinned evidence and metadata integrity only."
+  ]
+}

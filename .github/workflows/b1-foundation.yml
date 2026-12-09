@@ -191,3 +191,5 @@ jobs:
         run: python3 scripts/verify-cefr-inventory.py
       - name: Verify Appendix 8 supplementary occurrence inventory
         run: python3 scripts/verify-cefr-appendix8.py
+      - name: Verify supplementary crosswalk and source-bound screening evidence
+        run: python3 scripts/verify-cefr-appendix8-overlap.py

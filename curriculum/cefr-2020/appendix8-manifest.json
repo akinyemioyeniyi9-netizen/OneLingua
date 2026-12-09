@@ -58,12 +58,12 @@
     "individual": 90,
     "signing": 70
   },
-  "sourceBasis": "Official PDF text, printed pp. 259–267, individually counted by page, heading and band; p. 261 screenshot cross-check; Appendix 9 begins p. 269. The p. 259 illustrative example is not a separate descriptor.",
+  "sourceBasis": "Official PDF and Goethe-Institut hosted copy: identical extracted Appendix 8 text on nine descriptor-bearing pages; every occurrence and band independently segmented. Official page images 260–263 confirmed.",
   "limitations": [
-    "Other page screenshots failed; complete visual cross-check not established.",
-    "Source page 268 has no descriptor text in accessible extraction; visual confirmation outstanding.",
-    "Not deduplicated by semantic equivalence against main workbook; occurrences, not unique competencies.",
-    "Source has Above C2 signing occurrence; no new platform level.",
-    "No qualified independent sign-off or reproduction permission."
-  ]
+    "Page images for 259 and 264–268 not retrievable; p268 absent from text extraction.",
+    "306,448 normalized-text fingerprint comparisons found no exact matches; semantic equivalence not established. Heading crosswalk is candidate metadata only.",
+    "Above C2 remains supplementary source metadata.",
+    "Qualified independent sign-off and copyright permission outstanding."
+  ],
+  "overlapEvidence": "appendix8-overlap-evidence.json"
 }
