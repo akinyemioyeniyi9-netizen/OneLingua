@@ -41,11 +41,12 @@ const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, as
     res.setHeader("WWW-Authenticate", 'Basic realm="OneLingua restricted preview", charset="UTF-8"');
     return reply(res, 401, "Restricted Sponsor preview");
   }
-  // Only the landing application and its own assets; no APIs or fixture routes.
+  // Only explicit website pages and their own assets; no APIs or fixture routes.
   const raw = req.url ?? "";
   const path = raw.split("?")[0];
   const image = path === "/_next/image" && new URLSearchParams(raw.slice(path.length+1)).get("url") === "/brand/approved-primary.png";
-  if (!(path === "/expression-field.svg" || image || /^\/(?:$|_next\/static\/[A-Za-z0-9_./-]+$|brand\/[A-Za-z0-9_./-]+$|fonts\/[A-Za-z0-9_./-]+$)/.test(path)) ||
+  const pagePaths = new Set(["/","/discover","/learn","/signin","/register","/recover","/onboarding","/workspace","/settings","/about"]);
+  if (!(pagePaths.has(path) || path === "/expression-field.svg" || image || /^\/(?:$|_next\/static\/[A-Za-z0-9_./-]+$|brand\/[A-Za-z0-9_./-]+$|fonts\/[A-Za-z0-9_./-]+$)/.test(path)) ||
       path.includes("..") || path.includes("//")) return reply(res, 404, "Unavailable in restricted preview");
   // Never forward the preview credential to the application.
   delete req.headers.authorization;

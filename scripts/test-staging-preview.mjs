@@ -28,10 +28,19 @@ try {
   assert.equal(anonymous.status, 401);
   assert.match(anonymous.headers.get("www-authenticate") ?? "", /Basic/);
   assert.equal((await fetch(origin, { headers: { Authorization: "Basic " + Buffer.from("sponsor:wrong").toString("base64") } })).status, 401);
-  for (const path of ["/api/account","/api/fixture/session","/api/fixture/attempts","/engineering/fixture","/%61pi/account","/_next/data/private/engineering/fixture.json","/_next/image?url=%2Fapi%2Faccount&w=256&q=75"]) {
+  for (const path of ["/api/account","/api/learning","/api/curriculum","/engineering/offline/pack","/engineering/offline/sw.js","/engineering/offline/pack.js","/api/fixture/session","/api/fixture/attempts","/engineering/fixture","/%61pi/account","/_next/data/private/engineering/fixture.json","/_next/image?url=%2Fapi%2Faccount&w=256&q=75"]) {
     assert.equal((await fetch(origin+path,{headers:auth})).status, 404, path);
     assert.equal((await fetch(origin+path,{headers:auth,method:"POST"})).status, 405, path+" mutation");
   }
+  for (const path of ["/discover","/learn","/signin","/register","/recover","/onboarding","/workspace","/settings","/about"]) {
+    assert.equal((await fetch(origin+path)).status,401,path+" requires authentication");
+    const result=await fetch(origin+path,{headers:auth});
+    assert.equal(result.status,200,path);
+    assert.match(result.headers.get("cache-control")??"",/no-store/);
+    assert.match(result.headers.get("x-robots-tag")??"",/noindex/);
+    assert.equal((await fetch(origin+path,{headers:auth,method:"POST"})).status,405);
+  }
+  for(const path of ["/courses/french","/unknown","/discover/extra","/%64iscover"]) assert.equal((await fetch(origin+path,{headers:auth})).status,404,path);
   assert.equal((await fetch(origin+"/expression-field.svg")).status,401,"art fallback requires authentication");
   const artwork=await fetch(origin+"/expression-field.svg",{headers:auth});
   assert.equal(artwork.status,200,"approved fallback asset must be served");
@@ -62,6 +71,14 @@ try {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.getByRole("link",{name:"Explore languages"}).click();
       await page.getByRole("heading",{name:"Find your next language."}).waitFor();
+      assert.equal(new URL(page.url()).pathname,"/discover");
+      await page.reload();
+      await page.getByRole("heading",{name:"Find your next language."}).waitFor();
+      await page.goto(origin+"/learn");
+      await page.getByRole("heading",{name:"Learn your way."}).waitFor();
+      assert.equal(await page.getByRole("heading",{name:"Core learning exercise"}).count(),0,"local engineering exercise must not appear on hosted preview");
+      assert.equal(await page.getByRole("heading",{name:"Local curriculum review desk"}).count(),0);
+      assert.equal(await page.getByRole("link",{name:"Open offline engineering pack"}).count(),0);
       await page.goto(origin+"/#register");
       await page.getByText("Account registration and authentication are unavailable outside the enabled local preview.").waitFor();
       assert.equal(await page.locator('input[type="password"]').count(),0);

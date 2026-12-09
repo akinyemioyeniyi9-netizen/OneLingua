@@ -56,6 +56,8 @@ jobs:
         run: |
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/001_fixture.sql
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/002_local_accounts.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/003_local_learning.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/004_local_curriculum.sql
           secret=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
           echo "::add-mask::$secret"
           echo "FIXTURE_SECRET=$secret" >> "$GITHUB_ENV"
@@ -69,11 +71,19 @@ jobs:
         run: bash scripts/restore-b2.sh "${{ job.services.postgres.id }}"
       - name: B2 local account integration
         run: node --experimental-strip-types --test tests/accounts.test.ts
+      - name: B3 local learning integration
+        run: node --experimental-strip-types --test tests/b3-sync.test.ts
+      - name: B3 curriculum role integration
+        env:
+          B3_TEST_ADMIN_URL: postgresql://postgres:fixture_local_admin_only@127.0.0.1:5432/onelingua
+        run: node --experimental-strip-types --test tests/b3-curriculum.test.ts
       - name: Typecheck
         run: pnpm typecheck
       - name: Build
         run: pnpm build
       - name: Browser checks
+        env:
+          B3_TEST_ADMIN_URL: postgresql://postgres:fixture_local_admin_only@127.0.0.1:5432/onelingua
         run: |
           pnpm exec playwright install --with-deps chromium
           pnpm test:e2e
@@ -90,6 +100,10 @@ jobs:
           for view in discover register onboard workspace settings signin recover; do
             for size in desktop tablet mobile; do test -s "test-results/b2-$view-$size.png"; done
           done
+      - name: Verify B3 visual captures
+        run: |
+          for size in desktop mobile; do test -s "test-results/b3-curriculum-$size.png"; done
+          test -s test-results/b3-offline.png
       - name: Dependency vulnerability audit
         run: pnpm audit --audit-level high
       - name: Verify engineering evidence files
@@ -121,6 +135,11 @@ jobs:
               base64 -w 0 "test-results/$file.png" | fold -w 400 | sed "s/^/B2_SCREENSHOT_${file}_B64:/"
               printf '\n'
             done
+          done
+          for file in b3-curriculum-desktop b3-curriculum-mobile b3-offline; do
+            sha256sum "test-results/$file.png"
+            base64 -w 0 "test-results/$file.png" | fold -w 400 | sed "s/^/B3_SCREENSHOT_${file}_B64:/"
+            printf '\n'
           done
       - name: Verify lockfile unchanged
         run: git diff --exit-code -- pnpm-lock.yaml

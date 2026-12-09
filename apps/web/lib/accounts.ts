@@ -1,5 +1,6 @@
 import {createHash,randomBytes,randomUUID,scrypt,timingSafeEqual} from "node:crypto";
 import {promisify} from "node:util";
+import {parseSyncInput,scoreSync,type SyncRecord} from "../../../packages/domain/src/sync-fixture.ts";
 import {Pool,type PoolClient} from "pg";
 import {fixtureEnabled,requestAllowed} from "./fixture-session.ts";
 import {DEFAULT_PREFERENCES,validatePreferences,type Preferences} from "../../../packages/domain/src/preferences.ts";
@@ -28,3 +29,70 @@ export async function logout(session:string|undefined){if(!tokenValid(session))r
 export async function savePreferences(session:string|undefined,prefs:Preferences){return tx(async c=>{const a=await current(c,session,true);if(!a)return null;const result=await c.query("UPDATE b2.accounts SET preferences=$1 WHERE id=$2 RETURNING id,handle,preferences",[JSON.stringify(prefs),a.id]);return project(result.rows[0]);});}
 export async function resetPassword(handle:string,code:string,password:string){const hash=await hashPassword(password),next=token();return tx(async c=>{const r=await c.query("UPDATE b2.accounts SET password_hash=$1,recovery_hash=$2,recovery_expires=$3 WHERE handle=$4 AND recovery_hash=$5 AND recovery_expires>now() RETURNING id,handle,preferences",[hash,digest(next),new Date(Date.now()+30*DAY),handle,digest(code)]);if(!r.rowCount)return null;const account=project(r.rows[0]);await c.query("DELETE FROM b2.sessions WHERE account_id=$1",[account.id]);return {account,session:await issue(c,account.id),recovery:next};});}
 export async function deleteAccount(session:string|undefined,password:string){return tx(async c=>{const a=await current(c,session,true);if(!a)return false;const r=await c.query("SELECT password_hash FROM b2.accounts WHERE id=$1",[a.id]);if(!await checkPassword(password,r.rows[0].password_hash))return false;await c.query("DELETE FROM b2.accounts WHERE id=$1",[a.id]);return true;});}
+
+type SyncRow={id:string;version:SyncRecord["version"];occurred_at:string;assisted:boolean;correct:boolean};
+function syncProject(r:SyncRow):SyncRecord{return {id:r.id,version:r.version,occurredAt:Number(r.occurred_at),assisted:r.assisted,correct:r.correct};}
+export async function listLearningAttempts(session:string|undefined,expectedAccount?:string){
+ if(!accountEnabled())return null;
+ return tx(async c=>{const a=await current(c,session);if(!a||a.id!==expectedAccount)return null;const r=await c.query<SyncRow>("SELECT id,version,occurred_at,assisted,correct FROM b2.learning_attempts WHERE account_id=$1 ORDER BY occurred_at,id",[a.id]);return r.rows.map(syncProject);});
+}
+export async function submitLearningAttempt(session:string|undefined,expectedAccount:unknown,input:unknown){
+ if(!accountEnabled())return {status:"unauthorized"} as const;
+ const value=parseSyncInput(input);if(!value)return {status:"invalid"} as const;
+ return tx(async c=>{const a=await current(c,session,true);if(!a||a.id!==expectedAccount)return {status:"unauthorized"} as const;
+ const fingerprint=digest(JSON.stringify(value));const previous=await c.query<SyncRow&{request_digest:string}>("SELECT id,version,occurred_at,assisted,correct,request_digest FROM b2.learning_attempts WHERE account_id=$1 AND id=$2",[a.id,value.id]);
+ if(previous.rowCount)return previous.rows[0].request_digest===fingerprint?{status:"duplicate",record:syncProject(previous.rows[0])} as const:{status:"conflict"} as const;
+ const count=await c.query("SELECT count(*)::int AS count FROM b2.learning_attempts WHERE account_id=$1",[a.id]);if(count.rows[0].count>=1000)return {status:"quota"} as const;
+ const record=scoreSync(value);
+ await c.query("INSERT INTO b2.learning_attempts(account_id,id,version,occurred_at,assisted,correct,request_digest) VALUES($1,$2,$3,$4,$5,$6,$7)",[a.id,record.id,record.version,record.occurredAt,record.assisted,record.correct,fingerprint]);
+ return {status:"added",record} as const;
+ });
+}
+
+type CurriculumRole="author"|"reviewer"|"publisher";
+type DraftRow={id:string;author_id:string;reviewer_id:string|null;version:number;state:"draft"|"in-review"|"reviewed";title:string;teaching:string;token:string};
+const draftFields="id,author_id,reviewer_id,version,state,title,teaching,token";
+async function curriculumActor(c:PoolClient,session:string|undefined,expected:unknown,lock=false){
+ const a=await current(c,session,lock);if(!a||a.id!==expected)return null;
+ const q=await c.query<{role:CurriculumRole}>("SELECT role FROM b2.curriculum_roles WHERE account_id=$1",[a.id]);return q.rowCount?{id:a.id,role:q.rows[0].role}:null;
+}
+export async function curriculumDesk(session:string|undefined,expected:unknown){
+ if(!accountEnabled())return null;
+ return tx(async c=>{const a=await curriculumActor(c,session,expected);if(!a)return null;
+ const r=await c.query<DraftRow>("SELECT "+draftFields+" FROM b2.curriculum_drafts WHERE "+(a.role==="author"?"author_id=$1":"state IN ('in-review','reviewed')")+" ORDER BY updated_at DESC LIMIT 100",a.role==="author"?[a.id]:[]);
+ return {role:a.role,drafts:r.rows};});
+}
+const uuidPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+export async function curriculumChange(session:string|undefined,expected:unknown,input:unknown){
+ if(!accountEnabled())return {status:"denied"} as const;
+ if(!input||typeof input!=="object"||Array.isArray(input))return {status:"invalid"} as const;
+ const d=input as Record<string,unknown>,fields=(...keys:string[])=>Object.keys(d).sort().join(",")===keys.sort().join(",");
+ const content=()=>typeof d.title==="string"&&d.title.trim().length>0&&d.title.length<=100&&typeof d.teaching==="string"&&d.teaching.trim().length>0&&d.teaching.length<=500&&["LUMA-7","LUMA-8","LUMA-9"].includes(d.token as string);
+ return tx(async c=>{
+  const a=await curriculumActor(c,session,expected,true);if(!a)return {status:"denied"} as const;
+  if(d.action==="create"){
+   if(!fields("action","title","teaching","token")||!content())return {status:"invalid"} as const;
+   if(a.role!=="author")return {status:"denied"} as const;
+   const count=await c.query("SELECT count(*)::int AS n FROM b2.curriculum_drafts WHERE author_id=$1",[a.id]);if(count.rows[0].n>=20)return {status:"quota"} as const;
+   const q=await c.query<DraftRow>("INSERT INTO b2.curriculum_drafts(id,author_id,title,teaching,token) VALUES($1,$2,$3,$4,$5) RETURNING "+draftFields,[randomUUID(),a.id,d.title,d.teaching,d.token]);return {status:"ok",draft:q.rows[0]} as const;
+  }
+  if(typeof d.id!=="string"||!uuidPattern.test(d.id)||typeof d.version!=="number"||!Number.isInteger(d.version)||d.version<1)return {status:"invalid"} as const;
+  const q=await c.query<DraftRow>("SELECT "+draftFields+" FROM b2.curriculum_drafts WHERE id=$1 FOR UPDATE",[d.id]);const row=q.rows[0];
+  if(!row||a.role==="author"&&row.author_id!==a.id)return {status:"denied"} as const;
+  if(row.version!==d.version)return {status:"conflict"} as const;
+  if(d.action==="edit"&&fields("action","id","version","title","teaching","token")&&content()&&a.role==="author"&&row.author_id===a.id&&row.state==="draft"){
+   if(row.version>=10000)return {status:"quota"} as const;
+   const next=await c.query<DraftRow>("UPDATE b2.curriculum_drafts SET title=$2,teaching=$3,token=$4,version=version+1,reviewer_id=NULL,updated_at=now() WHERE id=$1 RETURNING "+draftFields,[row.id,d.title,d.teaching,d.token]);return {status:"ok",draft:next.rows[0]} as const;
+  }
+  if(!fields("action","id","version"))return {status:"invalid"} as const;
+  // Actual language publication remains blocked. Synthetic workflow has no qualified review evidence.
+  if(d.action==="publish"&&a.role==="publisher"&&row.state==="reviewed"&&a.id!==row.author_id&&a.id!==row.reviewer_id)return {status:"unapproved"} as const;
+  let state:DraftRow["state"]|null=null,reviewer:string|null=null;
+  if(d.action==="submit"&&a.role==="author"&&row.author_id===a.id&&row.state==="draft")state="in-review";
+  if(d.action==="approve"&&a.role==="reviewer"&&row.author_id!==a.id&&row.state==="in-review"){state="reviewed";reviewer=a.id;}
+  if(d.action==="return"&&a.role==="reviewer"&&row.author_id!==a.id&&row.state==="in-review")state="draft";
+  if(!state)return {status:"denied"} as const;
+  if(row.version>=10000)return {status:"quota"} as const;
+  const next=await c.query<DraftRow>("UPDATE b2.curriculum_drafts SET state=$2,reviewer_id=$3,version=version+1,updated_at=now() WHERE id=$1 RETURNING "+draftFields,[row.id,state,reviewer]);return {status:"ok",draft:next.rows[0]} as const;
+ });
+}
