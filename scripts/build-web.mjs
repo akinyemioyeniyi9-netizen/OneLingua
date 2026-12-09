@@ -8,4 +8,4 @@ if(process.env.ONELINGUA_PREVIEW_MODE==="sponsor"){
  run(["exec","playwright","install","--only-shell","chromium"]);
  for(const level of ["Pre-A1","A1"])run(["curriculum:pdf","--out",out,"--pair","en-fr","--level",level]);
 }
-run(["exec","next","build","apps/web"]);
+if(!process.argv.includes("--pdf-only"))run(["exec","next","build","apps/web"]);
