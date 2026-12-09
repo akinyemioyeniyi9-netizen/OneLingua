@@ -9,7 +9,7 @@ test("draft enrollment, version-bound scoring, account isolation and idempotency
  assert.equal(await getDraftCourse(a.session,b.account.id),null);
  assert.equal((await changeDraftCourse(a.session,a.account.id,input)).status,"not-enrolled");
  assert.equal((await changeDraftCourse(a.session,a.account.id,{...course,action:"enrol"})).status,"enrolled");
- assert.equal((await changeDraftCourse(a.session,a.account.id,{...input,version:"1"})).status,"invalid");
+ assert.equal((await changeDraftCourse(a.session,a.account.id,{...input,version:"1"})).status,"invalid");assert.equal((await changeDraftCourse(a.session,a.account.id,{...input,version:"2"})).status,"invalid");
  assert.equal((await changeDraftCourse(a.session,b.account.id,input)).status,"unauthorized");
  assert.equal((await changeDraftCourse(a.session,a.account.id,input)).status,"added");
  assert.equal((await changeDraftCourse(a.session,a.account.id,input)).status,"duplicate");

@@ -4,7 +4,7 @@ import {FOUNDATION_LESSONS} from "./foundation-lessons.ts";
 // Original, unreviewed French-through-English draft based on ONE-005's illustrative pair.
 // Local fictional-account engineering only. Not a released course or educational efficacy claim.
 type Item=Readonly<{id:string;lesson:string;title:string;teaching:string;objective:Objective;activity:Activity;audio?:string}>;
-export const DRAFT_TRACK={id:"draft-en-fr-foundations",version:"2"} as const;
+export const DRAFT_TRACK={id:"draft-en-fr-foundations",version:"3"} as const;
 const initialLessons=[{id:"greet",level:"Pre-A1" as const,title:"Greetings",objective:"Greet someone politely",phrase:"Bonjour, Madame.",meaning:"Hello, Madam."},{id:"polite",level:"Pre-A1" as const,title:"Politeness",objective:"Use courtesy expressions",phrase:"Merci beaucoup.",meaning:"Thank you very much."}];
 export const DRAFT_LESSONS=[...initialLessons,...FOUNDATION_LESSONS.map(([id,level,title,objective,phrase,meaning])=>({id,level,title,objective,phrase,meaning}))];
 function item(id:string,lesson:string,title:string,skill:Objective["skill"],teaching:string,prompt:string,variants:string[],correctFeedback:string,retryFeedback:string,prerequisites:string[]=[],audio?:string):Item {
@@ -14,7 +14,7 @@ function item(id:string,lesson:string,title:string,skill:Objective["skill"],teac
 }
 const INITIAL_ITEMS:readonly Item[]=[
  item("greeting","greet","Recognise an everyday greeting","vocabulary","Bonjour means hello or good day in everyday greetings.","Give the English meaning of Bonjour.",["hello","Hello","good day","Good day"],"Bonjour is a common greeting.","Bonjour is used when greeting someone; try the English meaning."),
- item("reading","greet","Understand a short greeting","reading","Bonjour, Madame. means Hello, Madam. Madame is a polite form of address.","In Bonjour, Madame., which word is the greeting?",["Bonjour","bonjour"],"Bonjour is the greeting; Madame is the form of address.","Look for the word used to greet someone.",["obj-greeting"]),
+ item("reading","greet","Understand a short greeting","reading","Bonjour, Madame. means Hello, Madam. Madame is a polite form of address.","In « Bonjour, Madame. », which word is the greeting?",["Bonjour","bonjour"],"Bonjour is the greeting; Madame is the form of address.","Look for the word used to greet someone.",["obj-greeting"]),
  item("reply","greet","Write a polite greeting","writing","To greet someone politely during the day, you can say Bonjour.","Write the French greeting for hello.",["Bonjour","bonjour","Bonjour.","bonjour."],"Bonjour is an appropriate everyday greeting.","Check the spelling of the French greeting.",["obj-greeting"]),
  item("thanks","polite","Recognise an expression of thanks","vocabulary","Merci means thank you. Merci beaucoup means thank you very much.","Give the French word for thank you.",["Merci","merci","Merci.","merci."],"Merci expresses thanks.","The short French expression of thanks begins with m."),
  item("grammar","polite","Use a polite expression","grammar","S'il vous plaît means please. Add it to a simple request to make the request more polite.","Write the French expression for please.",["S'il vous plaît","s'il vous plaît","S’il vous plaît","s’il vous plaît"],"S'il vous plaît is a polite expression.","Check the apostrophe and circumflex in the example.",["obj-thanks"]),
@@ -32,7 +32,7 @@ const PHONETICS:readonly Item[]=[
 ];
 const EXPANDED_ITEMS=FOUNDATION_LESSONS.flatMap(([id,level,title,objective,phrase,meaning,listeningVariants,...tasks])=>{
  const result=tasks.map(([skill,taskTitle,teaching,prompt,variants])=>item(id+"-"+skill,id,taskTitle,skill,teaching,prompt,[...variants],"Correct. "+teaching,"Review the example and try again. "+teaching,skill==="vocabulary"?[]:skill==="writing"?["obj-"+id+"-grammar"]:["obj-"+id+"-vocabulary"]));
- result.push(item(id+"-listening",id,"Understand the spoken example","listening","Listen to the local reference voice, or read this transcript: "+phrase+" Meaning: "+meaning,"Give the English meaning of the spoken or transcribed example.",[...listeningVariants],"The example means: "+meaning,"Replay or study the accessible transcript and try again.",["obj-"+id+"-vocabulary"],phrase));
+ result.push(item(id+"-listening",id,"Understand the spoken example","listening","Listen to the local reference voice, or read this transcript: "+phrase+" Meaning: "+meaning+(id==="work"?" Étudiant is masculine; a feminine speaker can say Je suis étudiante.":""),"Give the English meaning of the spoken or transcribed example.",[...listeningVariants],"The example means: "+meaning,"Replay or study the accessible transcript and try again.",["obj-"+id+"-vocabulary"],phrase));
  return result;
 });
 export const DRAFT_ITEMS:readonly Item[]=DRAFT_LESSONS.flatMap(l=>[...INITIAL_ITEMS,...EXPANDED_ITEMS,...PHONETICS].filter(i=>i.lesson===l.id));
@@ -42,7 +42,7 @@ function makeCurriculum(level:"Pre-A1"|"A1",id:string):Curriculum{
 }
 export const DRAFT_COURSE=makeCurriculum("Pre-A1","draft-en-fr-pre-a1");
 export const DRAFT_A1_COURSE=makeCurriculum("A1","draft-en-fr-a1");
-export const draftCatalogue={...DRAFT_TRACK,title:"French through English",level:"Proposed Pre-A1 / A1 foundations",review:"Sponsor attests external review completed; expanded version evidence not verified; not published",lessons:DRAFT_LESSONS,activities:DRAFT_ITEMS.map(i=>({id:i.id,lesson:i.lesson,title:i.title,teaching:i.teaching,prompt:i.activity.instruction,skill:i.objective.skill,audio:i.audio??null}))};
+export const draftCatalogue={...DRAFT_TRACK,title:"French through English",level:"Proposed Pre-A1 / A1 foundations",review:"AI-assisted linguistic review and corrections; Sponsor-approved deferral of independent qualified review to B8; not published",lessons:DRAFT_LESSONS,activities:DRAFT_ITEMS.map(i=>({id:i.id,lesson:i.lesson,title:i.title,teaching:i.teaching,prompt:i.activity.instruction,skill:i.objective.skill,audio:i.audio??null}))};
 export type CourseCommand={action:"enrol";courseId:string;version:string}|{action:"attempt";courseId:string;version:string;id:string;itemId:string;answer:string;assisted:boolean};
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 export function parseCourseCommand(value:unknown):CourseCommand|null{

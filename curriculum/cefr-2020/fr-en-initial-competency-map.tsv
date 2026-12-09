@@ -1,0 +1,149 @@
+source_id	band	scale	modality	candidate_item_ids	coverage_disposition	remaining_task_or_scope	validated_credit	qualified_review_gate
+12	A1	Overall oral comprehension	listening	routine-listening	support-only	Slow clear audio and comprehension without transcript needed	0	B8-independent-review
+13	A1	Overall oral comprehension	listening	transport-listening	support-only	New timed departure message audio needed	0	B8-independent-review
+14	Pre-A1	Overall oral comprehension	listening	listening	support-only	Visual support and short question audio needed	0	B8-independent-review
+15	Pre-A1	Overall oral comprehension	listening	listening	support-only	Contextual familiar words recognition by ear needed	0	B8-independent-review
+16	Pre-A1	Overall oral comprehension	listening	numbers-listening,days-listening	support-only	Spoken prices dates and numbers recognition needed	0	B8-independent-review
+29	A1	Understanding conversation between other people	listening	family-listening	partial	Third-party family conversation audio absent	0	B8-independent-review
+30	A1	Understanding conversation between other people	listening	shopping-listening	partial	Two-speaker shopping dialogue audio absent	0	B8-independent-review
+49	A1	Understanding as a member of a live audience	listening	none	gap	Short guided-tour narration with pauses and comprehension	0	B8-independent-review
+64	A1	Understanding announcements and instructions	listening	directions-reading	partial	Spoken instruction and physical action absent	0	B8-independent-review
+65	A1	Understanding announcements and instructions	listening	home-reading	partial	Spoken object location and selection absent	0	B8-independent-review
+66	A1	Understanding announcements and instructions	listening	transport-reading	partial	Recorded station announcement with time and number response	0	B8-independent-review
+67	Pre-A1	Understanding announcements and instructions	listening	classroom-reading	partial	Gesture-supported spoken action commands absent	0	B8-independent-review
+80	A1	Understanding audio (or signed) media and recordings	listening	transport-listening	support-only	Independent recording comprehension with novel time and place	0	B8-independent-review
+81	Pre-A1	Understanding audio (or signed) media and recordings	listening	numbers-listening,identity-listening	support-only	Short recordings of known names and numbers	0	B8-independent-review
+95	A1	Watching TV, film and video	video	none	gap	Visual news and advert recognition clips	0	B8-independent-review
+96	Pre-A1	Watching TV, film and video	video	none	gap	Video subject identification with visual clues	0	B8-independent-review
+105	A1	Overall reading comprehension	reading	messages-reading,home-reading	partial	Short unfamiliar texts and broader literal comprehension	0	B8-independent-review
+106	Pre-A1	Overall reading comprehension	reading	food-reading	partial	Illustrated menu with word-to-picture task	0	B8-independent-review
+121	A1	Reading correspondence	reading	none	gap	Postcard reading with simple message question	0	B8-independent-review
+122	A1	Reading correspondence	reading	messages-reading	candidate	Read simple meeting message and identify location	0	B8-independent-review
+123	Pre-A1	Reading correspondence	reading	days-reading	partial	Invitation combining event date time and location	0	B8-independent-review
+124	Pre-A1	Reading correspondence	reading	days-reading	partial	Simple note with time and place without abbreviations	0	B8-independent-review
+141	A1	Reading for orientation	reading	transport-reading,shopping-reading	candidate	Find named destination and price on notices	0	B8-independent-review
+142	A1	Reading for orientation	reading	directions-reading	partial	Store floor guide and lift location absent	0	B8-independent-review
+143	A1	Reading for orientation	reading	none	gap	Hotel meal-time notice	0	B8-independent-review
+144	A1	Reading for orientation	reading	transport-reading	partial	Departure board relevant; event flyer and advert range absent	0	B8-independent-review
+145	Pre-A1	Reading for orientation	reading	places-reading	partial	Everyday sign recognition absent	0	B8-independent-review
+146	Pre-A1	Reading for orientation	reading	days-reading	candidate	Locate day in opening notice; add prices and place	0	B8-independent-review
+170	A1	Reading for information and argument	reading	home-reading	partial	Short descriptive text with image support	0	B8-independent-review
+171	A1	Reading for information and argument	reading	hobbies-reading	partial	Personal-interest illustrated text absent	0	B8-independent-review
+172	Pre-A1	Reading for information and argument	reading	food-reading	partial	Illustrated menu comprehension absent	0	B8-independent-review
+186	A1	Reading instructions	reading	directions-reading	partial	Actual map navigation not tested	0	B8-independent-review
+187	Pre-A1	Reading instructions	reading	classroom-reading	partial	Illustrated prohibition and instruction recognition absent	0	B8-independent-review
+204	A1	Reading as a leisure activity	reading	routine-reading	partial	Illustrated everyday narrative absent	0	B8-independent-review
+205	A1	Reading as a leisure activity	reading	none	gap	Illustrated story and gist question	0	B8-independent-review
+223	A1	Identifying cues and inferring (spoken, signed and written)	reading	none	gap	Infer unseen word using simple context	0	B8-independent-review
+224	A1	Identifying cues and inferring (spoken, signed and written)	reading	none	gap	Cognate inference with unfamiliar word	0	B8-independent-review
+225	Pre-A1	Identifying cues and inferring (spoken, signed and written)	reading	none	gap	Infer word from picture	0	B8-independent-review
+232	A1	Overall oral production	speaking	home-oral,work-oral	support-only	Unscored personal description with interlocutor	0	B8-independent-review
+233	Pre-A1	Overall oral production	speaking	identity-oral,places-oral,family-oral	support-only	Personal information spoken evidence	0	B8-independent-review
+258	A1	Sustained monologue: describing experience	speaking	work-oral,routine-oral	support-only	Describe self occupation and residence	0	B8-independent-review
+259	A1	Sustained monologue: describing experience	speaking	routine-oral	support-only	Prepared daily sequence	0	B8-independent-review
+260	Pre-A1	Sustained monologue: describing experience	speaking	identity-oral,family-oral	support-only	Prepared personal introduction	0	B8-independent-review
+261	Pre-A1	Sustained monologue: describing experience	speaking	none	gap	Feelings and gesture expression	0	B8-independent-review
+272	A1	Sustained monologue: giving information	speaking	shopping-oral	partial	Show object and describe shape and colour	0	B8-independent-review
+314	A1	Addressing audiences	speaking	none	gap	Prepared brief introduction to an audience	0	B8-independent-review
+322	A1	Overall written production	writing	hobbies-self-check-transfer	candidate	Write personal likes and dislikes	0	B8-independent-review
+323	A1	Overall written production	writing	home-writing,work-writing	candidate	Produce isolated simple sentences	0	B8-independent-review
+324	Pre-A1	Overall written production	writing	identity-writing,places-writing	partial	Fictional address and nationality absent	0	B8-independent-review
+346	A1	Creative writing	writing	work-self-check-transfer	candidate	Write about fictional role	0	B8-independent-review
+347	A1	Creative writing	writing	home-self-check-transfer	partial	Room description beyond listing rooms absent	0	B8-independent-review
+348	A1	Creative writing	writing	shopping-self-check-transfer	partial	Object size and colour description absent	0	B8-independent-review
+389	A1	Compensating	speaking	food-oral	partial	Gesture-supported request absent	0	B8-independent-review
+390	Pre-A1	Compensating	speaking	none	gap	Point to unknown object and ask its name	0	B8-independent-review
+411	A1	Overall oral interaction	speaking	appointments-oral	support-only	Actual reciprocal clarification and repair	0	B8-independent-review
+412	Pre-A1	Overall oral interaction	speaking	identity-oral	support-only	Formulaic personal questions with gestures	0	B8-independent-review
+420	A1	Understanding an interlocutor	listening	food-listening	support-only	Slow direct needs exchange with repetition	0	B8-independent-review
+421	A1	Understanding an interlocutor	listening	directions-reading	partial	Actual slow spoken directions and action	0	B8-independent-review
+422	Pre-A1	Understanding an interlocutor	listening	identity-listening	partial	Direct spoken personal questions absent	0	B8-independent-review
+423	Pre-A1	Understanding an interlocutor	listening	identity-listening,places-listening	support-only	Slow introductions with question-response evidence	0	B8-independent-review
+424	Pre-A1	Understanding an interlocutor	listening	days-listening,numbers-listening	support-only	Recognition with repetition across quantities and dates	0	B8-independent-review
+449	A1	Conversation	listening	food-listening	support-only	Direct slow needs conversation	0	B8-independent-review
+450	A1	Conversation	speaking	family-oral	support-only	Simple factual two-way conversation	0	B8-independent-review
+451	A1	Conversation	speaking	greet-oral,identity-oral	support-only	Introduction and leave-taking practice	0	B8-independent-review
+452	A1	Conversation	speaking	greet-self-check-transfer	partial	React to news and ask wellbeing orally	0	B8-independent-review
+453	Pre-A1	Conversation	speaking	polite-oral	partial	Courtesy range and actual exchange absent	0	B8-independent-review
+454	Pre-A1	Conversation	listening	listening	support-only	Recognise spoken greetings	0	B8-independent-review
+455	Pre-A1	Conversation	speaking	greet-oral,identity-oral	support-only	Combined greet name leave-taking	0	B8-independent-review
+480	A1	Informal discussion (with friends)	speaking	hobbies-oral	support-only	Exchange preferences with partner	0	B8-independent-review
+520	A1	Goal-oriented co-operation (cooking together, discussing a document, organising an event, etc.)	listening	directions-reading	partial	Collaborative spoken instructions and action	0	B8-independent-review
+521	A1	Goal-oriented co-operation (cooking together, discussing a document, organising an event, etc.)	speaking	appointments-oral	partial	Act on spoken time location number instructions	0	B8-independent-review
+522	A1	Goal-oriented co-operation (cooking together, discussing a document, organising an event, etc.)	speaking	polite-oral	support-only	Ask for and hand over object	0	B8-independent-review
+546	A1	Obtaining goods and services	speaking	polite-oral,shopping-oral	support-only	Transactional item exchange	0	B8-independent-review
+547	A1	Obtaining goods and services	speaking	food-oral	support-only	Food and drink order role-play	0	B8-independent-review
+548	A1	Obtaining goods and services	speaking	shopping-oral,transport-oral	support-only	Price quantity and time interaction	0	B8-independent-review
+549	Pre-A1	Obtaining goods and services	speaking	numbers-oral	partial	Gesture-supported simple purchase	0	B8-independent-review
+573	A1	Information exchange	listening	directions-reading	partial	Spoken directions followed in real time	0	B8-independent-review
+574	A1	Information exchange	speaking	appointments-oral	support-only	Reciprocal simple familiar questions	0	B8-independent-review
+575	A1	Information exchange	speaking	home-oral,work-oral	support-only	Exchange personal facts and possessions	0	B8-independent-review
+576	A1	Information exchange	writing	appointments-self-check-transfer	partial	Relative time phrases and months missing	0	B8-independent-review
+577	A1	Information exchange	speaking	shopping-oral	support-only	Express quantity and price	0	B8-independent-review
+578	A1	Information exchange	speaking	shopping-oral	partial	Ask and name colour of object	0	B8-independent-review
+579	Pre-A1	Information exchange	speaking	identity-oral	support-only	Ask and give fictional name	0	B8-independent-review
+580	Pre-A1	Information exchange	speaking	numbers-oral	support-only	Use simple quantities in conversation	0	B8-independent-review
+581	Pre-A1	Information exchange	speaking	days-oral	partial	Ask and give calendar date as well as time	0	B8-independent-review
+582	Pre-A1	Information exchange	speaking	none	gap	Fictional birthdate question and response	0	B8-independent-review
+583	Pre-A1	Information exchange	speaking	none	gap	Fictional phone number exchange	0	B8-independent-review
+584	Pre-A1	Information exchange	speaking	none	gap	Fictional age question and response	0	B8-independent-review
+585	Pre-A1	Information exchange	speaking	none	gap	Object identification question and short answer	0	B8-independent-review
+599	A1	Interviewing and being interviewed	speaking	work-oral	partial	Structured slow personal interview	0	B8-independent-review
+600	A1	Interviewing and being interviewed	speaking	health-oral	support-only	Fictional symptom and question response	0	B8-independent-review
+621	A1	Overall written interaction	writing	work-self-check-transfer	partial	Personal-details written question and response	0	B8-independent-review
+622	Pre-A1	Overall written interaction	writing	identity-writing,places-writing	partial	Fictional form with dictionary support	0	B8-independent-review
+647	A1	Correspondence	writing	hobbies-self-check-transfer	partial	Short posts with dictionary support	0	B8-independent-review
+648	A1	Correspondence	writing	none	gap	Compose a simple postcard	0	B8-independent-review
+649	A1	Correspondence	writing	messages-self-check-transfer	candidate	Reply to invitation and propose another day	0	B8-independent-review
+650	Pre-A1	Correspondence	writing	identity-writing,places-writing	partial	Short personal correspondence with dictionary support	0	B8-independent-review
+661	A1	Notes, messages and forms	writing	none	gap	Fictional registration form with dates and numbers	0	B8-independent-review
+662	A1	Notes, messages and forms	writing	appointments-self-check-transfer	partial	Leave absence and return-time note	0	B8-independent-review
+663	Pre-A1	Notes, messages and forms	writing	none	gap	Simple fictional registration form	0	B8-independent-review
+684	A1	Online conversation and discussion	online	hobbies-self-check-transfer	partial	Mock post with translation assistance	0	B8-independent-review
+685	A1	Online conversation and discussion	online	none	gap	Threaded reactions and replies; polite-writing item absent	0	B8-independent-review
+686	Pre-A1	Online conversation and discussion	online	greet-oral	partial	Mock greeting post with emoticon	0	B8-independent-review
+687	Pre-A1	Online conversation and discussion	online	identity-writing	partial	Selectable fictional profile statement	0	B8-independent-review
+708	A1	Goal-oriented online transactions and collaboration	online	shopping-oral	partial	Mock online order form with fictional details	0	B8-independent-review
+709	Pre-A1	Goal-oriented online transactions and collaboration	online	shopping-reading	partial	Visual product selection form	0	B8-independent-review
+747	A1	Asking for clarification	speaking	classroom-oral	support-only	Express non-understanding using voice and gesture	0	B8-independent-review
+748	A1	Asking for clarification	speaking	classroom-writing	partial	Actually express non-understanding orally	0	B8-independent-review
+758	A1	Overall mediation	mediation	transport-reading	partial	Relay notice information to recipient and show interest	0	B8-independent-review
+771	A1	Relaying specific information in speech or sign	mediation	appointments-reading	partial	Relay time place information orally across languages	0	B8-independent-review
+772	Pre-A1	Relaying specific information in speech or sign	mediation	days-oral	partial	Relay repeated spoken instruction across languages	0	B8-independent-review
+773	Pre-A1	Relaying specific information in speech or sign	mediation	numbers-reading	partial	Relay illustrated price and quantity information orally	0	B8-independent-review
+787	A1	Relaying specific information in writing	mediation	transport-reading	partial	Write list from slow source audio in another language	0	B8-independent-review
+788	Pre-A1	Relaying specific information in writing	mediation	numbers-reading	partial	Write translated list from illustrated source	0	B8-independent-review
+833	A1	Processing text in speech or sign	mediation	transport-reading	partial	Oral cross-language notice explanation	0	B8-independent-review
+850	A1	Processing text in writing	mediation	messages-reading	partial	Dictionary-supported written phrase meaning	0	B8-independent-review
+851	A1	Processing text in writing	writing	accent	partial	Copy familiar short text rather than isolated word	0	B8-independent-review
+861	A1	Translating a written text in speech or sign	mediation	places-reading	partial	Oral rough translation of signs and notices	0	B8-independent-review
+870	A1	Translating a written text in writing	mediation	greeting	partial	Dictionary-supported written translation	0	B8-independent-review
+904	A1	Expressing a personal response to creative texts (including literature)	speaking	none	gap	State feeling after a short creative work	0	B8-independent-review
+936	A1	Facilitating collaborative interaction with peers	speaking	classroom-oral	partial	Invite contribution and check comprehension	0	B8-independent-review
+955	A1	Collaborating to construct meaning	speaking	hobbies-oral	partial	Offer idea and ask others what they think	0	B8-independent-review
+984	A1	Encouraging conceptual talk	speaking	greet-oral	partial	Express interest using short signals	0	B8-independent-review
+1001	A1	Facilitating pluricultural space	speaking	greet-oral	partial	Welcoming intercultural exchange and invitation	0	B8-independent-review
+1012	A1	Acting as an intermediary in informal situations (with friends and colleagues)	mediation	identity-oral	partial	Relay another person's information with formulation support	0	B8-independent-review
+1028	A1	Facilitating communication in delicate situations and disagreements	speaking	health-oral	partial	Recognise disagreement and express sympathy	0	B8-independent-review
+1103	A1	Building on pluricultural repertoire	culture	days-reading	partial	Compare time and numbering conventions	0	B8-independent-review
+1117	A1	Plurilingual comprehension	reading	none	gap	Cross-language cognate recognition and inference	0	B8-independent-review
+1136	A1	Building on plurilingual repertoire	mediation	food-oral	partial	Collaborative multilingual transaction	0	B8-independent-review
+1149	A1	General linguistic range	language	work-writing,health-writing	candidate	Basic expression of occupation and need	0	B8-independent-review
+1150	A1	General linguistic range	language	home-writing,work-writing	candidate	Simple one-clause patterns	0	B8-independent-review
+1151	Pre-A1	General linguistic range	language	identity-writing,places-writing	candidate	Basic self-information	0	B8-independent-review
+1167	A1	Vocabulary range	language	food-vocabulary,transport-vocabulary	candidate	Contextual basic vocabulary	0	B8-independent-review
+1177	A1	Grammatical accuracy	language	food-grammar,work-grammar	candidate	Limited learned grammar structures	0	B8-independent-review
+1178	Pre-A1	Grammatical accuracy	language	identity-grammar,family-grammar	candidate	Simple word order and agreement	0	B8-independent-review
+1193	A1	Overall phonological control	speaking	food-phonetics,shopping-phonetics	partial	Actual pronunciation intelligibility and stress untested	0	B8-independent-review
+1201	A1	Sound articulation	speaking	classroom-phonetics	partial	Guided sound production not tested	0	B8-independent-review
+1202	A1	Sound articulation	speaking	home-phonetics	partial	Interlocutor-supported articulation not tested	0	B8-independent-review
+1210	A1	Prosodic features	speaking	none	gap	Prosodic rhythm intonation with partner feedback	0	B8-independent-review
+1220	A1	Orthographic control	writing	accent	partial	Copy familiar phrases and signs beyond single word	0	B8-independent-review
+1221	A1	Orthographic control	writing	identity-writing	partial	Spell fictional personal details and address	0	B8-independent-review
+1222	A1	Orthographic control	writing	directions-writing	partial	Explicit punctuation task required	0	B8-independent-review
+1247	A1	Sociolinguistic appropriateness	speaking	greet-oral,polite-oral	support-only	Basic courtesy in actual exchange	0	B8-independent-review
+1309	A1	Coherence and cohesion	writing	home-self-check-transfer,hobbies-self-check-transfer	candidate	Link simple clauses and noun phrases	0	B8-independent-review
+1321	A1	Propositional precision	language	health-writing,work-writing	candidate	Concrete basic need and personal information	0	B8-independent-review
+1322	Pre-A1	Propositional precision	language	identity-writing,places-writing	candidate	Basic self-information	0	B8-independent-review
+1332	A1	Fluency	speaking	routine-oral	support-only	Actual paused utterance and repair evidence	0	B8-independent-review
+1333	Pre-A1	Fluency	speaking	identity-oral,classroom-oral	support-only	Rehearsed utterances with help and gesture	0	B8-independent-review

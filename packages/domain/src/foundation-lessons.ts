@@ -230,7 +230,7 @@ export const FOUNDATION_LESSONS:readonly FoundationLesson[]=[
       "reading",
       "Read an opening time",
       "Ouvert lundi à 9 h means open Monday at 9.",
-      "Which day is shown?",
+      "Read « Ouvert lundi à 9 h. » Which day is shown?",
       [
         "Monday"
       ]
@@ -282,7 +282,7 @@ export const FOUNDATION_LESSONS:readonly FoundationLesson[]=[
       "reading",
       "Understand a simple instruction",
       "Écoutez puis écrivez means listen then write.",
-      "Which action comes first?",
+      "Read « Écoutez puis écrivez. » Which action comes first?",
       [
         "listen",
         "listening"
@@ -332,7 +332,7 @@ export const FOUNDATION_LESSONS:readonly FoundationLesson[]=[
       "reading",
       "Read a short routine",
       "À sept heures, je me lève. À huit heures, je prends le bus.",
-      "What time does the person take the bus?",
+      "Read « À sept heures, je me lève. À huit heures, je prends le bus. » What time does the person take the bus?",
       [
         "eight",
         "8",
@@ -383,7 +383,7 @@ export const FOUNDATION_LESSONS:readonly FoundationLesson[]=[
       "reading",
       "Understand a description",
       "Mon appartement a deux chambres et une cuisine.",
-      "How many bedrooms are mentioned?",
+      "Read « Mon appartement a deux chambres et une cuisine. » How many bedrooms are mentioned?",
       [
         "two",
         "2"
@@ -433,7 +433,7 @@ export const FOUNDATION_LESSONS:readonly FoundationLesson[]=[
       "reading",
       "Read a short menu",
       "Menu: soupe 5 €, sandwich 6 €, café 2 €.",
-      "How much does the sandwich cost in euros?",
+      "Read « Menu : soupe 5 €, sandwich 6 €, café 2 €. » How much does the sandwich cost in euros?",
       [
         "6",
         "6 €",
@@ -444,7 +444,7 @@ export const FOUNDATION_LESSONS:readonly FoundationLesson[]=[
       "grammar",
       "Choose a partitive article",
       "Use du before masculine singular nouns, de la before feminine singular nouns, de l' before a vowel in this use.",
-      "Complete Je voudrais ___ soupe.",
+      "Complete with the partitive article for an unspecified amount: Je voudrais ___ soupe.",
       [
         "de la"
       ]
@@ -484,7 +484,7 @@ export const FOUNDATION_LESSONS:readonly FoundationLesson[]=[
       "reading",
       "Read a price label",
       "Chemise 18 €; pantalon 25 €; sac 12 €.",
-      "Which item costs 12 euros?",
+      "Read « Chemise 18 € ; pantalon 25 € ; sac 12 €. » Which item costs 12 euros?",
       [
         "bag",
         "the bag",
@@ -536,7 +536,7 @@ export const FOUNDATION_LESSONS:readonly FoundationLesson[]=[
       "reading",
       "Read a departure board",
       "Lyon 10 h 20, voie 3. Lille 10 h 45, voie 5.",
-      "Which platform is the Lyon train on?",
+      "Read « Lyon 10 h 20, voie 3. Lille 10 h 45, voie 5. » Which platform is the Lyon train on?",
       [
         "3",
         "three",
@@ -588,7 +588,7 @@ export const FOUNDATION_LESSONS:readonly FoundationLesson[]=[
       "reading",
       "Follow a short direction",
       "Allez tout droit, puis tournez à gauche.",
-      "After going straight, which way do you turn?",
+      "Read « Allez tout droit, puis tournez à gauche. » After going straight, which way do you turn?",
       [
         "left",
         "to the left"
@@ -639,7 +639,7 @@ export const FOUNDATION_LESSONS:readonly FoundationLesson[]=[
       "reading",
       "Understand a preference",
       "Nora aime lire mais elle n'aime pas danser.",
-      "Which activity does Nora like?",
+      "Read « Nora aime lire mais elle n’aime pas danser. » Which activity does Nora like?",
       [
         "reading",
         "to read",
@@ -690,7 +690,7 @@ export const FOUNDATION_LESSONS:readonly FoundationLesson[]=[
       "reading",
       "Understand a forecast",
       "Aujourd'hui, il pleut. Demain, il fait beau.",
-      "What is the weather today?",
+      "Read « Aujourd’hui, il pleut. Demain, il fait beau. » What is the weather today?",
       [
         "rain",
         "rainy",
@@ -742,7 +742,7 @@ export const FOUNDATION_LESSONS:readonly FoundationLesson[]=[
       "reading",
       "Understand a basic message",
       "Léo dit : J'ai mal au dos.",
-      "Which part of his body hurts?",
+      "Read « Léo dit : « J’ai mal au dos. » » Which part of his body hurts?",
       [
         "back",
         "his back"
@@ -796,7 +796,7 @@ export const FOUNDATION_LESSONS:readonly FoundationLesson[]=[
       "reading",
       "Read an appointment note",
       "Rendez-vous jeudi, 14 h, à la bibliothèque.",
-      "Which day is the appointment?",
+      "Read « Rendez-vous jeudi, 14 h, à la bibliothèque. » Which day is the appointment?",
       [
         "Thursday"
       ]
@@ -846,7 +846,7 @@ export const FOUNDATION_LESSONS:readonly FoundationLesson[]=[
       "reading",
       "Read a profile",
       "Mina travaille dans une école. Elle commence à huit heures.",
-      "Where does Mina work?",
+      "Read « Mina travaille dans une école. Elle commence à huit heures. » Where does Mina work?",
       [
         "school",
         "a school",
@@ -856,8 +856,8 @@ export const FOUNDATION_LESSONS:readonly FoundationLesson[]=[
     [
       "grammar",
       "Use être",
-      "Je suis, tu es, il/elle est are present-tense forms of être.",
-      "Complete Tu ___ étudiant.",
+      "Je suis, tu es, il/elle est are present-tense forms of être. Étudiant is masculine; étudiante is feminine. The verb es is the same for both.",
+      "Complete Tu ___ étudiant (masculine) / étudiante (feminine).",
       [
         "es"
       ]
@@ -899,7 +899,7 @@ export const FOUNDATION_LESSONS:readonly FoundationLesson[]=[
       "reading",
       "Read a short message",
       "Salut ! On se voit samedi à 15 h au café. À bientôt !",
-      "Where is the meeting?",
+      "Read « Salut ! On se voit samedi à 15 h au café. À bientôt ! » Where is the meeting?",
       [
         "café",
         "cafe",

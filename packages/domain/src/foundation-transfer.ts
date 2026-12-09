@@ -2,7 +2,7 @@
 // Models are not exhaustive accepted variants or calibrated assessments.
 import {DRAFT_LESSONS} from "./course-draft.ts";
 type Row=readonly [string,string,string,string,string,string,string];
-export const TRANSFER_VERSION="foundation-transfer-v1";
+export const TRANSFER_VERSION="foundation-transfer-v2";
 const ROWS:readonly Row[]=[
   [
     "greet",
@@ -26,8 +26,8 @@ const ROWS:readonly Row[]=[
     "numbers",
     "Read « quatre pommes ». How many apples? Answer in English.",
     "Four.",
-    "Ask for six notebooks at a shop.",
-    "Six cahiers, s’il vous plaît.",
+    "Ask for four notebooks at a shop.",
+    "Quatre cahiers, s’il vous plaît.",
     "Match quantity to noun; use the written plural cahiers.",
     "A partner says a number between one and ten; repeat it and request that many objects."
   ],

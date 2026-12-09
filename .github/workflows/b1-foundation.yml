@@ -60,6 +60,7 @@ jobs:
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/004_local_curriculum.sql
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/005_local_course_draft.sql
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/006_local_course_depth.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/007_foundation_linguistic_corrections.sql
           secret=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
           echo "::add-mask::$secret"
           echo "FIXTURE_SECRET=$secret" >> "$GITHUB_ENV"
