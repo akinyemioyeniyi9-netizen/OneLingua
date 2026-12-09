@@ -187,19 +187,5 @@ jobs:
           persist-credentials: false
       - name: Validate metadata-only reconciliation logic
         run: python3 scripts/test-reconcile-cefr-workbook.py
-      - name: Retrieve official workbook and reconcile numbered rows
-        shell: bash
-        run: |
-          set -euo pipefail
-          work="$(mktemp -d)"
-          trap 'rm -rf "$work"' EXIT
-          curl --fail --location --silent --show-error --max-time 45 --retry 1 --max-filesize 31457280 'https://rm.coe.int/cefr-descriptors-2020-/16809ed2c7' --output "$work/source.xlsx"
-          python3 scripts/reconcile-cefr-workbook.py "$work/source.xlsx" > "$work/metadata.json"
-          python3 - "$work/metadata.json" <<'PY'
-          import json, sys
-          data = json.load(open(sys.argv[1]))
-          rows = data.pop("rows")
-          print("CEFR_RECONCILIATION_SUMMARY:" + json.dumps(data, ensure_ascii=False))
-          for row in rows:
-              print("CEFR_METADATA_ROW:" + json.dumps(row, ensure_ascii=False, separators=(",", ":")))
-          PY
+      - name: Verify complete pinned workbook metadata
+        run: python3 scripts/verify-cefr-inventory.py
