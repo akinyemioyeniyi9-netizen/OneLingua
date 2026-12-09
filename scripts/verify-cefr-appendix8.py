@@ -42,4 +42,4 @@ require(len(rows)==manifest["descriptorOccurrences"] and len(headings)==manifest
 require([r["heading"] for r in rows if r["band"]=="Above C2"]==["setting-perspectives"], "Above C2 classification lost")
 require(all(r["category"]=="signing" for r in rows if r["band"]=="Above C2"), "Above C2 scope mismatch")
 require(all(r["id"].startswith("cv2020-a8-") for r in rows), "Must remain separate from workbook namespace")
-print(json.dumps({"appendix":8,"occurrences":len(rows),"headings":len(headings),"placeholder_cells":len(placeholders),"by_band":manifest["byBand"],"by_page":manifest["byPage"],"by_category":manifest["byCategory"],"independent_visual_review_pending":True,"rights_and_review_pending":True}))
+print(json.dumps({"appendix":8,"occurrences":len(rows),"headings":len(headings),"placeholder_cells":len(placeholders),"by_band":manifest["byBand"],"by_page":manifest["byPage"],"by_category":manifest["byCategory"],"visual_source_reconciliation":"complete-ai-assisted","qualified_semantic_review_pending":True,"rights_and_review_pending":True}))

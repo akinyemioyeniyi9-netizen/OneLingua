@@ -67,4 +67,4 @@ if len(sys.argv)>1:
         require(a["status"]==({"descriptor":"descriptor-row-candidate","no-descriptor":"no-descriptor","cross-reference":"no-descriptor-reference"}[b["disposition"]]),"Workbook disposition mismatch at "+b["id"])
         if b["disposition"]=="cross-reference":
             require(b["referencedBand"] in a["referencedBands"],"Workbook cross-reference mismatch")
-print(json.dumps({"source_sha256":manifest["sourceSha256"],"numbered_rows":len(rows),"descriptor_rows":len(actual),"scale_groups":scale_count,"source_rechecked":len(sys.argv)>1,"rights_and_review_pending":True,"appendix8_inventory":"separate-metadata-register","appendix8_independent_visual_review_pending":True}))
+print(json.dumps({"source_sha256":manifest["sourceSha256"],"numbered_rows":len(rows),"descriptor_rows":len(actual),"scale_groups":scale_count,"source_rechecked":len(sys.argv)>1,"rights_and_review_pending":True,"appendix8_inventory":"separate-metadata-register","appendix8_visual_source_reconciliation":"complete-ai-assisted","appendix8_qualified_semantic_review_pending":True}))

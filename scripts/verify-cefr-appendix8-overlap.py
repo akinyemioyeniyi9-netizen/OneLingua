@@ -79,7 +79,7 @@ require(same_heading == e["sameHeadingOccurrences"] == 148 and len(occurrences)-
 require(candidate_occurrences == e["occurrencesWithSameBandCandidates"] == 174 and len(candidate_ids) == e["uniqueSameBandCoreCandidates"] == 472 and missing == e["noSameBandCandidates"], "Band crosswalk mismatch")
 require(e["comparisonPairs"] == len(occurrences)*len(core) and e["exactNormalizedFingerprintMatches"] == 0, "Recorded comparison evidence mismatch")
 require(sum(e["closestSimhashHammingHistogram"].values()) == len(occurrences), "Missing lexical screening result")
-require(sum(e["visualVerifiedPages"].values()) == 85 and set(e["visualVerifiedPages"]).isdisjoint(map(str,e["visualOutstandingPages"])), "Visual review status mismatch")
+require(sum(e["visualVerifiedPages"].values()) == 179 and set(e["visualVerifiedPages"]).isdisjoint(map(str,e["visualOutstandingPages"])), "Visual review status mismatch")
 require(set(map(int,e["visualVerifiedPages"])) | set(e["visualOutstandingPages"]) == set(range(259,269)), "Incomplete visual page register")
 require(e["mandatoryCoreContribution"] == 0 and e["semanticEquivalenceStatus"] == "qualified-review-pending" and e["qualifiedReviewStatus"] == "not-evidenced" and e["reproductionPermissionStatus"] == "external-decision-pending", "Supplementary evidence must not approve or expand mandatory coverage")
 
@@ -95,7 +95,13 @@ for row,(p,h,b,i) in zip(review,occurrences):
     expected = {"occurrence_id":f"cv2020-a8-p{p}-{h}-{b.replace(' ','-')}-{i}","page":p,"heading":h,"band":b,"candidate_relation":rel,"same_band_core_ids":same,"other_band_core_ids":other,"decision":"pending","reviewer_evidence":""}
     require(row==expected, "Review queue differs from pending source-bound candidate set")
 require(e["qualifiedReviewRegister"]["decisionsApproved"]==0, "No qualified review approval supplied")
-require(all(e["visualVerifiedPages"][p]==a8["byPage"][p] for p in e["visualVerifiedPages"]), "Visual counts differ from source register")
+require(e["visualVerifiedPages"] == {**a8["byPage"], "268":0} and e["visualOutstandingPages"] == [], "Visual counts differ from source register")
+
+require(e["visualSource"]["sha256"] == a8["visualVerification"]["sourceSha256"] == m["appendix8"]["visualVerification"]["sourceSha256"], "Visual source provenance mismatch")
+require(re.fullmatch(r"[0-9a-f]{64}", e["visualSource"]["sha256"]), "Invalid PDF hash")
+require(a8["visualVerification"]["pagesVerified"] == 10 and a8["visualVerification"]["descriptorOccurrencesVerified"] == 179, "Visual totals mismatch")
+require(e["visualSource"]["blankPage"] == 268 and e["visualSource"]["blankPagePixelRange"] == [255,255] and e["visualSource"]["followingAppendixStarts"] == 269, "Blank page evidence missing")
+require(set(e["visualSource"]["renderSha256"]) == {"264","265","266","267","268"} and all(re.fullmatch(r"[0-9a-f]{64}", h) for h in e["visualSource"]["renderSha256"].values()), "Missing render provenance")
 
 # Optional source-bound reproduction; CI deliberately does not acquire or distribute the protected workbook.
 stop = set("a an the of in to can for and or with is are as at by on from be that they their them it its this these those which who when where how what have has had may must if so not without using use able about into than also such e g".split())

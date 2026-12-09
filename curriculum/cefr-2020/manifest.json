@@ -148,9 +148,18 @@
   "appendix8": {
     "manifest": "appendix8-manifest.json",
     "groups": "appendix8-groups.tsv",
-    "status": "source-text-reconciled; lexical-screened; five pages visually verified; qualified semantic/visual review pending",
+    "status": "source-text-reconciled; lexical-screened; all ten pages visually verified; qualified semantic review pending",
     "descriptorOccurrences": 179,
     "overlapEvidence": "appendix8-overlap-evidence.json",
-    "qualifiedReviewRegister": "appendix8-semantic-review.tsv"
+    "qualifiedReviewRegister": "appendix8-semantic-review.tsv",
+    "visualVerification": {
+      "status": "complete-ai-assisted",
+      "sourceSha256": "bfbd8c74090419ac4b9b352d6ba26e180713b31f45265d7d775b7c36dd7ad1b1",
+      "pagesVerified": 10,
+      "descriptorOccurrencesVerified": 179,
+      "blankPages": [
+        268
+      ]
+    }
   }
 }

@@ -58,12 +58,21 @@
     "individual": 90,
     "signing": 70
   },
-  "sourceBasis": "Official PDF and Goethe-Institut hosted copy: identical extracted Appendix 8 text on nine descriptor-bearing pages; every occurrence and band independently segmented. Official page images 259–263 confirmed.",
+  "sourceBasis": "Official PDF and Goethe-Institut hosted copy: matching extracted text on nine descriptor-bearing pages. All ten Appendix 8 pages visually inspected across official renders and sponsor-supplied PDF; page 268 blank.",
   "limitations": [
-    "Page images for 264–268 not retrievable; p268 absent from text extraction.",
     "306,448 normalized-text fingerprint comparisons found no exact matches; semantic equivalence not established. Heading crosswalk is candidate metadata only.",
     "Above C2 remains supplementary source metadata.",
-    "Qualified independent sign-off and copyright permission outstanding."
+    "Qualified independent sign-off and copyright permission outstanding.",
+    "Independent qualified semantic review not evidenced; source-table visual verification is not an expert sign-off."
   ],
-  "overlapEvidence": "appendix8-overlap-evidence.json"
+  "overlapEvidence": "appendix8-overlap-evidence.json",
+  "visualVerification": {
+    "status": "complete-ai-assisted",
+    "sourceSha256": "bfbd8c74090419ac4b9b352d6ba26e180713b31f45265d7d775b7c36dd7ad1b1",
+    "pagesVerified": 10,
+    "descriptorOccurrencesVerified": 179,
+    "blankPages": [
+      268
+    ]
+  }
 }

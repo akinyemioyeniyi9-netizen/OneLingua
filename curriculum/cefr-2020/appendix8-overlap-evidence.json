@@ -22,15 +22,14 @@
     "260": 19,
     "261": 20,
     "262": 16,
-    "263": 20
+    "263": 20,
+    "264": 18,
+    "265": 30,
+    "266": 25,
+    "267": 21,
+    "268": 0
   },
-  "visualOutstandingPages": [
-    264,
-    265,
-    266,
-    267,
-    268
-  ],
+  "visualOutstandingPages": [],
   "supplementaryOccurrences": 179,
   "coreDescriptorOccurrences": 1712,
   "comparisonPairs": 306448,
@@ -91,9 +90,9 @@
   "mandatoryCoreContribution": 0,
   "limitations": [
     "Text matching is not semantic equivalence. Simhash is a screening method only; no near-duplicate or semantic conclusion follows from distance.",
-    "Visual pages 264–268 remain inaccessible; p268 not present in extracted text.",
     "Same-heading and related-heading references are reviewer candidates, not validated descriptor mappings.",
-    "Original workbook not committed; optional source-bound recheck requires the supplied workbook. CI verifies pinned evidence and metadata integrity only."
+    "Original workbook not committed; optional source-bound recheck requires the supplied workbook. CI verifies pinned evidence and metadata integrity only.",
+    "Visual source-table reconciliation completed by AI-assisted inspection, not independent qualified semantic review; CI checks metadata evidence, not visual judgment."
   ],
   "visualEvidenceAddendum": {
     "page": 259,
@@ -112,5 +111,36 @@
     "decisionsApproved": 0,
     "decisionStatus": "pending",
     "purpose": "Reviewer work queue with exact same-band and other-band candidate IDs; not a semantic finding."
+  },
+  "visualSource": {
+    "filename": "CEFR Companion Volume_eng.pdf",
+    "sha256": "bfbd8c74090419ac4b9b352d6ba26e180713b31f45265d7d775b7c36dd7ad1b1",
+    "pageCount": 278,
+    "printedPageOffset": 0,
+    "renderScale": 1.5,
+    "renderWidth": 893,
+    "renderHeight": 1263,
+    "newlyInspectedPages": [
+      264,
+      265,
+      266,
+      267,
+      268
+    ],
+    "blankPage": 268,
+    "blankPagePixelRange": [
+      255,
+      255
+    ],
+    "followingAppendixStarts": 269,
+    "inspectionDate": "2026-12-09",
+    "method": "Previous rendered pages 259–263 checked; remaining pages 264–268 directly rendered and visually inspected from sponsor-supplied PDF. All counts and source bands matched.",
+    "renderSha256": {
+      "264": "65c6090a51a3bb7693d97475935e4e2a2010cca75f218703efc6fa9b3e8bf62b",
+      "265": "6c46de3f5c0149c5383b691d21f61e05cf7af1ab1bf39d1bc3ba5213aaced93e",
+      "266": "1ed51c84cb9cf768cf0d979a1f58cbece5b4bcc430d55e47563305c65e777323",
+      "267": "53ee4ac77b244f1f119a4824f481eb808f59fecbac704919993bf9e101af6552",
+      "268": "1bca0900cf909b0834130e95107784d9a80d351515e0813019cf712f4bf790e1"
+    }
   }
 }
