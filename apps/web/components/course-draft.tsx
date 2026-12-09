@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import type {CourseCommand,DraftState} from "../../../packages/domain/src/course-draft";
 import {FOUNDATION_TRANSFER} from "../../../packages/domain/src/foundation-transfer";
-export function CourseDraft({accountId}:{accountId:string}){
+export function CourseDraft({accountId,offlineAvailable=true}:{accountId:string;offlineAvailable?:boolean}){
  const [state,setState]=useState<DraftState|null>(null),[busy,setBusy]=useState(true),[message,setMessage]=useState(""),[index,setIndex]=useState(0),[answer,setAnswer]=useState(""),[assisted,setAssisted]=useState(false),[showTeaching,setShowTeaching]=useState(false);
  const pending=useRef<Extract<CourseCommand,{action:"attempt"}>|null>(null);
  const [hasPending,setHasPending]=useState(false);
@@ -46,11 +46,11 @@ export function CourseDraft({accountId}:{accountId:string}){
    <button type="submit" className="btn primary" disabled={busy||hasPending||!answer}>Check draft response</button></form>
    {hasPending&&<button type="button" className="btn secondary" disabled={busy} onClick={()=>{if(pending.current)void send(pending.current);}}>Retry pending draft response</button>}
    {progress&&<p>Independent correct: {progress.independentCorrect} · Independent retry: {progress.independentRetry} · Supported practice: {progress.assisted}{progress.review&&(" · Candidate review interval: "+progress.review.intervalDays+" day(s)")}</p>}
-   <p>Progress is a draft practice record, not validated mastery. This screen needs a connection. The local practice page provides an explicitly downloaded draft pack and durable offline queue.</p>
+   <p>Progress is a draft practice record, not validated mastery. This screen needs a connection. The separate practice page provides an explicitly downloaded draft pack and durable offline queue. Use only a private device and remove downloaded content before sharing it.</p>
    <div className="actions"><button type="button" className="btn secondary" disabled={busy||hasPending||index===0} onClick={()=>choose(index-1)}>Previous draft activity</button><button type="button" className="btn secondary" disabled={busy||hasPending||index===state.catalogue.activities.length-1} onClick={()=>choose(index+1)}>Next draft activity</button></div>
   </>}
   {state?.enrolled&&item&&<FoundationTransfer key={item.lesson} lesson={item.lesson}/>}
-  {state?.enrolled&&<a className="btn secondary" href="/engineering/draft/pack">Open local offline and speech practice</a>}
+  {state?.enrolled&&offlineAvailable&&<a className="btn secondary" href="/engineering/draft/pack">Open local offline and speech practice</a>}{state?.enrolled&&!offlineAvailable&&<p>Hosted offline and speech practice require separate security validation.</p>}
   <p role="status">{message}</p>
  </article>;
 }

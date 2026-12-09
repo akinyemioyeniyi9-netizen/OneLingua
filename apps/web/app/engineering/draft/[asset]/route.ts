@@ -1,5 +1,6 @@
 import {NextRequest} from "next/server";
-import {accountRequestAllowed} from "../../../../lib/accounts";
+import {accountRequestAllowed,ACCOUNT_COOKIE,getAccount} from "../../../../lib/accounts";
+import {sponsorEnabled} from "../../../../lib/sponsor-account-policy";
 import {draftCatalogue} from "../../../../../../packages/domain/src/course-draft";
 export const dynamic="force-dynamic";
 const ROOT="/engineering/draft/",PACK=ROOT+"pack",SCRIPT=ROOT+"pack.js",CACHE="ol-b3-draft-pack-v3";
@@ -33,6 +34,9 @@ $("record").addEventListener("click",async()=>{erase();const ticket=++generation
 const worker=`"use strict";const CACHE=${JSON.stringify(CACHE)},PATHS=[${JSON.stringify(PACK)},${JSON.stringify(SCRIPT)}];self.addEventListener("install",e=>e.waitUntil((async()=>{const cache=await caches.open(CACHE);try{for(const path of PATHS){const response=await fetch(path,{cache:"no-store",credentials:"omit",redirect:"error"});if(!response.ok||response.headers.get("x-onelingua-draft-pack")!=="v3")throw Error("Invalid pack");await cache.put(path,response);}await self.skipWaiting();}catch(err){await caches.delete(CACHE);throw err;}})()));self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==self.location.origin||u.search||!PATHS.includes(u.pathname))return;e.respondWith((async()=>{try{return await fetch(e.request);}catch{const cache=await caches.open(CACHE);return(await cache.match(u.pathname))||Response.error();}})());});`;
 export async function GET(req:NextRequest,{params}:{params:Promise<{asset:string}>}){
  if(!accountRequestAllowed(req,false))return new Response("Unavailable",{status:404,headers:{"Cache-Control":"no-store"}});
+ const hosted=sponsorEnabled();
+ if(hosted){try{if(!await getAccount(req.cookies.get(ACCOUNT_COOKIE)?.value))return new Response("Sign in required",{status:401,headers:{"Cache-Control":"no-store"}});}catch{return new Response("Account storage unavailable",{status:503,headers:{"Cache-Control":"no-store"}});}}
  const {asset}=await params;if(req.nextUrl.search||!["pack","pack.js","sw.js"].includes(asset))return new Response("Unavailable",{status:404,headers:{"Cache-Control":"no-store"}});
- return new Response(asset==="pack"?html:asset==="pack.js"?script:worker,{headers:{"Content-Type":asset==="pack"?"text/html; charset=utf-8":"text/javascript; charset=utf-8","Cache-Control":"no-store","X-OneLingua-Draft-Pack":"v3","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; worker-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'","Permissions-Policy":asset==="pack"?"camera=(), microphone=(self), geolocation=()":"camera=(), microphone=(), geolocation=()"}});
+ const body=asset==="pack"?html:asset==="pack.js"?script:hosted?worker.replace('credentials:"omit"','credentials:"same-origin"'):worker;
+ return new Response(body,{headers:{"Content-Type":asset==="pack"?"text/html; charset=utf-8":"text/javascript; charset=utf-8","Cache-Control":"no-store","X-OneLingua-Draft-Pack":"v3","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; worker-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'","Permissions-Policy":asset==="pack"?"camera=(), microphone=(self), geolocation=()":"camera=(), microphone=(), geolocation=()"}});
 }

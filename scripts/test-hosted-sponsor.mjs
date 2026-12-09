@@ -1,0 +1,120 @@
+// Only runs on disposable CI infrastructure. Never point at the hosted database.
+import assert from "node:assert/strict";
+import {spawn,spawnSync} from "node:child_process";
+import {once} from "node:events";
+import {randomBytes,randomUUID} from "node:crypto";
+import {chromium} from "@playwright/test";
+assert.equal(process.env.CI,"true");
+assert.match(process.env.ONELINGUA_SPONSOR_DATABASE_URL??"",/^postgresql:\/\/onelingua_app:[^@]+@ep-ci-sponsor\.invalid\.neon\.tech\/onelingua\?sslmode=require$/);
+const gate=randomBytes(32).toString("hex");
+const env={...process.env,PORT:"10003",ONELINGUA_PREVIEW_MODE:"sponsor",ONELINGUA_PREVIEW_PASSWORD:gate,ONELINGUA_SPONSOR_ORIGIN:"https://onelingua-web.onrender.com"};
+for(const key of ["ONELINGUA_FIXTURE_MODE","ONELINGUA_B2_ACCOUNTS","FIXTURE_SECRET","DATABASE_URL","B2_DATABASE_URL"])delete env[key];
+const child=spawn(process.execPath,["scripts/staging-server.mjs"],{env,stdio:["ignore","inherit","inherit"]});
+const base="http://127.0.0.1:10003",handle="sponsor_test";
+const password=randomBytes(24).toString("hex"),nextPassword=randomBytes(24).toString("hex");
+const auth="Basic "+Buffer.from("sponsor:"+gate).toString("base64");
+let browser;
+async function request(path,{body,cookie,account,authenticated=true}={}){
+ const headers={...(authenticated?{Authorization:auth}:{}),...(cookie?{Cookie:cookie}:{}),...(account?{"x-learning-account":account}:{}),...(body?{Origin:env.ONELINGUA_SPONSOR_ORIGIN,"Content-Type":"application/json"}:{})};
+ return fetch(base+path,{headers,...(body?{method:"POST",body:JSON.stringify(body)}:{})});
+}
+async function json(path,status,options){const r=await request(path,options);assert.equal(r.status,status,path);return r.json();}
+function session(r){
+ const header=r.headers.get("set-cookie")??"";
+ assert.ok(/;\s*Secure/i.test(header)&&/;\s*HttpOnly/i.test(header)&&/;\s*SameSite=Strict/i.test(header),"hosted session flags");
+ return header.split(";")[0];
+}
+try{
+ let ready=false;
+ for(let i=0;i<120;i++){if(child.exitCode!==null)throw Error("Gateway exited");try{if((await fetch(base+"/readyz")).status===200){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,250));}
+ assert(ready,"TLS database readiness");
+ for(const path of ["/","/register","/signin","/learn","/api/account","/api/draft-pdf","/engineering/draft/pack"])assert.equal((await request(path,{authenticated:false})).status,401,path);
+ assert.equal((await request("/api/account")).status,401);
+ const registration=await request("/api/account",{body:{action:"register",handle,password}});
+ assert.equal(registration.status,200);const firstCookie=session(registration),created=await registration.json(),id=created.account.id,code=created.recovery;
+ assert.equal(created.account.handle,handle);assert.equal(typeof code,"string");
+ await json("/api/account",409,{body:{action:"register",handle,password}});
+ await json("/api/account",409,{body:{action:"register",handle:"another_test",password}});
+ await json("/api/account",401,{body:{action:"login",handle,password:nextPassword}});
+ const login=await request("/api/account",{body:{action:"login",handle,password}});
+ assert.equal(login.status,200);const cookie=session(login);
+ const preferences={...created.account.preferences,completed:true,goal:"travel"};
+ const saved=await json("/api/account",200,{cookie,body:{action:"preferences",preferences}});assert.equal(saved.account.preferences.goal,"travel");
+ assert.equal((await json("/api/account",200,{cookie})).account.preferences.completed,true);
+ const course={courseId:"draft-en-fr-foundations",version:"3"};
+ assert.equal((await json("/api/course-draft",200,{cookie,account:id,body:{...course,action:"enrol"}})).status,"enrolled");
+ const attempt={...course,action:"attempt",id:randomUUID(),itemId:"greeting",answer:"hello",assisted:false};
+ await json("/api/course-draft",401,{cookie,account:randomUUID(),body:attempt});
+ assert.equal((await json("/api/course-draft",201,{cookie,account:id,body:attempt})).status,"added");
+ assert.equal((await json("/api/course-draft",200,{cookie,account:id,body:attempt})).status,"duplicate");
+ assert.equal((await json("/api/course-draft",200,{cookie,account:id})).progress.demonstrated,1);
+ const desk=await json("/api/curriculum",200,{cookie,account:id});assert.equal(desk.role,"author");
+ const draft=await json("/api/curriculum",200,{cookie,account:id,body:{action:"create",title:"Synthetic CI lesson",teaching:"Remember LUMA-7",token:"LUMA-7"}});
+ await json("/api/curriculum",200,{cookie,account:id,body:{action:"submit",id:draft.draft.id,version:1}});
+ await json("/api/curriculum",403,{cookie,account:id,body:{action:"approve",id:draft.draft.id,version:2}});
+ const pdfQuery="/api/draft-pdf?instruction=en&target=fr&level=Pre-A1&type=";
+ assert.equal((await request(pdfQuery+"phrase-guide")).status,401);
+ const list=await json(pdfQuery+"list",200,{cookie});assert(list.types.includes("phrase-guide"));assert(list.printable.includes("workbook"));
+ const pdf=await request(pdfQuery+"phrase-guide",{cookie});assert.equal(pdf.status,200);assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0,5).toString(),"%PDF-");
+ const print=await request(pdfQuery+"workbook&format=print",{cookie});assert.equal(print.status,200);assert.match(await print.text(),/OneLingua/);
+ // Verify direct downloads for multilingual resources not present in the initial generated set.
+ for(const [instruction,target,level,type,ranges,word] of [
+  ["ja","ar","A1","phrase-guide",[[12352,40959],[1536,1791]],"OneLingua"],
+  ["ko","hi","A1","phrase-guide",[[44032,55215],[2304,2431]],"OneLingua"],
+  ["en","sw","A2","reading-collection",[],"Maktaba"],
+  ["en","fr","C2","coursebook",[],"OneLingua"]
+ ]){
+  const query="/api/draft-pdf?"+new URLSearchParams({instruction,target,level,type:"list"});
+  const resources=await json(query,200,{cookie});assert(resources.types.includes(type));
+  const response=await request(query.replace("type=list","type="+type),{cookie});
+  assert.equal(response.status,200);assert.equal(response.headers.get("content-type"),"application/pdf");
+  assert.ok((response.headers.get("content-disposition")??"").startsWith("attachment"));
+  const bytes=Buffer.from(await response.arrayBuffer());assert.equal(bytes.subarray(0,5).toString(),"%PDF-");
+  const info=spawnSync("pdfinfo",["-"],{input:bytes,encoding:"utf8"});assert.equal(info.status,0);assert.ok(info.stdout.split("\n").some(line=>line.startsWith("Tagged:")&&line.trim().endsWith("yes")));
+  const extracted=spawnSync("pdftotext",["-","-"],{input:bytes,encoding:"utf8"});assert.equal(extracted.status,0);assert.ok(extracted.stdout.includes(word));
+  const points=Array.from(extracted.stdout,s=>s.codePointAt(0));
+  for(const [low,high] of ranges)assert.ok(points.some(cp=>cp>=low&&cp<=high),"Expected script missing from PDF");
+ }
+ for(const path of ["/engineering/draft/pack","/engineering/draft/pack.js","/engineering/draft/sw.js"]){assert.equal((await request(path)).status,401);assert.equal((await request(path,{cookie})).status,200);}
+ browser=await chromium.launch();
+ for(const width of [1440,390]){
+  const context=await browser.newContext({viewport:{width,height:900},httpCredentials:{username:"sponsor",password:gate},reducedMotion:"reduce"});
+  try{
+   const page=await context.newPage();await page.goto(base+"/register");
+   await page.getByRole("button",{name:"Create Sponsor test account"}).waitFor();
+   await page.getByRole("button",{name:"Show password"}).click();assert.equal(await page.getByLabel("Password",{exact:true}).getAttribute("type"),"text");
+   await page.getByRole("button",{name:"Hide password"}).click();assert.equal(await page.getByLabel("Password",{exact:true}).getAttribute("type"),"password");
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await page.goto(base+"/signin");await page.getByRole("button",{name:"Sign in",exact:true}).last().waitFor();
+   await page.goto(base+"/recover");await page.getByRole("button",{name:"Reset password"}).waitFor();
+   const eq=cookie.indexOf("=");await context.addCookies([{name:cookie.slice(0,eq),value:cookie.slice(eq+1),url:base,httpOnly:true,secure:true,sameSite:"Strict"}]);
+   await page.goto(base+"/learn");await page.getByRole("heading",{name:"French through English — draft course"}).waitFor();
+   await page.getByText("Draft objectives with an independent correct attempt: 1 of 85").waitFor();
+   await page.getByRole("heading",{name:"Multilingual starter practice"}).waitFor();
+   await page.getByRole("heading",{name:"Local curriculum review desk"}).waitFor();
+   await page.getByRole("link",{name:"Draft phrase guide PDF"}).waitFor();
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await page.goto(base+"/engineering/draft/pack");await page.getByRole("heading",{name:"Guided speaking and replay"}).waitFor();
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   if(width===1440){
+    await page.getByRole("button",{name:"Download draft pack",exact:true}).click();
+    await page.getByText("Draft pack ready.",{exact:true}).waitFor({timeout:15000});
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    await context.setOffline(true);try{await page.reload();await page.getByText("Draft pack ready.",{exact:true}).waitFor();}finally{await context.setOffline(false);}
+    await page.getByRole("button",{name:"Remove draft pack and pending attempts"}).click();
+    await page.getByText("Draft pack and pending attempts removed.").waitFor();
+   }
+  }finally{await context.close();}
+ }
+ const reset=await request("/api/account",{body:{action:"recover",handle,code,password:nextPassword}});assert.equal(reset.status,200);const resetCookie=session(reset);
+ await json("/api/account",401,{cookie:firstCookie});await json("/api/account",401,{cookie});await json("/api/account",401,{body:{action:"recover",handle,code,password}});
+ await json("/api/account",401,{body:{action:"login",handle,password}});
+ await json("/api/account",200,{cookie:resetCookie,body:{action:"logout"}});
+ await json("/api/account",401,{cookie:resetCookie});
+ const finalLogin=await request("/api/account",{body:{action:"login",handle,password:nextPassword}});assert.equal(finalLogin.status,200);const finalCookie=session(finalLogin);
+ assert.equal((await json("/api/course-draft",200,{cookie:finalCookie,account:id})).progress.demonstrated,1);
+ // Cleanup only the fictional account in the disposable CI database.
+ await json("/api/account",200,{cookie:finalCookie,body:{action:"delete",password:nextPassword}});
+ await json("/api/account",401,{cookie:finalCookie});
+ console.log("HOSTED_SPONSOR_PASS: verified TLS, account lifecycle, persistence, scoring, restricted curriculum author, PDF, protected speech/offline routes, 1440/390 browser rendering");
+}finally{await browser?.close();if(child.exitCode===null){child.kill("SIGTERM");await once(child,"exit");}}

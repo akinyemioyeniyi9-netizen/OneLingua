@@ -162,3 +162,8 @@ test-results/
 
 # B1 evidence outside Playwright's cleaned output directory
 b1-evidence/
+
+# Hosted draft PDF build output (not public assets)
+.hosted-draft-pdfs/
+
+.hosted-fonts/
