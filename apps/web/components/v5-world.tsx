@@ -19,8 +19,9 @@ const TAU=Math.PI*2;
 const positions=orbit.map((language,i)=>({language,angle:i*TAU/orbit.length}));
 const palette=["#234bc8","#08775c","#ac2853","#006f82","#6a30b8"];
 // All portraits share the same angle/time reference as the Earth. The front
-// portion of the orbit shows approximately five portraits; no carousel timer.
-export function orbitPosition(index:number,angle:number){const a=index*TAU/orbit.length-angle,z=Math.cos(a),x=Math.sin(a);return {x,z,visible:z>.65};}
+// portion of the orbit shows two to three widely separated portraits; no carousel timer.
+const FRONT_LIMIT=Math.cos(1.5*TAU/orbit.length);
+export function orbitPosition(index:number,angle:number){const a=index*TAU/orbit.length-angle,z=Math.cos(a),x=Math.sin(a);return {x,z,visible:z>FRONT_LIMIT};}
 export function V5World({reduced}:{reduced:boolean}){
  const holder=useRef<HTMLDivElement>(null),canvas=useRef<HTMLCanvasElement>(null),people=useRef<(HTMLDivElement|null)[]>([]),phase=useRef(0);
  const [visible,setVisible]=useState(true),[inView,setInView]=useState(true),[ready,setReady]=useState(false);
@@ -44,8 +45,8 @@ export function V5World({reduced}:{reduced:boolean}){
    ctx.putImageData(frame,0,0);
    const glow=ctx.createRadialGradient(cx,cy,r*.94,cx,cy,r*1.07);glow.addColorStop(0,"rgba(155,220,255,0)");glow.addColorStop(.54,"rgba(191,231,255,.8)");glow.addColorStop(1,"rgba(96,166,255,0)");ctx.fillStyle=glow;ctx.beginPath();ctx.arc(cx,cy,r*1.07,0,TAU);ctx.fill();
    let front=0;
-   positions.forEach((p,i)=>{const el=people.current[i];if(!el)return;const {x,z}=orbitPosition(i,a),opacity=Math.max(0,Math.min(1,(z-.65)/.12));if(z>.65)front++;
-    el.style.setProperty("--orbit-x",String(x));el.style.setProperty("--orbit-z",String(z));el.style.setProperty("--orbit-alpha",String(opacity));el.style.zIndex=String(Math.round(10+z*100));el.dataset.front=String(z>.65);
+   positions.forEach((p,i)=>{const el=people.current[i];if(!el)return;const {x,z,visible}=orbitPosition(i,a),opacity=Math.max(0,Math.min(1,(z-FRONT_LIMIT)/.055));if(visible)front++;
+    el.style.setProperty("--orbit-x",String(x));el.style.setProperty("--orbit-z",String(z));el.style.setProperty("--orbit-alpha",String(opacity));el.style.zIndex=String(Math.round(10+z*100));el.dataset.front=String(visible);
    });
    if(holder.current){holder.current.dataset.frontCount=String(front);holder.current.dataset.phase=a.toFixed(4);}
   };
