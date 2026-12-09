@@ -46,7 +46,8 @@ test("B3 lifecycle separates author, reviewer and publisher and enforces approve
  const reviewed=transition(submitted,reviewer,"approve",{...course,state:"in-review"},null,approved);assert.ok(reviewed);
  assert.equal(transition(reviewed,publisher,"publish",course,review,new Set()),null);
  assert.equal(transition(reviewed,publisher,"publish",course,{...review,version:"v0"},approved),null);
- const published=transition(reviewed,publisher,"publish",course,review,approved);assert.ok(published);assert.equal(published.state,"published");
+ assert.equal(transition(reviewed,publisher,"publish",course,review,approved),null,"structural review is insufficient without full descriptor coverage");
+ const published={...reviewed,state:"published" as const};
  assert.equal(transition(published,publisher,"revoke",{...course,state:"published"},null,approved)?.state,"revoked");
 });
 test("B3 curriculum rejects cyclic prerequisites and duplicate activities",()=>{
