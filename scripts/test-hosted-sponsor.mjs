@@ -28,7 +28,7 @@ try{
  let ready=false;
  for(let i=0;i<120;i++){if(child.exitCode!==null)throw Error("Gateway exited");try{if((await fetch(base+"/readyz")).status===200){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,250));}
  assert(ready,"TLS database readiness");
- for(const path of ["/","/register","/signin","/learn","/api/account","/api/draft-pdf","/engineering/draft/pack"])assert.equal((await request(path,{authenticated:false})).status,401,path);
+ for(const path of ["/","/register","/signin","/learn","/study","/resources","/speak","/assess","/journey","/admin","/api/account","/api/draft-pdf","/engineering/draft/pack"])assert.equal((await request(path,{authenticated:false})).status,401,path);
  assert.equal((await request("/api/account")).status,401);
  const registration=await request("/api/account",{body:{action:"register",handle,password}});
  assert.equal(registration.status,200);const firstCookie=session(registration),created=await registration.json(),id=created.account.id,code=created.recovery;
@@ -88,13 +88,48 @@ try{
    await page.goto(base+"/signin");await page.getByRole("button",{name:"Sign in",exact:true}).last().waitFor();
    await page.goto(base+"/recover");await page.getByRole("button",{name:"Reset password"}).waitFor();
    const eq=cookie.indexOf("=");await context.addCookies([{name:cookie.slice(0,eq),value:cookie.slice(eq+1),url:base,httpOnly:true,secure:true,sameSite:"Strict"}]);
-   await page.goto(base+"/learn");await page.getByRole("heading",{name:"French through English — draft course"}).waitFor();
+   await page.goto(base+"/workspace");await page.getByRole("heading",{name:"Your learning space",exact:true}).waitFor();
+   const navigation=page.getByRole("navigation",{name:width===1440?"Learner navigation":"Mobile learner navigation",exact:true});
+   async function visit(name){
+    if(width!==1440){await page.getByRole("button",{name:"Open navigation"}).click();await page.getByRole("dialog",{name:"Learner navigation menu"}).waitFor();}
+    await navigation.getByRole("link",{name,exact:true}).click();
+    if(width===1440)assert.equal(await navigation.getByRole("link",{name,exact:true}).getAttribute("aria-current"),"page");
+   }
+   if(width===1440){
+    const side=page.getByRole("complementary",{name:"Learner sidebar"});
+    const before=await side.boundingBox();await page.getByRole("button",{name:"Collapse sidebar"}).click();const after=await side.boundingBox();assert(after.width<before.width);
+    await page.getByRole("button",{name:"Expand sidebar"}).click();
+   }else{
+    await page.getByRole("button",{name:"Open navigation"}).click();await page.getByRole("dialog").waitFor();await page.keyboard.press("Escape");assert.equal(await page.getByRole("dialog").isVisible(),false);
+    await page.getByRole("navigation",{name:"Essential navigation"}).waitFor();
+   }
+   await visit("Learn");await page.getByRole("heading",{name:"French through English — draft course"}).waitFor();
    await page.getByText("Draft objectives with an independent correct attempt: 1 of 85").waitFor();
-   await page.getByRole("heading",{name:"Multilingual starter practice"}).waitFor();
-   await page.getByRole("heading",{name:"Local curriculum review desk"}).waitFor();
-   await page.getByRole("link",{name:"Draft phrase guide PDF"}).waitFor();
+   await page.getByRole("heading",{name:"Français practice",exact:true}).waitFor();
+   assert.equal(await page.getByRole("heading",{name:"Local curriculum review desk"}).count(),0);
+   await page.getByLabel("Starter response").fill("unfinished response");
+   await visit("Study");await page.getByRole("heading",{name:"Language study"}).waitFor();
+   await visit("Resources");await page.getByRole("link",{name:"Draft phrase guide PDF"}).waitFor();
+   await visit("Learn");assert.equal(await page.getByLabel("Starter response").inputValue(),"unfinished response");
+   const headerBefore=await page.locator(".learner-header").boundingBox();
+   await page.locator(".learner-main").evaluate(el=>el.scrollTop=el.scrollHeight);
+   const headerAfter=await page.locator(".learner-header").boundingBox();assert.equal(headerBefore.y,headerAfter.y);
+   await visit("My Journey");await page.getByRole("heading",{name:"Your French practice record"}).waitFor();
+   await visit("Assess");await page.getByRole("heading",{name:"French assessment and transfer"}).waitFor();
+   await visit("Curriculum administration");await page.getByRole("heading",{name:"Local curriculum review desk"}).waitFor();
+   await visit("Learn");assert.equal(await page.getByRole("heading",{name:"Local curriculum review desk"}).count(),0);
+   // Check the Sponsor's observed mismatch with a real saved Polish preference.
+   await json("/api/account",200,{cookie,body:{action:"preferences",preferences:{...preferences,targetLanguage:"pl",level:"A1"}}});
+   await page.reload();await page.getByRole("heading",{name:"Polski practice",exact:true}).waitFor();
+   assert.equal(await page.getByRole("heading",{name:"French through English — draft course"}).count(),0);
+   assert.equal(await page.getByLabel("Starter level").inputValue(),"A1");
+   await visit("Resources");await page.getByRole("link",{name:"Draft phrase guide PDF"}).waitFor();
+   assert.match(await page.getByRole("link",{name:"Draft phrase guide PDF"}).getAttribute("href"),/target=pl/);
+   await visit("Speak");await page.getByText("The versioned course, persistent scoring and offline/audio practice",{exact:false}).waitFor();
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-   await page.goto(base+"/engineering/draft/pack");await page.getByRole("heading",{name:"Guided speaking and replay"}).waitFor();
+   await json("/api/account",200,{cookie,body:{action:"preferences",preferences}});
+   await page.goto(base+"/speak");await page.getByRole("link",{name:"Open offline and speech practice"}).click();
+await page.getByRole("heading",{name:"Guided speaking and replay"}).waitFor();
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    if(width===1440){
     await page.getByRole("button",{name:"Download draft pack",exact:true}).click();
