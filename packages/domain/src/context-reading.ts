@@ -349,13 +349,358 @@ export const B1_READING_TEXT:Readonly<Record<Language,Row>>={
     "Pentru ca persoanele care lucrează în weekend să poată participa; grupul va evalua participarea după o lună."
   ]
 };
-export type ReadingLevel="A2"|"B1";
-function rows(language:Language,level:ReadingLevel):readonly Row[]{return level==="A2"?READING_TEXT[language]:[B1_READING_TEXT[language]];}
-function keys(level:ReadingLevel):readonly string[]{return level==="A2"?READING_KEYS:["community-garden"];}
-function versionFor(level:ReadingLevel){return level==="A2"?"reading-v1":"reading-b1-v1";}
+// Original advanced reading scenarios, not independently level-calibrated.
+export const ADVANCED_READING_TEXT:Readonly<Record<Language,readonly [Row,Row,Row]>>={
+  "en": [
+    [
+      "The council proposes converting a disused car park into a market. Supporters expect more customers for nearby shops, while residents fear additional noise. A six-month pilot would test demand before permanent construction, but temporary stalls might not attract the same traders as a permanent market.",
+      "What limitation of the pilot should the council consider?",
+      "Temporary stalls may attract different traders, so the pilot may not predict permanent demand accurately."
+    ],
+    [
+      "The museum describes its new digital collection as an expansion of public access. That claim is persuasive only if access means more than availability: inaccessible interfaces, uncertain image rights and uneven internet connections may reproduce barriers the project ostensibly removes. Evaluation must therefore distinguish reach from meaningful participation.",
+      "What distinction underpins the author's criticism?",
+      "Making material available is not equivalent to enabling meaningful participation; practical barriers can persist."
+    ],
+    [
+      "The committee's report is remarkably unanimous, provided one overlooks the footnotes in which every contested assumption is quietly qualified. Its apparent consensus may reflect not agreement about the policy, but agreement that postponing the disagreement is institutionally convenient. The recommendation is less a resolution than a carefully worded truce.",
+      "How does the author undermine the report's apparent unanimity?",
+      "Through irony and the contrast between unanimous presentation and qualified assumptions, suggesting a tactical truce rather than substantive agreement."
+    ]
+  ],
+  "fr": [
+    [
+      "La municipalité propose de transformer un parking désaffecté en marché. Les commerçants voisins espèrent attirer davantage de clients, tandis que les riverains redoutent le bruit. Une expérimentation de six mois permettrait d'évaluer la demande, mais des stands provisoires pourraient attirer des vendeurs différents de ceux d'un marché permanent.",
+      "Quelle limite de l'expérimentation la municipalité doit-elle prendre en compte ?",
+      "Les stands provisoires pourraient attirer d'autres vendeurs ; l'essai ne prédit donc pas nécessairement la demande à long terme."
+    ],
+    [
+      "Le musée présente sa collection numérique comme un élargissement de l'accès public. Cette affirmation n'est convaincante que si l'accès dépasse la simple disponibilité : interfaces inadaptées, droits d'image incertains et connexions inégales peuvent recréer les obstacles que le projet prétend supprimer. L'évaluation doit distinguer la diffusion de la participation effective.",
+      "Sur quelle distinction repose la critique ?",
+      "La mise à disposition ne garantit pas une participation effective ; des obstacles pratiques peuvent subsister."
+    ],
+    [
+      "Le rapport du comité est d'une unanimité remarquable, pour peu que l'on néglige les notes où chaque hypothèse litigieuse est discrètement nuancée. Le consensus apparent traduit peut-être moins un accord sur la politique qu'une volonté commune d'en différer la contestation. La recommandation tient davantage de la trêve savamment formulée que de la résolution.",
+      "Comment l'auteur remet-il en cause l'unanimité apparente ?",
+      "Par l'ironie et le contraste avec les réserves, il suggère une trêve tactique plutôt qu'un accord de fond."
+    ]
+  ],
+  "es": [
+    [
+      "El ayuntamiento propone convertir un aparcamiento en desuso en un mercado. Los comercios cercanos esperan más clientes, mientras los vecinos temen el ruido. Una prueba de seis meses permitiría evaluar la demanda, pero los puestos provisionales podrían atraer a vendedores distintos de los de un mercado permanente.",
+      "¿Qué limitación de la prueba debería considerar el ayuntamiento?",
+      "Los puestos provisionales pueden atraer a otros vendedores, por lo que la prueba quizá no prediga bien la demanda permanente."
+    ],
+    [
+      "El museo presenta su colección digital como una ampliación del acceso público. La afirmación solo resulta convincente si el acceso significa algo más que disponibilidad: las interfaces inaccesibles, los derechos de imagen inciertos y las conexiones desiguales pueden reproducir las barreras que el proyecto pretende eliminar. La evaluación debe distinguir el alcance de la participación efectiva.",
+      "¿Qué distinción sustenta la crítica?",
+      "Poner materiales a disposición del público no garantiza la participación efectiva; pueden persistir barreras prácticas."
+    ],
+    [
+      "El informe del comité resulta admirablemente unánime, siempre que se pasen por alto las notas en las que cada supuesto controvertido queda discretamente matizado. El consenso aparente quizá no revele acuerdo sobre la política, sino sobre la conveniencia institucional de aplazar el desacuerdo. La recomendación parece más una tregua cuidadosamente redactada que una resolución.",
+      "¿Cómo cuestiona el autor la aparente unanimidad?",
+      "Mediante la ironía y el contraste con las salvedades, sugiere una tregua táctica en vez de un acuerdo sustantivo."
+    ]
+  ],
+  "de": [
+    [
+      "Die Stadt schlägt vor, einen ungenutzten Parkplatz in einen Markt umzuwandeln. Benachbarte Geschäfte hoffen auf mehr Kundschaft, während Anwohner zusätzlichen Lärm befürchten. Eine sechsmonatige Testphase soll die Nachfrage ermitteln; provisorische Stände könnten jedoch andere Händler anziehen als ein dauerhafter Markt.",
+      "Welche Einschränkung des Versuchs sollte die Stadt beachten?",
+      "Provisorische Stände können andere Händler anziehen; die langfristige Nachfrage lässt sich daher möglicherweise nicht zuverlässig vorhersagen."
+    ],
+    [
+      "Das Museum bezeichnet seine digitale Sammlung als Erweiterung des öffentlichen Zugangs. Diese Aussage überzeugt nur, wenn Zugang mehr als Verfügbarkeit bedeutet: Unzugängliche Oberflächen, ungeklärte Bildrechte und ungleiche Internetverbindungen können die Hindernisse reproduzieren, die das Projekt angeblich beseitigt. Die Bewertung muss Reichweite von tatsächlicher Teilhabe unterscheiden.",
+      "Welche Unterscheidung liegt der Kritik zugrunde?",
+      "Verfügbarkeit garantiert keine tatsächliche Teilhabe; praktische Hindernisse können fortbestehen."
+    ],
+    [
+      "Der Bericht des Ausschusses ist bemerkenswert einmütig, sofern man die Fußnoten übersieht, in denen jede umstrittene Annahme behutsam relativiert wird. Der scheinbare Konsens beruht womöglich weniger auf politischer Übereinstimmung als auf der gemeinsamen Einsicht, dass es institutionell bequem ist, den Streit zu vertagen. Die Empfehlung ist eher ein sorgfältig formulierter Waffenstillstand als eine Lösung.",
+      "Wie untergräbt der Autor die scheinbare Einmütigkeit?",
+      "Durch Ironie und den Gegensatz zwischen Konsens und Vorbehalten deutet er auf einen taktischen Waffenstillstand statt einer sachlichen Einigung hin."
+    ]
+  ],
+  "pt": [
+    [
+      "A câmara municipal propõe transformar um parque de estacionamento desativado num mercado. As lojas próximas esperam mais clientes, enquanto os moradores receiam o ruído. Um projeto-piloto de seis meses permitiria avaliar a procura, mas as bancas temporárias poderiam atrair vendedores diferentes dos de um mercado permanente.",
+      "Que limitação do projeto-piloto deve a câmara considerar?",
+      "As bancas temporárias podem atrair outros vendedores; o ensaio poderá não prever bem a procura permanente."
+    ],
+    [
+      "O museu apresenta a sua coleção digital como um alargamento do acesso público. A afirmação só é convincente se acesso significar mais do que disponibilidade: interfaces inacessíveis, direitos de imagem incertos e ligações desiguais à Internet podem reproduzir as barreiras que o projeto pretende eliminar. A avaliação deve distinguir alcance de participação efetiva.",
+      "Em que distinção assenta a crítica?",
+      "A disponibilidade dos materiais não garante a participação efetiva; podem subsistir obstáculos práticos."
+    ],
+    [
+      "O relatório da comissão é notavelmente unânime, desde que se ignorem as notas em que cada pressuposto controverso é discretamente relativizado. O aparente consenso talvez reflita não um acordo sobre a política, mas um acordo quanto à conveniência institucional de adiar a divergência. A recomendação é menos uma resolução do que uma trégua cuidadosamente redigida.",
+      "Como põe o autor em causa a aparente unanimidade?",
+      "A ironia e o contraste com as ressalvas sugerem uma trégua tática, não um acordo de fundo."
+    ]
+  ],
+  "it": [
+    [
+      "Il comune propone di trasformare un parcheggio dismesso in un mercato. I negozi vicini sperano in più clienti, mentre i residenti temono il rumore. Una sperimentazione di sei mesi consentirebbe di valutare la domanda, ma le bancarelle provvisorie potrebbero attirare venditori diversi da quelli di un mercato permanente.",
+      "Quale limite della sperimentazione dovrebbe considerare il comune?",
+      "Le bancarelle provvisorie potrebbero attirare venditori diversi, quindi la prova potrebbe non prevedere la domanda permanente."
+    ],
+    [
+      "Il museo presenta la propria collezione digitale come un ampliamento dell'accesso pubblico. L'affermazione convince soltanto se per accesso si intende più della disponibilità: interfacce inaccessibili, diritti d'immagine incerti e connessioni diseguali possono riprodurre le barriere che il progetto sostiene di eliminare. La valutazione deve distinguere la diffusione dalla partecipazione effettiva.",
+      "Su quale distinzione si fonda la critica?",
+      "La disponibilità dei materiali non garantisce la partecipazione effettiva; possono persistere ostacoli pratici."
+    ],
+    [
+      "La relazione del comitato è sorprendentemente unanime, purché si ignorino le note in cui ogni presupposto controverso viene discretamente ridimensionato. L'apparente consenso potrebbe riflettere non un accordo sulla politica, bensì la convenienza istituzionale di rinviare il disaccordo. La raccomandazione è meno una soluzione che una tregua accuratamente formulata.",
+      "Come mette in discussione l'autore l'apparente unanimità?",
+      "Con l'ironia e il contrasto con le riserve suggerisce una tregua tattica anziché un accordo sostanziale."
+    ]
+  ],
+  "zh": [
+    [
+      "市政府提议把一处废弃停车场改建成市场。附近商店期待客流增加，居民却担心噪声。为期六个月的试运行可以测试需求，但临时摊位吸引的商贩可能不同于永久市场的商贩。",
+      "市政府应考虑试运行的什么局限？",
+      "临时摊位可能吸引不同的商贩，因此试运行未必能准确预测长期需求。"
+    ],
+    [
+      "博物馆称其数字馆藏扩大了公众获取资源的机会。只有当获取不只是资源可用时，这一说法才有说服力：不便使用的界面、不明确的图像版权和不均等的网络连接，可能重现项目声称要消除的障碍。因此评估必须区分传播范围与实质参与。",
+      "作者的批评基于什么区别？",
+      "资源可用不等于能够实质参与，现实障碍可能依然存在。"
+    ],
+    [
+      "委员会的报告可谓异乎寻常地一致，前提是读者忽略那些悄悄给每项争议性假设加上限定的脚注。表面的共识或许并非对政策达成一致，而是大家都认为暂缓争议对机构更方便。这项建议与其说是解决方案，不如说是一份精心措辞的休战协议。",
+      "作者怎样削弱报告表面上的一致性？",
+      "通过反讽和共识与保留意见的对照，暗示这只是策略性休战，而非实质共识。"
+    ]
+  ],
+  "ja": [
+    [
+      "市は使われなくなった駐車場を市場に変える案を出しています。周辺の商店は客の増加を期待していますが、住民は騒音を心配しています。半年間の試験運営で需要を調べる予定です。ただし、仮設の屋台と常設の市場では、出店する業者が異なる可能性があります。",
+      "市は試験運営のどのような限界を考慮すべきですか。",
+      "仮設の屋台には異なる業者が集まる可能性があり、長期的な需要を正確に予測できるとは限りません。"
+    ],
+    [
+      "博物館はデジタル資料の公開によって市民のアクセスが広がると説明している。しかし、アクセスが単なる公開以上の意味を持つ場合にのみ、その説明は説得力を持つ。使いにくい画面、未確定の画像利用権、通信環境の格差は、解消するはずの障壁を再現しかねない。評価では到達範囲と実質的な参加を区別する必要がある。",
+      "筆者の批判はどのような区別に基づいていますか。",
+      "資料を公開することと実質的な参加を可能にすることは同じではなく、現実の障壁が残り得るという区別です。"
+    ],
+    [
+      "委員会の報告書は、争点となった前提の一つ一つにひそかに留保を付けた脚注さえ見なければ、実に見事な全会一致である。見かけの合意は、政策そのものへの賛同というより、対立を先送りすることが組織にとって好都合だという一致なのかもしれない。この提言は解決策というより、周到に言葉を選んだ休戦協定である。",
+      "筆者は報告書の見かけの全会一致をどう揺さぶっていますか。",
+      "皮肉と留保との対照を用い、実質的な合意ではなく戦術的な休戦である可能性を示しています。"
+    ]
+  ],
+  "ko": [
+    [
+      "시에서는 사용하지 않는 주차장을 시장으로 바꾸자고 제안했습니다. 주변 상점들은 손님이 늘기를 기대하지만 주민들은 소음을 걱정합니다. 여섯 달 동안 시범 운영을 통해 수요를 파악할 예정이지만 임시 매대에는 상설 시장과 다른 상인들이 모일 수도 있습니다.",
+      "시가 고려해야 할 시범 운영의 한계는 무엇입니까?",
+      "임시 매대에 다른 상인들이 모일 수 있어 장기적인 수요를 정확히 예측하지 못할 수도 있습니다."
+    ],
+    [
+      "박물관은 디지털 소장품이 대중의 접근성을 넓힌다고 설명한다. 그러나 접근이 단순한 공개 이상의 의미를 지닐 때만 그 주장은 설득력을 갖는다. 접근하기 어려운 화면, 불분명한 이미지 이용 권리, 인터넷 환경의 격차는 없애려던 장벽을 재현할 수 있다. 따라서 평가는 도달 범위와 실질적인 참여를 구별해야 한다.",
+      "글쓴이의 비판은 어떤 구별에 근거합니까?",
+      "자료를 공개하는 것과 실질적인 참여를 가능하게 하는 것은 다르며 현실적인 장벽이 남을 수 있다는 구별입니다."
+    ],
+    [
+      "위원회의 보고서는 논쟁적인 전제마다 은근히 단서를 붙인 각주만 무시한다면 놀라울 만큼 만장일치다. 겉으로 드러난 합의는 정책에 대한 동의라기보다 이견을 미루는 것이 조직에 편리하다는 데 대한 동의일지도 모른다. 권고안은 해결책보다는 정교하게 표현된 휴전에 가깝다.",
+      "글쓴이는 어떻게 겉으로 드러난 만장일치를 의심하게 합니까?",
+      "반어와 단서의 대조를 통해 실질적인 합의가 아니라 전략적인 휴전일 수 있음을 암시합니다."
+    ]
+  ],
+  "ar": [
+    [
+      "يقترح المجلس البلدي تحويل موقف سيارات مهجور إلى سوق. تأمل المتاجر القريبة في زيادة عدد الزبائن، بينما يخشى السكان الضوضاء. وستُختبر الجدوى خلال تجربة مدتها ستة أشهر، لكن الأكشاك المؤقتة قد تجذب تجاراً مختلفين عن تجار السوق الدائم.",
+      "ما القيد الذي ينبغي للمجلس مراعاته في التجربة؟",
+      "قد تجذب الأكشاك المؤقتة تجاراً مختلفين، ولذلك قد لا تتنبأ التجربة بالطلب الدائم بدقة."
+    ],
+    [
+      "يصف المتحف مجموعته الرقمية بأنها توسع نطاق وصول الجمهور. ولا يكون هذا الادعاء مقنعاً إلا إذا كان الوصول أكثر من مجرد إتاحة المواد؛ فالواجهات غير الميسرة وحقوق الصور غير الواضحة وتفاوت الاتصال بالإنترنت قد تعيد إنتاج العوائق التي يزعم المشروع إزالتها. لذا يجب التمييز في التقييم بين مدى الانتشار والمشاركة الفعلية.",
+      "ما التمييز الذي يقوم عليه نقد الكاتب؟",
+      "إتاحة المواد لا تضمن المشاركة الفعلية، إذ قد تبقى العوائق العملية."
+    ],
+    [
+      "يتسم تقرير اللجنة بإجماع لافت، شريطة التغاضي عن الهوامش التي تضيف تحفظات هادئة إلى كل افتراض مثير للجدل. ولعل الإجماع الظاهر لا يعكس اتفاقاً على السياسة بقدر ما يعكس اتفاقاً على ملاءمة تأجيل الخلاف للمؤسسة. فالتوصية أقرب إلى هدنة مصوغة بعناية منها إلى حل.",
+      "كيف يقوض الكاتب الإجماع الظاهر؟",
+      "يوظف السخرية والتباين بين الإجماع والتحفظات للإيحاء بهدنة تكتيكية لا باتفاق جوهري."
+    ]
+  ],
+  "hi": [
+    [
+      "नगर परिषद एक बंद पड़े पार्किंग स्थल को बाज़ार में बदलना चाहती है। आसपास के दुकानदार अधिक ग्राहकों की उम्मीद करते हैं, जबकि निवासी शोर को लेकर चिंतित हैं। छह महीने का परीक्षण माँग का आकलन करेगा, लेकिन अस्थायी दुकानों में स्थायी बाज़ार से अलग व्यापारी आ सकते हैं।",
+      "परिषद को परीक्षण की किस सीमा पर विचार करना चाहिए?",
+      "अस्थायी दुकानों में अलग व्यापारी आ सकते हैं, इसलिए परीक्षण स्थायी माँग का सटीक अनुमान नहीं दे सकता।"
+    ],
+    [
+      "संग्रहालय अपने डिजिटल संग्रह को सार्वजनिक पहुँच का विस्तार बताता है। यह दावा तभी विश्वसनीय है जब पहुँच का अर्थ केवल उपलब्धता से अधिक हो। दुर्गम इंटरफ़ेस, अस्पष्ट चित्र अधिकार और असमान इंटरनेट कनेक्शन उन बाधाओं को फिर पैदा कर सकते हैं जिन्हें परियोजना हटाने का दावा करती है। मूल्यांकन में पहुँच के विस्तार और सार्थक भागीदारी का अंतर स्पष्ट होना चाहिए।",
+      "लेखक की आलोचना किस अंतर पर आधारित है?",
+      "सामग्री उपलब्ध कराने से सार्थक भागीदारी सुनिश्चित नहीं होती; व्यावहारिक बाधाएँ बनी रह सकती हैं।"
+    ],
+    [
+      "समिति की रिपोर्ट में अद्भुत सर्वसम्मति है, बशर्ते उन पादटिप्पणियों को अनदेखा कर दिया जाए जिनमें हर विवादित धारणा पर चुपचाप शर्तें लगाई गई हैं। यह दिखने वाली सहमति शायद नीति पर नहीं, बल्कि असहमति को टालने की संस्थागत सुविधा पर है। सिफारिश समाधान से अधिक सावधानी से लिखी गई युद्धविराम संधि लगती है।",
+      "लेखक दिखने वाली सर्वसम्मति पर कैसे प्रश्न उठाता है?",
+      "व्यंग्य और सहमति के साथ जुड़ी शर्तों के विरोधाभास से वह वास्तविक सहमति के बजाय रणनीतिक समझौते का संकेत देता है।"
+    ]
+  ],
+  "yo": [
+    [
+      "Ìgbìmọ̀ ìlú fẹ́ sọ ibi ìgbọ́kọ̀sí tí a kò lò mọ́ di ọjà. Àwọn olójà tó wà nítòsí retí pé oníbàárà yóò pọ̀ sí i, ṣùgbọ́n àwọn olùgbé ń bẹ̀rù ariwo. Ìdánwò oṣù mẹ́fà lè fi bí ìbéèrè ṣe pọ̀ hàn, ṣùgbọ́n àwọn ààyè ọjà fún ìgbà díẹ̀ lè fa àwọn oníṣòwò tí ó yàtọ̀ sí ti ọjà títí láé.",
+      "Ààlà wo nínú ìdánwò yìí ni ìgbìmọ̀ yẹ kí ó gbé yẹ̀ wò?",
+      "Àwọn ààyè fún ìgbà díẹ̀ lè fa àwọn oníṣòwò míì, nítorí náà ìdánwò lè má sọ bí ìbéèrè ọjọ́ iwájú yóò ṣe rí dáadáa."
+    ],
+    [
+      "Ilé ìfihàn ohun ìtàn sọ pé àkójọpọ̀ rẹ̀ lórí ẹ̀rọ mú kí gbogbo ènìyàn lè dé ọ̀dọ̀ rẹ̀ sí i. Ṣùgbọ́n wíwà ohun kan lórí ayélujára kò tó. Ojú-òpó tí ó ṣòro láti lò, àìdánilójú nípa ẹ̀tọ́ lílo àwòrán àti àìdọ́gba nínú ìsopọ̀ ayélujára lè mú àwọn ìdènà àtijọ́ padà. Ìṣàyẹ̀wò gbọ́dọ̀ yà bí ìsọfúnni ṣe tàn ká sọ́tọ̀ kúrò ní kíkópa gidi.",
+      "Ìyàtọ̀ wo ni àríwísí òǹkọ̀wé dá lé?",
+      "Wíwà ohun kan fún lílo kò dá kíkópa gidi lójú; àwọn ìdènà lè ṣì wà."
+    ],
+    [
+      "Ìròyìn ìgbìmọ̀ fi ìṣọ̀kan tó yani lẹ́nu hàn, bí a kò bá ka àwọn àlàyé kékeré ní ìsàlẹ̀ ojú ewé tí ó fi ààlà sí gbogbo èrò tí ariyanjiyan wà lórí rẹ̀. Ó ṣeé ṣe kí wọ́n fohùn ṣọ̀kan lórí bí a ṣe lè sún àríyànjiyàn síwájú, kì í ṣe lórí ètò náà gan-an. Àbá wọn dà bí àdéhùn ìsinmi nínú ìjà tí a kọ pẹ̀lú ìṣọ́ra ju ojútùú gidi lọ.",
+      "Báwo ni òǹkọ̀wé ṣe ń tako ìṣọ̀kan tó hàn gbangba?",
+      "Ó lo ọ̀rọ̀ ẹlẹ́yà àti ìyàtọ̀ láàárín ìṣọ̀kan àti àwọn ààlà rẹ̀ láti fi hàn pé àdéhùn fún ìgbà díẹ̀ ni, kì í ṣe ìṣọ̀kan gidi."
+    ]
+  ],
+  "sw": [
+    [
+      "Halmashauri inapendekeza kubadili eneo la maegesho lisilotumika kuwa soko. Maduka ya karibu yanatarajia wateja zaidi, huku wakazi wakihofia kelele. Jaribio la miezi sita litapima mahitaji, lakini vibanda vya muda huenda vikavutia wafanyabiashara tofauti na wale wa soko la kudumu.",
+      "Halmashauri inapaswa kuzingatia kikomo gani cha jaribio?",
+      "Vibanda vya muda vinaweza kuvutia wafanyabiashara tofauti, hivyo jaribio huenda lisitabiri mahitaji ya kudumu kwa usahihi."
+    ],
+    [
+      "Jumba la makumbusho linaeleza mkusanyo wake wa kidijitali kama njia ya kupanua ufikiaji wa umma. Dai hilo lina nguvu ikiwa ufikiaji unamaanisha zaidi ya kuwepo kwa nyenzo: mifumo isiyofikika, haki za picha zisizo wazi na tofauti za miunganisho ya intaneti zinaweza kurudisha vikwazo ambavyo mradi unadai kuondoa. Tathmini lazima itofautishe kuwafikia watu na ushiriki wa maana.",
+      "Ukosoaji wa mwandishi unategemea tofauti gani?",
+      "Kuweka nyenzo wazi hakuhakikishi ushiriki wa maana; vikwazo vya kivitendo vinaweza kubaki."
+    ],
+    [
+      "Ripoti ya kamati inaonyesha umoja wa kushangaza, mradi tu msomaji apuuze maelezo ya chini yanayoweka masharti kwa kila dhana inayobishaniwa. Makubaliano yanayoonekana huenda si juu ya sera yenyewe, bali juu ya urahisi wa kuahirisha tofauti kwa manufaa ya taasisi. Pendekezo hilo ni kama mapatano ya muda yaliyoandikwa kwa uangalifu kuliko suluhisho.",
+      "Mwandishi anapinga vipi umoja unaoonekana?",
+      "Anatumia kejeli na utofauti kati ya umoja na masharti kuashiria mapatano ya kimkakati, si makubaliano ya msingi."
+    ]
+  ],
+  "ha": [
+    [
+      "Majalisar birni ta ba da shawarar mayar da wurin ajiye motoci da ba a amfani da shi kasuwa. Shagunan kusa suna fatan samun ƙarin kwastomomi, yayin da mazauna yankin ke tsoron hayaniya. Gwajin watanni shida zai auna buƙata, amma rumfunan wucin gadi na iya jawo 'yan kasuwa daban da na kasuwar dindindin.",
+      "Wace iyaka ta gwajin ya kamata majalisar ta yi la'akari da ita?",
+      "Rumfunan wucin gadi na iya jawo wasu 'yan kasuwa, don haka gwajin ba lallai ya nuna buƙatar kasuwar dindindin daidai ba."
+    ],
+    [
+      "Gidan tarihi ya bayyana tarinsa na dijital a matsayin faɗaɗa damar jama'a. Wannan ikirari yana da ƙarfi ne kawai idan samun dama ya wuce kasancewar kayan a yanar gizo: wahalar amfani da manhaja, rashin tabbas game da haƙƙin hotuna da bambancin haɗin intanet na iya dawo da matsalolin da aikin ke ikirarin kawarwa. Dole a bambanta yawan mutanen da aka kai garesu da shiga a zahiri.",
+      "Wane bambanci ne tushen sukar marubucin?",
+      "Samuwar kayan ba ta tabbatar da shiga a zahiri ba; matsalolin amfani na iya ci gaba da kasancewa."
+    ],
+    [
+      "Rahoton kwamitin yana nuna haɗin kai mai ban mamaki, matuƙar an yi watsi da bayanan ƙasa waɗanda ke sanya sharadi ga kowace zato da ake takaddama a kanta. Yarjejeniyar da ake gani wataƙila ba amincewa da manufar ba ce, sai dai amincewa cewa jinkirta saɓanin ya fi sauƙi ga hukuma. Shawarar ta fi kama da sulhun wucin gadi da aka tsara a hankali fiye da mafita.",
+      "Ta yaya marubucin ya raunana ra'ayin cewa kowa ya amince?",
+      "Ta hanyar salon izgili da bambanci tsakanin amincewa da sharuɗɗa, yana nuna sulhun dabara maimakon yarjejeniya ta gaske."
+    ]
+  ],
+  "ig": [
+    [
+      "Kansụl obodo chọrọ ịgbanwe ebe a na-adọba ụgbọala nke a na-adịghị eji eme ihe ka ọ bụrụ ahịa. Ndị nwe ụlọ ahịa dị nso na-atụ anya ndị ahịa karịa, ebe ndị bi nso na-atụ egwu mkpọtụ. Nnwale ọnwa isii ga-enyocha mkpa ahịa, mana ụlọ ahịa nwa oge nwere ike ịdọta ndị ahịa azụmahịa dị iche na ndị ga-abịa n'ahịa na-adịgide adịgide.",
+      "Kedu oke nnwale ahụ kansụl kwesịrị ịtụle?",
+      "Ụlọ ahịa nwa oge nwere ike ịdọta ndị na-azụ ahịa dị iche, ya mere nnwale ahụ nwere ike ghara ịkọ mkpa ahịa na-adịgide adịgide nke ọma."
+    ],
+    [
+      "Ụlọ ngosi ihe mgbe ochie na-akọwa nchịkọta dijitalụ ya dịka ịgbasawanye ohere ọha na eze. Nkwupụta a ga-enwe ike naanị ma ohere pụtara ihe karịrị ịdị adị nke ihe: usoro siri ike iji, ikike foto edoghị anya na ọdịiche n'ịntanetị nwere ike iweghachi ihe mgbochi ọrụ ahụ kwuru na ọ ga-ewepụ. Nnyocha kwesịrị ịmata ọdịiche dị n'iru ọtụtụ mmadụ na isonye n'ezie.",
+      "Kedu ọdịiche nkatọ onye dere ya dabere na ya?",
+      "Ime ka ihe dịrị ndị mmadụ anaghị ekwe nkwa isonye n'ezie; ihe mgbochi nwere ike ịdịgide."
+    ],
+    [
+      "Akụkọ kọmitii ahụ gosiri nkwekọrịta dị ịtụnanya, ma ọ bụrụ naanị na a leghara ihe odide nta dị n'okpuru peeji anya, ebe e tinyere ọnọdụ n'echiche ọ bụla a na-arụ ụka banyere ya. Nkwekọrịta ahụ nwere ike ịbụ na ọ bụghị maka iwu ahụ, kama maka ịdị mfe nke iyigharị esemokwu maka ụlọ ọrụ. Aro ahụ yiri nkwekọrịta ịkwụsị ọgụ nwa oge e ji nlezianya dee karịa ezigbo ngwọta.",
+      "Olee otú onye dere ya si mee ka nkwekọrịta ahụ yie ihe a na-enyo enyo?",
+      "Ọ na-eji okwu njakịrị na ọdịiche dị n'etiti nkwekọrịta na ọnọdụ e tinyere ya gosi na ọ bụ nkwekọrịta nwa oge, ọ bụghị ezigbo nkwekọrịta."
+    ]
+  ],
+  "ru": [
+    [
+      "Городской совет предлагает превратить заброшенную парковку в рынок. Ближайшие магазины надеются привлечь больше покупателей, а жители опасаются шума. Шестимесячный эксперимент позволит оценить спрос, но временные прилавки могут привлечь не тех торговцев, которые работали бы на постоянном рынке.",
+      "Какое ограничение эксперимента следует учесть совету?",
+      "Временные прилавки могут привлечь других торговцев, поэтому эксперимент не обязательно точно предскажет постоянный спрос."
+    ],
+    [
+      "Музей представляет свою цифровую коллекцию как расширение доступа для публики. Это утверждение убедительно лишь тогда, когда доступ означает не просто наличие материалов: неудобные интерфейсы, неясные права на изображения и неравный доступ к интернету могут воспроизводить препятствия, которые проект якобы устраняет. При оценке необходимо различать охват и полноценное участие.",
+      "На каком различии основана критика автора?",
+      "Доступность материалов не гарантирует полноценного участия; практические препятствия могут сохраняться."
+    ],
+    [
+      "Доклад комитета поразительно единодушен, если не обращать внимания на сноски, где каждое спорное допущение незаметно оговаривается. Видимое согласие, возможно, отражает не единство по существу политики, а общую уверенность в институциональном удобстве отсрочки разногласий. Рекомендация скорее тщательно сформулированное перемирие, чем решение.",
+      "Как автор подрывает впечатление единодушия?",
+      "С помощью иронии и противопоставления согласия оговоркам он намекает на тактическое перемирие, а не содержательное согласие."
+    ]
+  ],
+  "tr": [
+    [
+      "Belediye, kullanılmayan bir otoparkı pazara dönüştürmeyi öneriyor. Yakındaki dükkânlar daha çok müşteri beklerken bölge sakinleri gürültüden kaygılanıyor. Altı aylık bir deneme talebi ölçebilir, ancak geçici tezgâhlar kalıcı pazardakilerden farklı satıcıları çekebilir.",
+      "Belediye denemenin hangi sınırlılığını dikkate almalıdır?",
+      "Geçici tezgâhlar farklı satıcıları çekebilir; bu nedenle deneme kalıcı talebi doğru tahmin etmeyebilir."
+    ],
+    [
+      "Müze, dijital koleksiyonunu kamusal erişimi genişleten bir adım olarak tanımlıyor. Bu iddia ancak erişim, malzemenin mevcut olmasından fazlasını ifade ediyorsa ikna edicidir. Erişilemeyen arayüzler, belirsiz görsel hakları ve eşitsiz internet bağlantıları, projenin kaldırmayı amaçladığı engelleri yeniden üretebilir. Değerlendirme, erişilen kişi sayısıyla anlamlı katılımı ayırt etmelidir.",
+      "Yazarın eleştirisi hangi ayrıma dayanıyor?",
+      "Malzemeyi erişime açmak anlamlı katılımı garanti etmez; pratik engeller sürebilir."
+    ],
+    [
+      "Komitenin raporu, tartışmalı her varsayıma sessizce çekince koyan dipnotlar göz ardı edilirse, olağanüstü bir oybirliği sergiliyor. Görünürdeki uzlaşı, politika üzerinde anlaşmaktan çok, anlaşmazlığı ertelemenin kurum açısından elverişli olduğu konusunda anlaşmayı yansıtıyor olabilir. Öneri bir çözümden ziyade özenle kaleme alınmış bir ateşkestir.",
+      "Yazar görünürdeki oybirliğini nasıl sorguluyor?",
+      "İroni ve çekincelerle kurduğu karşıtlık, esaslı uzlaşma yerine taktik bir ateşkese işaret ediyor."
+    ]
+  ],
+  "nl": [
+    [
+      "De gemeente stelt voor een ongebruikte parkeerplaats in een markt te veranderen. Winkels in de buurt hopen op meer klanten, terwijl bewoners geluidsoverlast vrezen. Een proef van zes maanden moet de vraag meten, maar tijdelijke kramen kunnen andere handelaren aantrekken dan een permanente markt.",
+      "Met welke beperking van de proef moet de gemeente rekening houden?",
+      "Tijdelijke kramen kunnen andere handelaren aantrekken, waardoor de proef de blijvende vraag mogelijk niet goed voorspelt."
+    ],
+    [
+      "Het museum presenteert zijn digitale collectie als een uitbreiding van de publieke toegang. Die bewering overtuigt alleen als toegang meer betekent dan beschikbaarheid: ontoegankelijke interfaces, onduidelijke beeldrechten en ongelijke internetverbindingen kunnen de barrières reproduceren die het project beweert weg te nemen. De evaluatie moet bereik van betekenisvolle deelname onderscheiden.",
+      "Op welk onderscheid berust de kritiek?",
+      "Beschikbaarheid garandeert geen betekenisvolle deelname; praktische barrières kunnen blijven bestaan."
+    ],
+    [
+      "Het commissierapport is opmerkelijk eensgezind, mits men de voetnoten negeert waarin iedere omstreden aanname stilletjes wordt genuanceerd. De schijnbare consensus weerspiegelt misschien geen overeenstemming over het beleid, maar overeenstemming over het institutionele gemak van uitstel van het meningsverschil. De aanbeveling is eerder een zorgvuldig geformuleerde wapenstilstand dan een oplossing.",
+      "Hoe ondergraaft de auteur de schijnbare eensgezindheid?",
+      "Met ironie en het contrast met de voorbehouden suggereert de auteur een tactische wapenstilstand, geen inhoudelijke overeenstemming."
+    ]
+  ],
+  "pl": [
+    [
+      "Rada miasta proponuje przekształcić nieużywany parking w targowisko. Pobliskie sklepy liczą na więcej klientów, a mieszkańcy obawiają się hałasu. Sześciomiesięczny pilotaż pozwoli ocenić popyt, lecz tymczasowe stoiska mogą przyciągnąć innych sprzedawców niż stałe targowisko.",
+      "Jakie ograniczenie pilotażu powinna uwzględnić rada?",
+      "Tymczasowe stoiska mogą przyciągnąć innych sprzedawców, więc próba może nie przewidzieć dokładnie stałego popytu."
+    ],
+    [
+      "Muzeum przedstawia swoją kolekcję cyfrową jako rozszerzenie publicznego dostępu. To twierdzenie jest przekonujące tylko wtedy, gdy dostęp oznacza więcej niż dostępność materiałów: niedostępne interfejsy, niejasne prawa do obrazów i nierówny dostęp do internetu mogą odtwarzać bariery, które projekt rzekomo usuwa. Ocena musi odróżniać zasięg od rzeczywistego uczestnictwa.",
+      "Na jakim rozróżnieniu opiera się krytyka autora?",
+      "Udostępnienie materiałów nie gwarantuje rzeczywistego uczestnictwa; praktyczne bariery mogą pozostać."
+    ],
+    [
+      "Raport komisji jest zadziwiająco jednomyślny, o ile pominie się przypisy, w których każde sporne założenie zostaje dyskretnie opatrzone zastrzeżeniem. Pozorny konsensus może odzwierciedlać nie zgodę co do polityki, lecz zgodę na instytucjonalną wygodę odłożenia sporu. Rekomendacja przypomina starannie sformułowane zawieszenie broni bardziej niż rozwiązanie.",
+      "Jak autor podważa pozorną jednomyślność?",
+      "Za pomocą ironii i kontrastu z zastrzeżeniami sugeruje taktyczne zawieszenie sporu, a nie merytoryczną zgodę."
+    ]
+  ],
+  "ro": [
+    [
+      "Consiliul local propune transformarea unei parcări nefolosite într-o piață. Magazinele din apropiere speră la mai mulți clienți, iar locuitorii se tem de zgomot. Un proiect-pilot de șase luni ar măsura cererea, însă tarabele temporare ar putea atrage comercianți diferiți de cei ai unei piețe permanente.",
+      "Ce limită a proiectului-pilot ar trebui să ia în considerare consiliul?",
+      "Tarabele temporare pot atrage alți comercianți, astfel încât testul s-ar putea să nu prevadă corect cererea permanentă."
+    ],
+    [
+      "Muzeul își prezintă colecția digitală drept o extindere a accesului public. Afirmația este convingătoare doar dacă accesul înseamnă mai mult decât disponibilitatea: interfețele inaccesibile, drepturile neclare asupra imaginilor și conexiunile inegale la internet pot reproduce barierele pe care proiectul pretinde că le înlătură. Evaluarea trebuie să distingă amploarea difuzării de participarea efectivă.",
+      "Pe ce distincție se bazează critica autorului?",
+      "Disponibilitatea materialelor nu garantează participarea efectivă; barierele practice pot persista."
+    ],
+    [
+      "Raportul comisiei este remarcabil de unanim, cu condiția să ignorăm notele de subsol în care fiecare ipoteză controversată este discret nuanțată. Consensul aparent poate reflecta nu acordul asupra politicii, ci acordul că amânarea dezacordului este convenabilă instituțional. Recomandarea este mai curând un armistițiu formulat cu grijă decât o soluție.",
+      "Cum subminează autorul unanimitatea aparentă?",
+      "Prin ironie și contrastul cu rezervele exprimate, sugerează un armistițiu tactic, nu un acord de fond."
+    ]
+  ]
+};
+export const READING_LEVELS=["A2","B1","B2","C1","C2"] as const;
+export type ReadingLevel=typeof READING_LEVELS[number];
+export function isReadingLevel(value:unknown):value is ReadingLevel{return READING_LEVELS.some(level=>level===value);}
+function rows(language:Language,level:ReadingLevel):readonly Row[]{return level==="A2"?READING_TEXT[language]:level==="B1"?[B1_READING_TEXT[language]]:[ADVANCED_READING_TEXT[language][level==="B2"?0:level==="C1"?1:2]];}
+function keys(level:ReadingLevel):readonly string[]{return level==="A2"?READING_KEYS:[level==="B1"?"community-garden":level==="B2"?"market-pilot":level==="C1"?"museum-access":"committee-report"];}
+function versionFor(level:ReadingLevel){return level==="A2"?"reading-v1":"reading-"+level.toLowerCase()+"-v1";}
 export function readingMaster(target:Language,level:ReadingLevel="A2"):Master {
  const version=versionFor(level);
- return {target,level,version,variety:STARTER_VARIETY[target],referenceRefs:[],items:keys(level).map((id,i)=>({id,lessonId:id,section:"reading",descriptorIds:[],targetExample:rows(target,level)[i][0],context:"Original fictional notice or message; draft language-specific review pending",rightsRef:"original draft; provenance review pending",tasks:[{id:id+":practice",stage:"practice",mode:"text",stimulus:rows(target,level)[i][0],criteria:level==="A2"?"Guided factual comprehension; no credit":"Identify motivation and planned evaluation; no credit"}]}))};
+ return {target,level,version,variety:STARTER_VARIETY[target],referenceRefs:[],items:keys(level).map((id,i)=>({id,lessonId:id,section:"reading",descriptorIds:[],targetExample:rows(target,level)[i][0],context:"Original fictional notice or message; draft language-specific review pending",rightsRef:"original draft; provenance review pending",tasks:[{id:id+":practice",stage:"practice",mode:"text",stimulus:rows(target,level)[i][0],criteria:({A2:"Guided factual comprehension",B1:"Identify motivation and planned evaluation",B2:"Evaluate a limitation of evidence",C1:"Identify an implicit conceptual distinction",C2:"Interpret irony and implied stance"}[level])+"; no credit"}]}))};
 }
 export function readingLocalisation(pair:Pair,level:ReadingLevel="A2"):Localisation{
  const version=versionFor(level);

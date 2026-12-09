@@ -18,3 +18,16 @@ export function locatorIssues(rows:readonly CandidateLocator[]):string[]{
  for(const r of rows){const pos=[r.page,r.scale,r.level,r.ordinal].join(":");if(ids.has(r.id)||positions.has(pos)||!Number.isInteger(r.ordinal)||r.ordinal<1||!Number.isInteger(r.page)||!r.scale||!r.id||!SOURCE_PAGE_RANGES.some(([s,lo,hi])=>s===r.section&&r.page>=lo&&r.page<=hi)||(r.band!=="unreconciled"&&parentLevel(r.band)!==r.level)||r.status!=="located-unreviewed")issues.push("Invalid or duplicate source locator "+r.id);ids.add(r.id);positions.add(pos);}
  return issues;
 }
+
+// Observed official search-page groups on 9 December 2026. Metadata only; no descriptor prose.
+// Search display counts are not official IDs, page locators, or unique reconciled inventory counts.
+export const SEARCH_SAMPLE_GROUPS=[
+ {section:"listening",band:"C2",scale:"live-audience",count:3},
+ {section:"spoken-interaction",band:"A1",scale:"understanding-interlocutor",count:2},
+ {section:"online-interaction",band:"A1",scale:"online-discussion",count:2},
+ {section:"mediation-text",band:"A1",scale:"written-text-processing",count:2},
+ {section:"linguistic-range",band:"Pre-A1",scale:"general-range",count:1},
+ {section:"linguistic-range",band:"A1",scale:"general-range",count:2},
+ {section:"reception-strategies",band:"A2",scale:"cues-inference",count:3}
+] as const satisfies readonly {section:Section;band:SourceBand;scale:string;count:number}[];
+export const SEARCH_SAMPLE_COUNT=SEARCH_SAMPLE_GROUPS.reduce((n,row)=>n+row.count,0);

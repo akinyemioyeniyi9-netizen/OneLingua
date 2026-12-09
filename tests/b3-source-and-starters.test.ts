@@ -13,3 +13,11 @@ test("all 380 directed pairs have five actual original starter examples in targe
  assert.equal(ids.size,380);assert.deepEqual(starterSummary(),{languages:20,directedPairs:380,examples:100,pairedActivities:1900});
  assert.equal(starterLesson("ja","yo")?.activities[0].meaning,"こんにちは");assert.equal(starterLesson("ja","yo")?.activities[0].example,"Báwo ni?");
 });
+
+import {SEARCH_SAMPLE_GROUPS,SEARCH_SAMPLE_COUNT} from "../packages/domain/src/cefr-source-locators.ts";
+test("official search-page sample metadata is not an exhaustive inventory or a release gate",()=>{
+ assert.equal(SEARCH_SAMPLE_GROUPS.length,7);assert.equal(SEARCH_SAMPLE_COUNT,15);
+ assert.equal(new Set(SEARCH_SAMPLE_GROUPS.map(x=>x.section+":"+x.band+":"+x.scale)).size,7);
+ assert.ok(SEARCH_SAMPLE_GROUPS.every(x=>COVERAGE_SECTIONS.includes(x.section)&&SOURCE_BANDS.includes(x.band)&&Number.isInteger(x.count)&&x.count>0));
+ assert.ok(inventoryIssues(OFFICIAL_INVENTORY).length);
+});
