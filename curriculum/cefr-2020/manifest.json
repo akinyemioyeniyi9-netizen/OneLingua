@@ -1,0 +1,176 @@
+{
+  "edition": "CEFR-CV-2020",
+  "source": "https://rm.coe.int/cefr-descriptors-2020-/16809ed2c7",
+  "sourceSha256": "7c80f798758b7c780225376f1bdedaef7a073c8f6616810f36e13b74b6f614d7",
+  "sourceFilename": "CEFR Descriptors (2020).xlsx",
+  "sourceBasis": "Sponsor-uploaded official workbook; canonical English worksheet; no protected descriptor prose stored",
+  "worksheetNames": [
+    "English",
+    "Francais",
+    "Deutsch",
+    "Italiano",
+    "Español",
+    "Bulgarian"
+  ],
+  "numberedRowsPerSheet": 1832,
+  "allSheetIdsAligned": true,
+  "sourceRowOffset": 1,
+  "scaleGroups": 99,
+  "uniqueScaleTitles": 93,
+  "numberedRows": 1832,
+  "descriptorBearingRows": 1712,
+  "plainNoDescriptor": 89,
+  "crossReferences": 31,
+  "coreDescriptorRows": 1224,
+  "signingDescriptorRows": 488,
+  "exactNormalizedTextRepetitions": 25,
+  "bandCounts": {
+    "Pre-A1": 99,
+    "A1": 175,
+    "A2": 211,
+    "A2+": 144,
+    "B1": 252,
+    "B1+": 165,
+    "B2": 254,
+    "B2+": 149,
+    "C1": 233,
+    "C2": 150
+  },
+  "descriptorBandCounts": {
+    "Pre-A1": 47,
+    "A1": 148,
+    "A2": 204,
+    "A2+": 143,
+    "B1": 252,
+    "B1+": 165,
+    "B2": 254,
+    "B2+": 149,
+    "C1": 226,
+    "C2": 124
+  },
+  "groupsSha256": "009203cb196149cc6519197f0b12ef237f03075a14c8c6fe0f1e38233f674627",
+  "placeholdersSha256": "37e451366d0fbad7262da1c206cb4742cc01e73221abeabdf76c6609d933bcc0",
+  "translationDiscrepancies": {
+    "Francais": {
+      "preA1BlankIds": [
+        14,
+        15,
+        16,
+        31,
+        50,
+        67,
+        81,
+        96,
+        106,
+        123,
+        124,
+        145,
+        146,
+        172,
+        187,
+        206,
+        225,
+        233,
+        260,
+        261,
+        273,
+        289,
+        296,
+        315,
+        324,
+        349,
+        369,
+        378,
+        390,
+        402,
+        412,
+        422,
+        423,
+        424,
+        453,
+        454,
+        455,
+        481,
+        504,
+        523,
+        549,
+        579,
+        580,
+        581,
+        582,
+        583,
+        584,
+        585,
+        601,
+        614,
+        622,
+        650,
+        663,
+        686,
+        687,
+        709,
+        722,
+        735,
+        749,
+        759,
+        772,
+        773,
+        788,
+        797,
+        805,
+        834
+      ],
+      "preA1TranslatedLabelCount": 33
+    },
+    "Deutsch": {
+      "preA1TranslatedLabelCount": 99
+    },
+    "Italiano": {
+      "blankDescriptorId": 215,
+      "bandMismatch": {
+        "id": 1642,
+        "english": "B1",
+        "italian": "B1+"
+      }
+    },
+    "Español": {
+      "idAndBandAlignment": true
+    },
+    "Bulgarian": {
+      "idAndBandAlignment": true
+    }
+  },
+  "limitations": [
+    "Appendix 8 occurrences inventoried separately; not included in numbered workbook counts",
+    "Independent PDF table cross-reconciliation and qualified review not yet established",
+    "Copyright application decision pending; no release authorisation"
+  ],
+  "appendix8": {
+    "manifest": "appendix8-manifest.json",
+    "groups": "appendix8-groups.tsv",
+    "status": "source and visual reconciliation complete; provisional semantic audit sponsor-approved for restricted development subject to CI; independent qualified approval pending",
+    "descriptorOccurrences": 179,
+    "overlapEvidence": "appendix8-overlap-evidence.json",
+    "qualifiedReviewRegister": "appendix8-semantic-review.tsv",
+    "visualVerification": {
+      "status": "complete-ai-assisted",
+      "sourceSha256": "bfbd8c74090419ac4b9b352d6ba26e180713b31f45265d7d775b7c36dd7ad1b1",
+      "pagesVerified": 10,
+      "descriptorOccurrencesVerified": 179,
+      "blankPages": [
+        268
+      ]
+    },
+    "aiSemanticAudit": {
+      "register": "appendix8-ai-semantic-audit.tsv",
+      "status": "ai-assisted-provisional-occurrence-review-complete",
+      "classificationCounts": {
+        "partial": 153,
+        "equivalent-candidate": 4,
+        "distinct-candidate": 21,
+        "uncertain": 1
+      },
+      "sponsorApprovalStatus": "approved-restricted-development"
+    }
+  }
+}

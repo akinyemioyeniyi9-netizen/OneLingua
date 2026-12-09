@@ -1,0 +1,105 @@
+item_id	status	linguistic_and_assessment_finding
+greeting	pass-with-limitation	Bonjour is appropriate for daytime greetings; fixed English variants are illustrative, not all natural equivalents.
+reading	minor-correction-needed	French greeting and title are accurate; punctuation in the question places a full stop before a comma.
+reply	pass-with-limitation	Bonjour is an appropriate daytime answer; prompt should specify daytime and formal context; variants do not include all punctuation.
+thanks	pass-with-limitation	Merci is accurate; merci beaucoup is a valid fuller response but not included in the fixed rubric.
+grammar	pass-with-limitation	S’il vous plaît is polite vous; informal s’il te plaît is also possible if register is unspecified.
+accent	pass-with-limitation	Circumflex on î is correctly explained; copying is orthographic practice, not independent spelling or phonology evidence.
+listening	pass-with-limitation	Bonjour and its meaning are correct; transcript and local speech synthesis are supported practice, not independently validated listening.
+phonetics	pass-with-limitation	/ɔ̃/ is a conventional reference transcription of the first vowel in bonjour; actual realization varies.
+family-phonetics	pass-with-limitation	Les amis has obligatory liaison with /z/ in standard French; written symbol recognition only.
+classroom-phonetics	pass-with-limitation	Tu /ty/ and tout /tu/ contrast /y/ and /u/; symbol recall does not test auditory discrimination.
+food-phonetics	pass-with-limitation	Ch in chocolat is /ʃ/; English shoe provides a reasonable reference.
+shopping-phonetics	pass-with-limitation	J in jaune is /ʒ/; English measure provides an appropriate sound comparison.
+transport-phonetics	pass-with-limitation	Dans is conventionally /dɑ̃/ in isolation; liaison may occur in context, so retain the isolation condition.
+home-phonetics	pass-with-limitation	Maison and maisons are homophones in isolation; liaison can alter contextual pronunciation.
+numbers-vocabulary	pass-with-limitation	Un through cinq and trois are correct; recognition label actually requests productive recall.
+numbers-reading	pass-with-limitation	Trois pommes is three apples; source explicitly appears in prompt.
+numbers-grammar	pass-with-limitation	Plural livres is accurate; the -s rule has exceptions and is appropriately qualified.
+numbers-writing	pass-with-limitation	J’ai trois livres is correct; rubric is a restricted model, not all acceptable responses.
+numbers-listening	pass-with-limitation	J’ai deux livres accurately means I have two books.
+identity-vocabulary	pass-with-limitation	Nom means name; polite question is grammatical, but nominal vocabulary is not explicitly glossed in teaching.
+identity-reading	pass-with-limitation	Sam is the name; prompt includes the source.
+identity-grammar	pass-with-limitation	Je m’appelle Léa and tu t’appelles correctly illustrate reflexive forms.
+identity-writing	pass-with-limitation	Je m’appelle Ali is correct; punctuation and alternate formulations are not fully enumerated.
+identity-listening	pass-with-limitation	Je m’appelle Léa is accurately translated; English Lea without accent is an accepted transcription, not French spelling.
+places-vocabulary	pass-with-limitation	Le français means French; article and elision are correct.
+places-reading	pass-with-limitation	Lyon is explicitly identified in prompt.
+places-grammar	pass-with-limitation	À before the example cities is correct; country prepositions differ.
+places-writing	pass-with-limitation	J’habite à Lyon is accurate; the model is not exhaustive.
+places-listening	pass-with-limitation	J’habite à Paris accurately conveys residence.
+family-vocabulary	pass-with-limitation	Mère, père, sœur are accurately glossed.
+family-reading	pass-with-limitation	Paul is the brother; rubric contains my brother, which is perspective-dependent rather than the most natural answer to a third-person question.
+family-grammar	pass-with-limitation	Mon frère and ma sœur agree with the possessed noun; vowel-initial feminine exceptions are not implied by these examples.
+family-writing	pass-with-limitation	Voici mon frère is accurate; C’est mon frère is another possible formulation.
+family-listening	pass-with-limitation	Voici ma sœur can mean here is or this is my sister; both accepted.
+days-vocabulary	pass-with-limitation	Weekday translations correct; mardi normally lowercase.
+days-reading	correction-needed	Monday is correct but notice is absent from standalone prompt; independent response cannot be assessed without teaching.
+days-grammar	pass-with-limitation	Il est trois heures and singular une heure are correct.
+days-writing	pass-with-limitation	Il est cinq heures is accurate.
+days-listening	pass-with-limitation	Il est huit heures accurately denotes eight o’clock, without specifying morning or evening.
+classroom-vocabulary	pass-with-limitation	Stylo and cahier correctly glossed; classroom context clear.
+classroom-reading	correction-needed	Écoutez puis écrivez is correctly translated, but standalone prompt omits the instruction.
+classroom-grammar	pass-with-limitation	Vous pouvez répéter ? is natural polite usage; infinitive correctly identified.
+classroom-writing	pass-with-limitation	Je ne comprends pas is accurate, with standard written negation.
+classroom-listening	pass-with-limitation	Can/Could you repeat? correctly conveys the request, with other valid translations possible.
+routine-vocabulary	pass-with-limitation	Se lever and travailler accurately glossed.
+routine-reading	correction-needed	Eight is correct, but standalone prompt lacks the source routine.
+routine-grammar	pass-with-limitation	Tu travailles correctly illustrates the -es ending; the examples do not demonstrate spoken endings.
+routine-writing	pass-with-limitation	Je travaille le mardi correctly expresses a recurring Tuesday habit.
+routine-listening	pass-with-limitation	Je commence à neuf heures is accurately translated; context does not specify the activity.
+home-vocabulary	pass-with-limitation	Cuisine and chambre are correct in the home context.
+home-reading	correction-needed	Two is correct but the source description is absent from standalone question.
+home-grammar	pass-with-limitation	Il y a is invariant for singular and plural; model y a is correct.
+home-writing	pass-with-limitation	Il y a une chambre is accurate.
+home-listening	pass-with-limitation	Il y a une cuisine is accurately translated.
+food-vocabulary	pass-with-limitation	Du thé and de l’eau are correctly glossed.
+food-reading	correction-needed	Six euros is correct, but menu is only in teaching notes, absent from standalone question.
+food-grammar	correction-needed	De la soupe is appropriate for unspecified quantity, but une soupe is valid as a serving; prompt must specify partitive use.
+food-writing	pass-with-limitation	Je voudrais un thé, s’il vous plaît is idiomatic for ordering a serving.
+food-listening	pass-with-limitation	Je voudrais un café, s’il vous plaît is idiomatic; a coffee is an appropriate British English equivalent.
+shopping-vocabulary	pass-with-limitation	Cher/chère is correct for expensive in context; other senses exist.
+shopping-reading	correction-needed	Sac means bag; label list absent from standalone question.
+shopping-grammar	pass-with-limitation	Une robe noire is correct feminine agreement.
+shopping-writing	pass-with-limitation	Combien ça coûte ? is idiomatic; formal or alternate question forms may also be appropriate.
+shopping-listening	pass-with-limitation	Combien ça coûte ? accurately asks the price.
+transport-vocabulary	pass-with-limitation	Train, bus and billet accurately glossed in travel context.
+transport-reading	correction-needed	Platform 3 is the intended answer, but departure board is absent from standalone question.
+transport-grammar	pass-with-limitation	Pour in ticket destination is correct.
+transport-writing	pass-with-limitation	Un billet pour Lille, s’il vous plaît is accurate.
+transport-listening	pass-with-limitation	Un billet pour Lyon translates correctly; one/a ticket are valid alternatives.
+directions-vocabulary	pass-with-limitation	À droite and à gauche correctly translated in context.
+directions-reading	correction-needed	Left is correct, but the direction sequence is not present in standalone prompt.
+directions-grammar	pass-with-limitation	Où est versus où sont illustrates agreement correctly.
+directions-writing	pass-with-limitation	Où est la pharmacie ? is accurate; other constructions are possible.
+directions-listening	pass-with-limitation	Où est la gare ? accurately asks where the railway station is; English station is context-dependent.
+hobbies-vocabulary	pass-with-limitation	Lire, danser, nager accurately glossed.
+hobbies-reading	correction-needed	Reading is correct, but Nora’s statement is absent from standalone question.
+hobbies-grammar	pass-with-limitation	Je n’aime pas correctly illustrates elision and negation.
+hobbies-writing	pass-with-limitation	J’aime nager accurately expresses a preference.
+hobbies-listening	pass-with-limitation	J’aime lire is correctly rendered as like reading or like to read.
+weather-vocabulary	pass-with-limitation	Été and hiver correctly glossed.
+weather-reading	correction-needed	Rain is correct, but forecast is absent from standalone question.
+weather-grammar	pass-with-limitation	Il fait chaud/froid and il pleut are correctly distinguished.
+weather-writing	pass-with-limitation	Il fait chaud is the expected weather expression.
+weather-listening	pass-with-limitation	Il fait froid accurately translates as it is cold in a weather context.
+health-vocabulary	pass-with-limitation	Tête and main are correct.
+health-reading	correction-needed	Back is correct, but the message is absent from standalone question.
+health-grammar	pass-with-limitation	Au dos correctly contracts à + le; à la remains unchanged.
+health-writing	pass-with-limitation	J’ai besoin d’aide is accurate and appropriate as a general request.
+health-listening	pass-with-limitation	J’ai mal à la tête is accurately translated as I have a headache.
+appointments-vocabulary	pass-with-limitation	Rendez-vous correctly glossed as an appointment or arranged meeting.
+appointments-reading	correction-needed	Thursday is correct, but appointment note is absent from standalone question.
+appointments-grammar	pass-with-limitation	À 14 h is standard time notation.
+appointments-writing	pass-with-limitation	À demain accurately expresses see you tomorrow.
+appointments-listening	pass-with-limitation	On se voit mardi ? is idiomatic informal meeting arrangement; several accepted translations.
+work-vocabulary	pass-with-limitation	Bureau can mean desk or office; école means school.
+work-reading	correction-needed	School is correct, but the profile is absent from standalone prompt.
+work-grammar	correction-needed	Tu es is correct; étudiant is masculine, étudiante feminine, which should be noted for a general learner.
+work-writing	pass-with-limitation	J’étudie l’anglais correctly uses elision and lowercase language name.
+work-listening	correction-needed	Je suis étudiant is accurate for a masculine referent; feminine étudiante should be explained.
+messages-vocabulary	pass-with-limitation	Venir and partir are correctly glossed.
+messages-reading	correction-needed	Café is correct, but message is absent from standalone question.
+messages-grammar	pass-with-limitation	Je vais venir is a correct near-future example.
+messages-writing	pass-with-limitation	Oui, avec plaisir is idiomatic and polite; punctuation alternatives exist.
+messages-listening	pass-with-limitation	Tu veux venir au café ? is accurate informal address; translated invitation meaning is correct.

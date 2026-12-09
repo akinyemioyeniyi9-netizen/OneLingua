@@ -1,0 +1,89 @@
+{
+  "edition": "CEFR-CV-2020",
+  "isbn": "978-92-871-8621-8",
+  "source": "https://rm.coe.int/cefr-companion-volume-with-new-descriptors-2020/16809ea0d4",
+  "appendix": 8,
+  "sourcePages": [
+    259,
+    260,
+    261,
+    262,
+    263,
+    264,
+    265,
+    266,
+    267,
+    268
+  ],
+  "descriptorPages": [
+    259,
+    260,
+    261,
+    262,
+    263,
+    264,
+    265,
+    266,
+    267
+  ],
+  "descriptorOccurrences": 179,
+  "scaleHeadings": 31,
+  "explicitNoDescriptor": 1,
+  "byBand": {
+    "Pre-A1": 1,
+    "A1": 8,
+    "A2": 11,
+    "A2+": 3,
+    "B1": 20,
+    "B1+": 12,
+    "B2": 54,
+    "B2+": 32,
+    "C1": 24,
+    "C2": 13,
+    "Above C2": 1
+  },
+  "byPage": {
+    "259": 10,
+    "260": 19,
+    "261": 20,
+    "262": 16,
+    "263": 20,
+    "264": 18,
+    "265": 30,
+    "266": 25,
+    "267": 21
+  },
+  "byCategory": {
+    "scale": 19,
+    "individual": 90,
+    "signing": 70
+  },
+  "sourceBasis": "Official PDF and Goethe-Institut hosted copy: matching extracted text on nine descriptor-bearing pages. All ten Appendix 8 pages visually inspected across official renders and sponsor-supplied PDF; page 268 blank.",
+  "limitations": [
+    "306,448 normalized-text fingerprint comparisons found no exact matches; semantic equivalence not established. Heading crosswalk is candidate metadata only.",
+    "Above C2 remains supplementary source metadata.",
+    "Qualified independent sign-off and copyright permission outstanding.",
+    "Independent qualified semantic review not evidenced; source-table visual verification is not an expert sign-off."
+  ],
+  "overlapEvidence": "appendix8-overlap-evidence.json",
+  "visualVerification": {
+    "status": "complete-ai-assisted",
+    "sourceSha256": "bfbd8c74090419ac4b9b352d6ba26e180713b31f45265d7d775b7c36dd7ad1b1",
+    "pagesVerified": 10,
+    "descriptorOccurrencesVerified": 179,
+    "blankPages": [
+      268
+    ]
+  },
+  "aiSemanticAudit": {
+    "register": "appendix8-ai-semantic-audit.tsv",
+    "status": "ai-assisted-provisional-occurrence-review-complete",
+    "classificationCounts": {
+      "partial": 153,
+      "equivalent-candidate": 4,
+      "distinct-candidate": 21,
+      "uncertain": 1
+    },
+    "sponsorApprovalStatus": "approved-restricted-development"
+  }
+}

@@ -64,6 +64,7 @@ Source ONE-002 revision 1.2. Exactly 69 requirement IDs. Primary bundle allocati
 | SYN-002 | Offline course access | B | B3 | IndexedDB round-trip only; course download and offline access not validated. | NOT TESTED |
 | SYN-003 | Conflict resolution | B | B3 | Duplicate/conflicting ID and database isolation tests; not full sync. | NOT TESTED |
 | SYN-004 | Content updates | B | B3 | Outside B1 fixture; no release evidence. | NOT TESTED |
+| SYN-005 | Supplementary standalone downloadable PDF educational resources | B | B3/B8 | Restricted starter guides/workbooks/keys, French foundations categories and A2 contextual reading/keys; public distribution disabled. Prior restricted sample CI and visual checks PASS; expanded exact-head tests pending. Full resource catalogue, qualified review, actual visual/script accessibility and print evidence, rights and release integration pending. | NOT TESTED |
 | SET-001 | User-controlled settings | B | B2 | Local fixture locale override only. | NOT TESTED |
 | SET-002 | Reminders | B | B7 | Outside B1 fixture; no release evidence. | NOT TESTED |
 | ADM-001 | Content authoring and lifecycle | B | B1–B8 | Outside B1 fixture; no release evidence. | NOT TESTED |

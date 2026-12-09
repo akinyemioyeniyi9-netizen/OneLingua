@@ -58,6 +58,9 @@ jobs:
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/002_local_accounts.sql
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/003_local_learning.sql
           docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/004_local_curriculum.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/005_local_course_draft.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/006_local_course_depth.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/007_foundation_linguistic_corrections.sql
           secret=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
           echo "::add-mask::$secret"
           echo "FIXTURE_SECRET=$secret" >> "$GITHUB_ENV"
@@ -77,6 +80,8 @@ jobs:
         env:
           B3_TEST_ADMIN_URL: postgresql://postgres:fixture_local_admin_only@127.0.0.1:5432/onelingua
         run: node --experimental-strip-types --test tests/b3-curriculum.test.ts
+      - name: B3 local draft course integration
+        run: node --experimental-strip-types --test tests/b3-course-draft-db.test.ts
       - name: Typecheck
         run: pnpm typecheck
       - name: Build
@@ -86,7 +91,32 @@ jobs:
           B3_TEST_ADMIN_URL: postgresql://postgres:fixture_local_admin_only@127.0.0.1:5432/onelingua
         run: |
           pnpm exec playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-core fonts-noto-cjk poppler-utils
+          for p in fonts-noto-core fonts-noto-cjk poppler-utils; do dpkg-query -W "$p"; sed -n '1,60p' "/usr/share/doc/$p/copyright"; done
+          export ONELINGUA_DRAFT_PDF_DIR="$RUNNER_TEMP/ol-draft-pdfs"
+          pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair en-fr --level Pre-A1
+          pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair en-fr --level A1
+          pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair ja-yo --level Pre-A1
+          pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair ja-ar --level A1
+          pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair en-sw --level A2
+          pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair en-sw --level B1
+          pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair en-sw --level C2
+          pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair ko-hi --level A1
+          for pdf in "$ONELINGUA_DRAFT_PDF_DIR"/*.pdf; do pdfinfo "$pdf" | grep -E "Tagged: +yes"; pdftotext "$pdf" - | grep -q "OneLingua"; done
+          pdftotext "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-Pre-A1-answer-key.pdf" - | grep -q Bonjour
+          if pdftotext "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-Pre-A1-workbook.pdf" - | grep -q Bonjour; then exit 1; fi
+          pdftotext "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-A1-grammar-guide.pdf" - | grep -q "Conjugate a regular verb"
+          pdfinfo "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-A1-coursebook.pdf" | grep -E "Pages: +[2-9][0-9]*|Pages: +1[0-9]+"
+          pdftotext "$ONELINGUA_DRAFT_PDF_DIR/draft-en-sw-A2-reading-collection.pdf" - | grep -q Maktaba
+          node --experimental-strip-types scripts/audit-rendered-pdfs.ts > b1-evidence/b3-pdf-matrix.json
+          cat b1-evidence/b3-pdf-matrix.json
+          mkdir -p test-results
           pnpm test:e2e
+          pdftoppm -f 1 -l 1 -r 110 -png -singlefile "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-A1-coursebook.pdf" test-results/b3-pdf-fr-coursebook
+          pdftoppm -f 1 -l 1 -r 110 -png -singlefile "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-A1-grammar-guide.pdf" test-results/b3-pdf-fr-grammar
+          pdftoppm -f 1 -l 1 -r 110 -png -singlefile "$ONELINGUA_DRAFT_PDF_DIR/draft-ja-ar-A1-phrase-guide.pdf" test-results/b3-pdf-ja-ar
+          pdftoppm -f 1 -l 1 -r 110 -png -singlefile "$ONELINGUA_DRAFT_PDF_DIR/draft-ko-hi-A1-phrase-guide.pdf" test-results/b3-pdf-ko-hi
       - name: Restricted preview security and browser smoke
         run: pnpm test:preview
       - name: Isolated candidate Babylon and ASR research
@@ -104,6 +134,8 @@ jobs:
         run: |
           for size in desktop mobile; do test -s "test-results/b3-curriculum-$size.png"; done
           test -s test-results/b3-offline.png
+          test -s test-results/b3-draft-offline.png
+          for size in desktop mobile; do test -s "test-results/b3-draft-$size.png"; done
       - name: Dependency vulnerability audit
         run: pnpm audit --audit-level high
       - name: Verify engineering evidence files
@@ -136,10 +168,29 @@ jobs:
               printf '\n'
             done
           done
-          for file in b3-curriculum-desktop b3-curriculum-mobile b3-offline; do
+          for file in b3-curriculum-desktop b3-curriculum-mobile b3-offline b3-draft-desktop b3-draft-mobile b3-draft-offline b3-pdf-ja-ar b3-pdf-ko-hi b3-pdf-fr-coursebook b3-pdf-fr-grammar; do
             sha256sum "test-results/$file.png"
             base64 -w 0 "test-results/$file.png" | fold -w 400 | sed "s/^/B3_SCREENSHOT_${file}_B64:/"
             printf '\n'
           done
       - name: Verify lockfile unchanged
         run: git diff --exit-code -- pnpm-lock.yaml
+
+  descriptor-reconciliation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Validate metadata-only reconciliation logic
+        run: python3 scripts/test-reconcile-cefr-workbook.py
+      - name: Verify complete pinned workbook metadata
+        run: python3 scripts/verify-cefr-inventory.py
+      - name: Verify Appendix 8 supplementary occurrence inventory
+        run: python3 scripts/verify-cefr-appendix8.py
+      - name: Verify supplementary crosswalk and source-bound screening evidence
+        run: python3 scripts/verify-cefr-appendix8-overlap.py

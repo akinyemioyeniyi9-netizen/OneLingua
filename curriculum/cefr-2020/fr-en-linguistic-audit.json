@@ -1,0 +1,71 @@
+{
+  "scope": "Initial French-through-English Pre-A1/A1 candidate only",
+  "reviewedCommit": "5eacd52a226dfb985ae653e8ee50be6abbce6a61",
+  "reviewDate": "2026-12-09",
+  "reviewMethod": "AI-assisted reading of exact lesson teaching, prompts, explicit rubric variants, feedback, source examples, written IPA observations and transfer scenarios; not an independent human review or listening test",
+  "summary": {
+    "scored": 104,
+    "correctionNeeded": 18,
+    "transfer": 20,
+    "transferCorrectionNeeded": 1
+  },
+  "scoredRegister": "fr-en-v2-linguistic-audit.tsv",
+  "transferRegister": "fr-en-transfer-v1-linguistic-audit.tsv",
+  "sponsorDecision": {
+    "verbatim": "I HEREBY APPROVE AFTER YOU FINISH LINGUISTIC REVIEW",
+    "status": "conditional-approval-of-ai-assisted-review-recorded",
+    "scope": "completion of review only, not independent certification or acceptance of unresolved findings",
+    "followup": "Complete the 19 identified corrections and initial competency mapping, verify the latest CI, and conduct the final restricted engineering acceptance review. MOVE ALL Independent qualified validation TO B8 RELEASE GATE"
+  },
+  "independentQualifiedApproval": "deferred-by-Sponsor-to-B8-release-gate; not completed",
+  "copyrightPermission": "pending",
+  "release": "blocked",
+  "notes": [
+    "Version 2 scored records preserved unchanged; correction-needed findings require a versioned correction, not silent rubric or prompt changes.",
+    "All items remain draft; exact-match alternatives not exhaustive, spoken/audio quality untested.",
+    "No declaration of full CEFR competency coverage or approval of other language pairs."
+  ],
+  "correctionDisposition": {
+    "status": "implemented-candidate",
+    "targetTrackVersion": "3",
+    "targetTransferVersion": "foundation-transfer-v2",
+    "scoredCorrections": [
+      "appointments-reading",
+      "classroom-reading",
+      "days-reading",
+      "directions-reading",
+      "food-grammar",
+      "food-reading",
+      "health-reading",
+      "hobbies-reading",
+      "home-reading",
+      "messages-reading",
+      "reading",
+      "routine-reading",
+      "shopping-reading",
+      "transport-reading",
+      "weather-reading",
+      "work-grammar",
+      "work-listening",
+      "work-reading"
+    ],
+    "transferCorrections": [
+      "numbers"
+    ],
+    "ci": "pending",
+    "historicalVersionPreserved": true
+  },
+  "initialCompetencyMapping": {
+    "sourceWorkbookSha256": "7c80f798758b7c780225376f1bdedaef7a073c8f6616810f36e13b74b6f614d7",
+    "scope": "148 general core Pre-A1/A1 occurrences",
+    "dispositions": {
+      "support-only": 37,
+      "partial": 72,
+      "gap": 23,
+      "candidate": 16
+    },
+    "validatedCredit": 0,
+    "register": "fr-en-initial-competency-map.tsv",
+    "note": "Candidate mappings and explicit gaps only. No coverage inflation; unresolved content work retained."
+  }
+}

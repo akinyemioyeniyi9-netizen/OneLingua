@@ -1,0 +1,181 @@
+{
+  "sourceWorkbookSha256": "7c80f798758b7c780225376f1bdedaef7a073c8f6616810f36e13b74b6f614d7",
+  "fingerprintsSha256": "a45e719037f1dbdac0c406480569e11a05697bd1973e02c49f2270ce1333041a",
+  "sourceTextCopies": [
+    "https://rm.coe.int/common-european-framework-of-reference-for-languages-learning-teaching/16809ea0d4",
+    "https://www.goethe.de/resources/files/pdf342/cefr-companion-volume_eng-v1.pdf"
+  ],
+  "matchingTextPages": [
+    259,
+    260,
+    261,
+    262,
+    263,
+    264,
+    265,
+    266,
+    267
+  ],
+  "sourceBandChecks": 179,
+  "visualVerifiedPages": {
+    "259": 10,
+    "260": 19,
+    "261": 20,
+    "262": 16,
+    "263": 20,
+    "264": 18,
+    "265": 30,
+    "266": 25,
+    "267": 21,
+    "268": 0
+  },
+  "visualOutstandingPages": [],
+  "supplementaryOccurrences": 179,
+  "coreDescriptorOccurrences": 1712,
+  "comparisonPairs": 306448,
+  "exactNormalizedFingerprintMatches": 0,
+  "closestSimhashHammingHistogram": {
+    "10": 1,
+    "12": 8,
+    "13": 5,
+    "14": 11,
+    "15": 25,
+    "16": 34,
+    "17": 28,
+    "18": 28,
+    "19": 27,
+    "20": 10,
+    "21": 2
+  },
+  "headingLinks": 31,
+  "sameHeadingOccurrences": 148,
+  "relatedHeadingOccurrences": 31,
+  "occurrencesWithSameBandCandidates": 174,
+  "uniqueSameBandCoreCandidates": 472,
+  "noSameBandCandidates": [
+    [
+      "262",
+      "creative-response",
+      "A2+",
+      1
+    ],
+    [
+      "264",
+      "pluricultural-repertoire",
+      "B2+",
+      1
+    ],
+    [
+      "264",
+      "pluricultural-repertoire",
+      "B2+",
+      2
+    ],
+    [
+      "266",
+      "diagrammatical-accuracy",
+      "C1",
+      1
+    ],
+    [
+      "267",
+      "setting-perspectives",
+      "Above C2",
+      1
+    ]
+  ],
+  "semanticEquivalenceStatus": "qualified-review-pending",
+  "qualifiedReviewStatus": "not-evidenced",
+  "reproductionPermissionStatus": "external-decision-pending",
+  "mandatoryCoreContribution": 0,
+  "limitations": [
+    "Text matching is not semantic equivalence. Simhash is a screening method only; no near-duplicate or semantic conclusion follows from distance.",
+    "Same-heading and related-heading references are reviewer candidates, not validated descriptor mappings.",
+    "Original workbook not committed; optional source-bound recheck requires the supplied workbook. CI verifies pinned evidence and metadata integrity only.",
+    "Visual source-table reconciliation completed by AI-assisted inspection, not independent qualified semantic review; CI checks metadata evidence, not visual judgment."
+  ],
+  "visualEvidenceAddendum": {
+    "page": 259,
+    "source": "https://rm.coe.int/common-european-framework-of-reference-for-languages-learning-teaching/16809ea0d4#page=259",
+    "verification": "Rendered official page visually inspected: C2 3, C1 1, B2 4, B1 2. Introductory example excluded.",
+    "date": "2026-12-09"
+  },
+  "sourceCalibrationEvidence": {
+    "url": "https://www.coe.int/en/web/common-european-framework-reference-languages/bank-of-%20supplementary-descriptors",
+    "status": "publisher-confirmed-validated-and-scaled",
+    "scope": "Original Appendix 8 source descriptors only; does not validate OneLingua equivalence mappings or curriculum."
+  },
+  "qualifiedReviewRegister": {
+    "path": "appendix8-semantic-review.tsv",
+    "occurrences": 179,
+    "decisionsApproved": 0,
+    "decisionStatus": "pending",
+    "purpose": "Reviewer work queue with exact same-band and other-band candidate IDs; not a semantic finding."
+  },
+  "visualSource": {
+    "filename": "CEFR Companion Volume_eng.pdf",
+    "sha256": "bfbd8c74090419ac4b9b352d6ba26e180713b31f45265d7d775b7c36dd7ad1b1",
+    "pageCount": 278,
+    "printedPageOffset": 0,
+    "renderScale": 1.5,
+    "renderWidth": 893,
+    "renderHeight": 1263,
+    "newlyInspectedPages": [
+      264,
+      265,
+      266,
+      267,
+      268
+    ],
+    "blankPage": 268,
+    "blankPagePixelRange": [
+      255,
+      255
+    ],
+    "followingAppendixStarts": 269,
+    "inspectionDate": "2026-12-09",
+    "method": "Previous rendered pages 259–263 checked; remaining pages 264–268 directly rendered and visually inspected from sponsor-supplied PDF. All counts and source bands matched.",
+    "renderSha256": {
+      "264": "65c6090a51a3bb7693d97475935e4e2a2010cca75f218703efc6fa9b3e8bf62b",
+      "265": "6c46de3f5c0149c5383b691d21f61e05cf7af1ab1bf39d1bc3ba5213aaced93e",
+      "266": "1ed51c84cb9cf768cf0d979a1f58cbece5b4bcc430d55e47563305c65e777323",
+      "267": "53ee4ac77b244f1f119a4824f481eb808f59fecbac704919993bf9e101af6552",
+      "268": "1bca0900cf909b0834130e95107784d9a80d351515e0813019cf712f4bf790e1"
+    }
+  },
+  "aiSemanticAudit": {
+    "status": "ai-assisted-provisional-occurrence-review-complete",
+    "reviewDate": "2026-12-09",
+    "reviewedOccurrences": 179,
+    "coreDescriptorOccurrences": 1712,
+    "sourcePdfSha256": "bfbd8c74090419ac4b9b352d6ba26e180713b31f45265d7d775b7c36dd7ad1b1",
+    "sourceWorkbookSha256": "7c80f798758b7c780225376f1bdedaef7a073c8f6616810f36e13b74b6f614d7",
+    "classificationCounts": {
+      "partial": 153,
+      "equivalent-candidate": 4,
+      "distinct-candidate": 21,
+      "uncertain": 1
+    },
+    "comparisonMethod": "Read every supplementary table occurrence from uploaded PDF, canonical English workbook records; word unigram/bigram and character 3–5-gram TF-IDF cosine screen all pairs (weighted 0.55/0.45), shortlist within source-heading crosswalk and global candidates, inspect actual candidate texts and additional relevant core groups, then record provisional individual judgement and rationale. Lexical screen is not an exhaustive human semantic comparison.",
+    "comparisonPairsScreened": 306448,
+    "interpretation": "Equivalent-candidate means no material difference identified in the reviewed pair; partial means related but differences in action, context, band, modality or support; distinct-candidate means reviewed candidates do not establish the same construct; uncertain means evidence too weak. None establishes absence of other possible matches.",
+    "register": "appendix8-ai-semantic-audit.tsv",
+    "mandatoryCoreContribution": 0,
+    "qualifiedApprovalCount": 0,
+    "qualifiedApprovalStatus": "pending",
+    "copyrightPermissionStatus": "external-decision-pending",
+    "sponsorApprovalStatus": "approved-restricted-development",
+    "sponsorApproval": {
+      "status": "approved-restricted-development",
+      "date": "2026-12-09",
+      "authority": "OneLingua Project Sponsor / Product Owner",
+      "decision": "I APPROVE",
+      "reviewedCommit": "848278b7c3259b60dc559c4490c6311ee2034c38",
+      "scope": "AI-assisted provisional semantic audit of 179 Appendix 8 occurrences, conservative separate retention and restricted development only",
+      "condition": "Successful integrated CI; no production release approval",
+      "independentQualifiedApproval": false,
+      "copyrightPermissionGranted": false,
+      "mandatoryCoreContribution": 0
+    }
+  }
+}
