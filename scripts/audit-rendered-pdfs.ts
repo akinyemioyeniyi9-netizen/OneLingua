@@ -54,6 +54,7 @@ try {
   if(!records.some(r=>r.key.startsWith("draft-"+language+"-")&&r.key.includes("-"+level+"-"))||
      !records.some(r=>r.key.split("-")[2]===language&&r.key.includes("-"+level+"-")))throw Error("Missing matrix language/level "+language+" "+level);
  }
- for(const level of ["Pre-A1","A1","A2","B1","B2","C1","C2"])for(const type of DRAFT_PDF_TYPES){if(pairs.some(p=>draftPdfSpec(p.instruction,p.target,level,type))&&!coverage.has(level+":"+type))throw Error("Missing rendered category "+level+":"+type);}
+ for(const level of ["Pre-A1","A1","A2","B1","B2","C1","C2"])for(const type of DRAFT_PDF_TYPES){if(!coverage.has(level+":"+type))throw Error("Missing rendered category "+level+":"+type);}
+ if(coverage.size!==77)throw Error("Incomplete seven-level/eleven-category render matrix");
  console.log(JSON.stringify({status:"sample-rendered-structural-and-heading-checks",categoryLevelCombinations:coverage.size,languages:LANGUAGES.length,pairs:pairs.length,pdfs:records.length,records,limitations:["Not all directed pairs","No visual or assistive-technology sign-off","Not PDF/UA certification","Draft content only"]},null,2));
 } finally {await browser.close();await rm(dir,{recursive:true,force:true});}
