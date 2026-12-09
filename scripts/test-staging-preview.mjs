@@ -66,8 +66,14 @@ try {
       assert.match(await page.getByRole("heading",{level:1}).innerText(),/Learn Any Language\./);
       await page.locator(".brand img").waitFor();
       await page.waitForFunction(() => document.querySelector(".brand img")?.naturalWidth > 0);
+      await page.waitForFunction(() => document.querySelector('[data-testid="v5-globe"]')?.getAttribute("data-motion") === "still");
+      assert.equal(await page.locator(".hero-art").count(),0,"Expression Field is no longer on the homepage");
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.goto(origin+"/about");
       await page.waitForFunction(() => document.querySelector(".hero-art")?.getAttribute("data-render") === "static");
       await page.waitForFunction(() => document.querySelector(".art-fallback")?.naturalWidth > 0);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.goto(origin);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.getByRole("link",{name:"Explore languages"}).click();
       await page.getByRole("heading",{name:"Find your next language."}).waitFor();
