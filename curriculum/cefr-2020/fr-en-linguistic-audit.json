@@ -1,0 +1,27 @@
+{
+  "scope": "Initial French-through-English Pre-A1/A1 candidate only",
+  "reviewedCommit": "5eacd52a226dfb985ae653e8ee50be6abbce6a61",
+  "reviewDate": "2026-12-09",
+  "reviewMethod": "AI-assisted reading of exact lesson teaching, prompts, explicit rubric variants, feedback, source examples, written IPA observations and transfer scenarios; not an independent human review or listening test",
+  "summary": {
+    "scored": 104,
+    "correctionNeeded": 18,
+    "transfer": 20,
+    "transferCorrectionNeeded": 1
+  },
+  "scoredRegister": "fr-en-v2-linguistic-audit.tsv",
+  "transferRegister": "fr-en-transfer-v1-linguistic-audit.tsv",
+  "sponsorDecision": {
+    "verbatim": "I HEREBY APPROVE AFTER YOU FINISH LINGUISTIC REVIEW",
+    "status": "conditional-approval-of-ai-assisted-review-recorded",
+    "scope": "completion of review only, not independent certification or acceptance of unresolved findings"
+  },
+  "independentQualifiedApproval": "pending",
+  "copyrightPermission": "pending",
+  "release": "blocked",
+  "notes": [
+    "Version 2 scored records preserved unchanged; correction-needed findings require a versioned correction, not silent rubric or prompt changes.",
+    "All items remain draft; exact-match alternatives not exhaustive, spoken/audio quality untested.",
+    "No declaration of full CEFR competency coverage or approval of other language pairs."
+  ]
+}
