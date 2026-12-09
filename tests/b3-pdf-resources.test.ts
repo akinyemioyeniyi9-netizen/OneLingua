@@ -1,14 +1,25 @@
 import test from "node:test";import assert from "node:assert/strict";
 import {LANGUAGES,parsePair} from "../packages/domain/src/learning.ts";
 import {everydayLesson,everydayMaster,everydayLocalisation} from "../packages/domain/src/everyday-production.ts";
-import {draftPdfSpec,draftPdfHtml,DRAFT_PDF_TYPES} from "../packages/domain/src/pdf-resources.ts";
+import {draftPdfSpec,draftPdfHtml,STARTER_PDF_TYPES,FOUNDATIONS_PDF_TYPES} from "../packages/domain/src/pdf-resources.ts";
 import {contentIssues} from "../packages/domain/src/production-model.ts";
 test("A1 original draft expressions compose for every directed pair, no approved coverage",()=>{
  let count=0;for(const i of LANGUAGES)for(const t of LANGUAGES){const p=parsePair(i,t);if(!p)continue;const lesson=everydayLesson(i,t)!;assert.equal(lesson.level,"A1");assert.equal(lesson.activities.length,6);assert.ok(lesson.activities.every(a=>a.meaning.trim()&&a.example.trim()));assert.ok(contentIssues(everydayMaster(t),everydayLocalisation(p),null).length);count++;}
  assert.equal(count,380);
 });
 test("PDF variants share exact original source, separate answers, correct scripts and no unsupported levels",()=>{
- for(const level of ["Pre-A1","A1"])for(const i of LANGUAGES)for(const t of LANGUAGES){if(i===t)continue;for(const type of DRAFT_PDF_TYPES){const s=draftPdfSpec(i,t,level,type)!;assert.ok(s);assert.equal(s.status,"draft-not-reviewed");assert.equal(s.items.length,level==="A1"?6:5);assert.equal(s.items.every(x=>x.example===null),type==="workbook");const html=draftPdfHtml(s);assert.match(html,/NOT REVIEWED/);assert.ok(html.includes('lang="'+i+'" dir="auto"'));if(type!=="workbook")assert.ok(html.includes('lang="'+t+'" dir="auto"'));}}
+ for(const level of ["Pre-A1","A1"])for(const i of LANGUAGES)for(const t of LANGUAGES){if(i===t)continue;for(const type of STARTER_PDF_TYPES){const s=draftPdfSpec(i,t,level,type)!;assert.ok(s);assert.equal(s.status,"draft-not-reviewed");assert.equal(s.items.length,level==="A1"?6:5);assert.equal(s.items.every(x=>x.example===null),type==="workbook");const html=draftPdfHtml(s);assert.match(html,/NOT REVIEWED/);assert.ok(html.includes('lang="'+i+'" dir="auto"'));if(type!=="workbook")assert.ok(html.includes('lang="'+t+'" dir="auto"'));}}
  assert.equal(draftPdfSpec("en","en","A1","workbook"),null);assert.equal(draftPdfSpec("en","fr","B2","workbook"),null);assert.equal(draftPdfSpec("en","fr","A1","../anything"),null);
  const s=draftPdfSpec("en","fr","Pre-A1","phrase-guide")!;assert.ok(draftPdfHtml({...s,items:[{id:"x",meaning:"<script>bad</script>",example:"&"}]}).includes("&lt;script&gt;"));assert.ok(!draftPdfHtml({...s,items:[{id:"x",meaning:"<script>bad</script>",example:"&"}]}).includes("<script>"));
+});
+
+import {DRAFT_ITEMS,DRAFT_LESSONS} from "../packages/domain/src/course-draft.ts";
+test("all detailed French PDF categories use existing versioned interactive items; no invented other-pair content",()=>{
+ for(const level of ["Pre-A1","A1"])for(const type of FOUNDATIONS_PDF_TYPES){const s=draftPdfSpec("en","fr",level,type)!;assert.ok(s?.items.length);assert.equal(s.masterVersion,"foundations-2");assert.equal(draftPdfSpec("ja","fr",level,type),null);for(const row of s.items){const source=DRAFT_ITEMS.find(i=>i.id===row.id)!;assert.ok(source);assert.equal(DRAFT_LESSONS.find(l=>l.id===source.lesson)?.level,level);assert.notEqual(source.objective.skill,"listening");assert.equal(row.meaning,source.activity.instruction);if(type==="assessment-practice"){assert.equal(row.teaching,undefined);assert.equal(row.answers,undefined);}else if(type==="foundations-answer-key")assert.deepEqual(row.answers,source.activity.rubric?.variants);else assert.equal(row.teaching,source.teaching);}
+ const html=draftPdfHtml(s);assert.match(html,/NOT REVIEWED/);assert.ok(!html.includes("CEFR certified"));}
+});
+
+import {readingLesson,readingMaster,readingLocalisation} from "../packages/domain/src/context-reading.ts";
+test("A2 contextual reading across all pairs uses real passages and separate model responses",()=>{
+ let count=0;for(const i of LANGUAGES)for(const t of LANGUAGES){const p=parsePair(i,t);if(!p)continue;const lesson=readingLesson(i,t)!;assert.equal(lesson.items.length,2);assert.ok(contentIssues(readingMaster(t),readingLocalisation(p),null).length);const workbook=draftPdfSpec(i,t,"A2","reading-collection")!,key=draftPdfSpec(i,t,"A2","foundations-answer-key")!;assert.equal(workbook.items.length,2);for(const [n,item] of lesson.items.entries()){assert.equal(workbook.items[n].passage,item.passage);assert.equal(workbook.items[n].meaning,item.question);assert.equal(workbook.items[n].answers,undefined);assert.equal(workbook.items[n].teaching,undefined);assert.deepEqual(key.items[n].answers,[item.modelAnswer]);assert.equal(key.items[n].teaching,item.translation);}assert.match(draftPdfHtml(workbook),/NOT REVIEWED/);assert.equal(draftPdfSpec(i,t,"A2","grammar-guide"),null);count++;}assert.equal(count,380);
 });

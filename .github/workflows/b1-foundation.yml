@@ -95,14 +95,21 @@ jobs:
           for p in fonts-noto-core fonts-noto-cjk poppler-utils; do dpkg-query -W "$p"; sed -n '1,60p' "/usr/share/doc/$p/copyright"; done
           export ONELINGUA_DRAFT_PDF_DIR="$RUNNER_TEMP/ol-draft-pdfs"
           pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair en-fr --level Pre-A1
+          pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair en-fr --level A1
           pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair ja-yo --level Pre-A1
           pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair ja-ar --level A1
+          pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair en-sw --level A2
           pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair ko-hi --level A1
           for pdf in "$ONELINGUA_DRAFT_PDF_DIR"/*.pdf; do pdfinfo "$pdf" | grep -E "Tagged: +yes"; pdftotext "$pdf" - | grep -q "OneLingua"; done
           pdftotext "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-Pre-A1-answer-key.pdf" - | grep -q Bonjour
           if pdftotext "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-Pre-A1-workbook.pdf" - | grep -q Bonjour; then exit 1; fi
+          pdftotext "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-A1-grammar-guide.pdf" - | grep -q "Conjugate a regular verb"
+          pdfinfo "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-A1-coursebook.pdf" | grep -E "Pages: +[2-9][0-9]*|Pages: +1[0-9]+"
+          pdftotext "$ONELINGUA_DRAFT_PDF_DIR/draft-en-sw-A2-reading-collection.pdf" - | grep -q Maktaba
           mkdir -p test-results
           pnpm test:e2e
+          pdftoppm -f 1 -l 1 -r 110 -png -singlefile "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-A1-coursebook.pdf" test-results/b3-pdf-fr-coursebook
+          pdftoppm -f 1 -l 1 -r 110 -png -singlefile "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-A1-grammar-guide.pdf" test-results/b3-pdf-fr-grammar
           pdftoppm -f 1 -l 1 -r 110 -png -singlefile "$ONELINGUA_DRAFT_PDF_DIR/draft-ja-ar-A1-phrase-guide.pdf" test-results/b3-pdf-ja-ar
           pdftoppm -f 1 -l 1 -r 110 -png -singlefile "$ONELINGUA_DRAFT_PDF_DIR/draft-ko-hi-A1-phrase-guide.pdf" test-results/b3-pdf-ko-hi
       - name: Restricted preview security and browser smoke
@@ -156,7 +163,7 @@ jobs:
               printf '\n'
             done
           done
-          for file in b3-curriculum-desktop b3-curriculum-mobile b3-offline b3-draft-desktop b3-draft-mobile b3-draft-offline b3-pdf-ja-ar b3-pdf-ko-hi; do
+          for file in b3-curriculum-desktop b3-curriculum-mobile b3-offline b3-draft-desktop b3-draft-mobile b3-draft-offline b3-pdf-ja-ar b3-pdf-ko-hi b3-pdf-fr-coursebook b3-pdf-fr-grammar; do
             sha256sum "test-results/$file.png"
             base64 -w 0 "test-results/$file.png" | fold -w 400 | sed "s/^/B3_SCREENSHOT_${file}_B64:/"
             printf '\n'

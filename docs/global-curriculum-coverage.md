@@ -30,3 +30,5 @@ Sponsor approved master-content + localisation architecture. See [curriculum-pro
 
 ## Current incremental baseline
 Council of Europe application received 9 December 2026, permission and full source inventory pending. A1 everyday request draft content authored across all 20 languages (120 new original strings, 2,280 paired examples). All 760 Pre-A1/A1 pair-level tracks now have partial draft content; 1,900 tracks have no authored material; zero complete. Shared local PDF phrase guide/workbook/answer-key generator added under SYN-005; no public PDF distribution. Full global authoring and independent descriptor reconciliation remain open.
+
+A2 contextual reading increment: 40 original passages, 40 questions, 40 model answers in 20 languages; 380 directed tracks with two guided reading tasks each. Total 1,140 partial tracks, 60 partial masters; 1,520 tracks unauthored. 0 fully verified. No official descriptor inventory or rights decision received.
