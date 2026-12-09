@@ -56,13 +56,16 @@ try{
  assert.equal((await request(pdfQuery+"phrase-guide")).status,401);
  const list=await json(pdfQuery+"list",200,{cookie});assert(list.types.includes("phrase-guide"));assert(list.printable.includes("workbook"));
  const pdf=await request(pdfQuery+"phrase-guide",{cookie});assert.equal(pdf.status,200);assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0,5).toString(),"%PDF-");
+ const polish="/api/draft-pdf?instruction=en&target=pl&level=Pre-A1&type=";
+ const polishList=await json(polish+"list",200,{cookie});assert(!polishList.types.includes("coursebook"));assert(!polishList.types.includes("assessment-practice"));assert.equal((await request(polish+"coursebook",{cookie})).status,404);
+ const [first,second]=await Promise.all([request(polish+"phrase-guide",{cookie}),request(polish+"phrase-guide",{cookie})]);assert.equal(first.status,200);assert.equal(second.status,200);const firstBytes=Buffer.from(await first.arrayBuffer()),secondBytes=Buffer.from(await second.arrayBuffer());assert.deepEqual(firstBytes,secondBytes);assert.equal(firstBytes.subarray(0,5).toString(),"%PDF-");
  const print=await request(pdfQuery+"workbook&format=print",{cookie});assert.equal(print.status,200);assert.match(await print.text(),/OneLingua/);
  // Verify direct downloads for multilingual resources not present in the initial generated set.
  for(const [instruction,target,level,type,ranges,word] of [
   ["ja","ar","A1","phrase-guide",[[12352,40959],[1536,1791]],"OneLingua"],
   ["ko","hi","A1","phrase-guide",[[44032,55215],[2304,2431]],"OneLingua"],
   ["en","sw","A2","reading-collection",[],"Maktaba"],
-  ["en","fr","C2","coursebook",[],"OneLingua"]
+  ["en","fr","C2","reading-collection",[],"OneLingua"]
  ]){
   const query="/api/draft-pdf?"+new URLSearchParams({instruction,target,level,type:"list"});
   const resources=await json(query,200,{cookie});assert(resources.types.includes(type));
@@ -126,6 +129,8 @@ try{
    assert.equal(await page.getByLabel("Starter level").inputValue(),"A1");
    await visit("Resources");await page.getByRole("link",{name:"Draft phrase guide PDF"}).waitFor();
    assert.match(await page.getByRole("link",{name:"Draft phrase guide PDF"}).getAttribute("href"),/target=pl/);
+   assert.equal(await page.getByRole("link",{name:"Draft foundations coursebook PDF"}).count(),0);
+   if(width===1440){let tries=0;await page.route("**/api/draft-pdf?*type=phrase-guide",async route=>{tries++;if(tries===1){await route.fulfill({status:429,headers:{"Retry-After":"1"},contentType:"application/json",body:JSON.stringify({error:"busy"})});}else await route.continue();});const dl=page.waitForEvent("download");await page.getByRole("link",{name:"Draft phrase guide PDF"}).click();await page.getByRole("progressbar",{name:"Generating PDF"}).waitFor();const downloaded=await dl;assert.equal(downloaded.suggestedFilename(),"draft-en-pl-A1-phrase-guide.pdf");assert(tries>=2);await page.getByText("PDF sent to your browser downloads.").waitFor();await page.unroute("**/api/draft-pdf?*type=phrase-guide");}
    await visit("Speak");await page.getByText("The versioned course, persistent scoring and offline/audio practice",{exact:false}).waitFor();
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await json("/api/account",200,{cookie,body:{action:"preferences",preferences}});

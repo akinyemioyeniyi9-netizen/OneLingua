@@ -9,7 +9,12 @@ import {draftPdfSpec,draftPdfHtml,DRAFT_PDF_TYPES} from "../../../../../packages
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const hash=(v:string|Buffer)=>createHash("sha256").update(v).digest("hex");
-const response=(status:number)=>new NextResponse(null,{status,headers:{"Cache-Control":"no-store"}});
+const response=(status:number)=>NextResponse.json({error:status===401?"Sign in required":status===404?"Resource unavailable":status===400?"Invalid resource request":"PDF generation unavailable"},{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff",...(status===503?{"Retry-After":"3"}:{})}});
+// Only original shared-curriculum documents are cached, never account/session data.
+const cache=new Map<string,Buffer>();let cachedBytes=0;
+const pending=new Map<string,Promise<Buffer>>();
+function remember(key:string,bytes:Buffer){while(cache.size>=4||cachedBytes+bytes.length>8*1024*1024){const first=cache.keys().next().value;if(first===undefined)break;cachedBytes-=cache.get(first)!.length;cache.delete(first);}cache.set(key,bytes);cachedBytes+=bytes.length;}
+function busyResponse(){return NextResponse.json({error:"PDF renderer busy"},{status:429,headers:{"Retry-After":"3","Cache-Control":"private, no-store"}});}
 let generating=false;
 async function renderDraft(html:string):Promise<Buffer>{
  if(generating)throw new Error("PDF renderer busy");
@@ -18,11 +23,12 @@ async function renderDraft(html:string):Promise<Buffer>{
  try{return await new Promise<Buffer>((resolveBytes,reject)=>{
   const child=spawn(process.execPath,[resolve(process.cwd(),"scripts/render-hosted-draft-pdf.mjs")],{stdio:["pipe","pipe","ignore"],env:{NODE_ENV:"production",...Object.fromEntries(["PATH","HOME","TMPDIR","PLAYWRIGHT_BROWSERS_PATH","LD_LIBRARY_PATH","FONTCONFIG_FILE","FONTCONFIG_PATH","LANG","LC_ALL"].flatMap(k=>process.env[k]===undefined?[]:[[k,process.env[k]]]))}});
   let size=0;const chunks:Buffer[]=[];let failed=false;
-  const timer=setTimeout(()=>{failed=true;child.kill("SIGTERM");},25000);
+  let killTimer:ReturnType<typeof setTimeout>|undefined;
+  const timer=setTimeout(()=>{failed=true;child.kill("SIGTERM");killTimer=setTimeout(()=>child.kill("SIGKILL"),1500);},25000);
   child.on("error",e=>{clearTimeout(timer);reject(e);});
   child.stdout.on("data",(chunk:Buffer)=>{size+=chunk.length;if(size>4*1024*1024){failed=true;child.kill("SIGTERM");}else chunks.push(chunk);});
   child.stdin.on("error",()=>{failed=true;});
-  child.on("close",code=>{clearTimeout(timer);const bytes=Buffer.concat(chunks);if(failed||code!==0||bytes.subarray(0,5).toString()!=="%PDF-")reject(new Error("Draft PDF unavailable"));else resolveBytes(bytes);});
+  child.on("close",code=>{clearTimeout(timer);if(killTimer)clearTimeout(killTimer);const bytes=Buffer.concat(chunks);if(failed||code!==0||bytes.subarray(0,5).toString()!=="%PDF-")reject(new Error("Draft PDF unavailable"));else resolveBytes(bytes);});
   child.stdin.end(html);
  });}finally{generating=false;}
 }
@@ -49,12 +55,19 @@ export async function GET(req:NextRequest){
    const row=manifest[spec.key];if(!row||row.file!==spec.key+".pdf"||row.sourceHash!==hash(draftPdfHtml(spec))||!/^[a-f0-9]{64}$/.test(row.hash))return null;
    return {spec,row};
   };
-  if(q.get("type")==="list")return NextResponse.json({types:hosted?printable:DRAFT_PDF_TYPES.filter(t=>!!find(t)),...(hosted?{printable}: {})},{headers:{"Cache-Control":"no-store"}});
+  if(q.get("type")==="list")return NextResponse.json({types:hosted?printable:DRAFT_PDF_TYPES.filter(t=>!!find(t)),available:DRAFT_PDF_TYPES.filter(t=>!!specFor(t)),...(hosted?{printable}: {})},{headers:{"Cache-Control":"no-store"}});
   const item=find(q.get("type")??"");
-  if(!item&&hosted){const spec=specFor(q.get("type")??"");if(!spec)return response(404);if(generating)return new NextResponse(null,{status:429,headers:{"Retry-After":"5","Cache-Control":"no-store"}});return pdfResponse(await renderDraft(draftPdfHtml(spec)),spec.key+".pdf");}
+  if(!item&&hosted){
+   const spec=specFor(q.get("type")??"");if(!spec)return response(404);
+   const html=draftPdfHtml(spec),key=hash(html),hit=cache.get(key);if(hit)return pdfResponse(hit,spec.key+".pdf");
+   const existing=pending.get(key);if(existing)return pdfResponse(await existing,spec.key+".pdf");
+   if(generating)return busyResponse();
+   const task=renderDraft(html).then(bytes=>{remember(key,bytes);return bytes;}).finally(()=>pending.delete(key));pending.set(key,task);
+   return pdfResponse(await task,spec.key+".pdf");
+  }
   if(!item||!dir||!isAbsolute(dir))return response(404);
   const file=resolve(dir,item.row.file),info=await stat(file);if(!info.isFile()||info.size>4*1024*1024)return response(503);
   const bytes=await readFile(file);if(bytes.length>4*1024*1024||hash(bytes)!==item.row.hash||bytes.subarray(0,5).toString()!=="%PDF-")return response(503);
   return pdfResponse(bytes,item.row.file);
- }catch{return response(503);}
+ }catch{console.warn("DRAFT_PDF_UNAVAILABLE: resource generation or storage failed");return response(503);}
 }
