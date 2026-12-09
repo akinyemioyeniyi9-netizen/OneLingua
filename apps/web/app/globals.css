@@ -312,7 +312,7 @@ html:has(.ol[data-scale=extra]){font-size:125%}
 
 /* PR #14: V5 spatial balance. Original brand tokens remain authoritative. */
 .ol .header .brand,.ol[data-view=home] .header .brand,.ol .learner-header .brand{width:clamp(116px,12vw,164px);height:48px;background:transparent;border-radius:6px}
-.ol .header .brand img,.ol .learner-header .brand img{position:absolute;width:190%;height:auto;max-width:none;inset: auto;left:50%;top:50%;transform:translate(-50%,-50%);object-fit:contain}
+.ol .header .brand img,.ol .learner-header .brand img{position:absolute;width:100%;height:auto;max-width:none;inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);object-fit:contain}
 .ol .learner-sidebar{--scroll-thumb:color-mix(in srgb,var(--v5-rail-muted) 45%,var(--v5-rail));padding:.5rem .55rem}
 .ol .learner-main,.ol .learner-drawer{--scroll-thumb:color-mix(in srgb,var(--muted) 55%,var(--bg))}
 .ol .learner-sidebar::-webkit-scrollbar,.ol .learner-main::-webkit-scrollbar,.ol .learner-drawer::-webkit-scrollbar{width:6px;height:6px}
@@ -341,3 +341,19 @@ html:has(.ol[data-scale=extra]){font-size:125%}
 .ol[data-view=home] .v5-footer-grid a{min-height:36px}
 .ol .v5-footer-end{padding-top:.65rem}
 @media(max-width:640px){.ol[data-view=home] .v5-footer-grid a{min-height:44px}}
+
+/* Sponsor-approved ONE-004 V5.0 board: coherent component grammar across routes.
+   Brand primitives remain exact; interactive ink uses contrast-aware semantic shades. */
+.ol .btn.primary,.ol .btn.secondary{border-radius:var(--v5-radius-action)}
+.ol .btn.primary{background:var(--v5-primary)}
+.ol .learner-content .card,.ol .form-page .card,.ol .v5-discover-card{border-radius:var(--v5-radius-card);box-shadow:var(--shadow-card)}
+.ol .learner-page-heading{border-bottom:1px solid var(--line);padding-bottom:var(--v5-space-4)}
+.ol .learner-area-glyph{border-radius:var(--v5-icon-radius)}
+.ol .learner-content .pdf-icon{display:inline-grid;place-items:center;background:var(--selection);color:var(--selection-ink);border-radius:var(--v5-icon-radius);padding:var(--v5-space-2)}
+.ol .learner-content .course-activity,.ol .learner-content .starter-activity{gap:var(--v5-space-4)}
+.ol progress{accent-color:var(--v5-periwinkle);border:0;border-radius:999px;overflow:hidden;background:var(--surface-alt)}
+.ol progress::-webkit-progress-bar{background:var(--surface-alt);border-radius:999px}
+.ol progress::-webkit-progress-value{background:var(--v5-progress);border-radius:999px}
+.ol progress::-moz-progress-bar{background:var(--v5-progress);border-radius:999px}
+.ol .v5-footer-identity img{width:min(100%,164px);height:48px;object-fit:cover;object-position:center}
+@media(forced-colors:active){.ol progress{forced-color-adjust:auto;accent-color:Highlight}.ol progress::-webkit-progress-value{background:Highlight}.ol progress::-moz-progress-bar{background:Highlight}}
