@@ -99,6 +99,7 @@ jobs:
           pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair ja-yo --level Pre-A1
           pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair ja-ar --level A1
           pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair en-sw --level A2
+          pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair en-sw --level B1
           pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair ko-hi --level A1
           for pdf in "$ONELINGUA_DRAFT_PDF_DIR"/*.pdf; do pdfinfo "$pdf" | grep -E "Tagged: +yes"; pdftotext "$pdf" - | grep -q "OneLingua"; done
           pdftotext "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-Pre-A1-answer-key.pdf" - | grep -q Bonjour

@@ -9,7 +9,7 @@ import {everydayMaster,everydayLocalisation} from "../packages/domain/src/everyd
 import {LANGUAGE_REFERENCE_LEADS} from "../packages/domain/src/language-reference-register.ts";
 const args=process.argv.slice(2),inputIndex=args.indexOf("--input"),inputPath=inputIndex>=0?args[inputIndex+1]:null;
 if(inputIndex>=0&&(!inputPath||inputPath.startsWith("--")))throw Error("Use --input PATH");
-const builtInMasters=LANGUAGES.flatMap(l=>[targetStarterMaster(l),everydayMaster(l),readingMaster(l)]),builtInLocalisations=REQUIRED_TRACKS.filter(t=>t.level==="Pre-A1"||t.level==="A1"||t.level==="A2").map(t=>t.level==="Pre-A1"?directedStarterLocalisation(t.pair):t.level==="A1"?everydayLocalisation(t.pair):readingLocalisation(t.pair));
+const builtInMasters=LANGUAGES.flatMap(l=>[targetStarterMaster(l),everydayMaster(l),readingMaster(l),readingMaster(l,"B1")]),builtInLocalisations=REQUIRED_TRACKS.filter(t=>t.level==="Pre-A1"||t.level==="A1"||t.level==="A2"||t.level==="B1").map(t=>t.level==="Pre-A1"?directedStarterLocalisation(t.pair):t.level==="A1"?everydayLocalisation(t.pair):readingLocalisation(t.pair,t.level==="B1"?"B1":"A2"));
 if(args.includes("--template")){
  if(inputPath)throw Error("Choose --template or --input, not both");
  console.log(JSON.stringify({masters:[builtInMasters[0]],localisations:[builtInLocalisations.find(l=>l.pair.target===builtInMasters[0].target)],inventory:null},null,2)); 

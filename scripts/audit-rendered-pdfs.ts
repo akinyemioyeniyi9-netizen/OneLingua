@@ -17,7 +17,7 @@ try {
  const pairs=LANGUAGES.map((instruction,index)=>({instruction,target:LANGUAGES[(index+1)%LANGUAGES.length]}));
  // Explicitly retain the detailed French foundations resources even if ordering changes.
  if(!pairs.some(p=>p.instruction==="en"&&p.target==="fr"))pairs.push({instruction:"en",target:"fr"});
- for(const pair of pairs)for(const level of ["Pre-A1","A1","A2"] as const)for(const type of DRAFT_PDF_TYPES){
+ for(const pair of pairs)for(const level of ["Pre-A1","A1","A2","B1"] as const)for(const type of DRAFT_PDF_TYPES){
   const spec=draftPdfSpec(pair.instruction,pair.target,level,type);if(!spec)continue;
   await page.setContent(draftPdfHtml(spec));
   await page.evaluate(()=>document.fonts.ready);
@@ -40,7 +40,7 @@ try {
   }
   records.push({key:spec.key,sha256:createHash("sha256").update(bytes).digest("hex"),pages});
  }
- for(const language of LANGUAGES)for(const level of ["Pre-A1","A1","A2"]){
+ for(const language of LANGUAGES)for(const level of ["Pre-A1","A1","A2","B1"]){
   if(!records.some(r=>r.key.startsWith("draft-"+language+"-")&&r.key.includes("-"+level+"-"))||
      !records.some(r=>r.key.split("-")[2]===language&&r.key.includes("-"+level+"-")))throw Error("Missing matrix language/level "+language+" "+level);
  }
