@@ -7,6 +7,7 @@ import {everydayMaster,everydayLocalisation} from "./everyday-production.ts";
 import {readingLesson,isReadingLevel} from "./context-reading.ts";
 import {DRAFT_ITEMS,DRAFT_LESSONS,DRAFT_TRACK} from "./course-draft.ts";
 import {studyExtract} from "./resource-extracts.ts";
+import {FOUNDATION_TRANSFER,TRANSFER_VERSION} from "./foundation-transfer.ts";
 export const STARTER_PDF_TYPES=["phrase-guide","workbook","answer-key"] as const;
 export const FOUNDATIONS_PDF_TYPES=["coursebook","vocabulary-guide","grammar-guide","phonetics-guide","reading-collection","revision-guide","assessment-practice","foundations-answer-key"] as const;
 export const DRAFT_PDF_TYPES=[...STARTER_PDF_TYPES,...FOUNDATIONS_PDF_TYPES] as const;
@@ -43,8 +44,14 @@ export function draftPdfSpec(instruction:unknown,target:unknown,level:unknown,ty
   const skill=filter[resourceType];
   const isAssessment=resourceType==="assessment-practice",isKey=resourceType==="foundations-answer-key";
   const items:PdfItem[]=selected.filter(i=>!skill||i.objective.skill===skill).map(i=>({id:i.id,lesson:i.lesson,title:lessons.find(l=>l.id===i.lesson)!.title+" / "+i.title,meaning:i.activity.instruction,example:null,...(!isAssessment&&!isKey?{teaching:i.teaching}:{}),...(isKey?{answers:i.activity.rubric?.variants??[]}:{} )}));
+  const includeTransfer=["coursebook","revision-guide","assessment-practice","foundations-answer-key"].includes(resourceType);
+  if(includeTransfer)for(const row of FOUNDATION_TRANSFER.filter(r=>r.level===level)){
+   const models=resourceType!=="assessment-practice";
+   items.push({id:row.lesson+"-self-check-assessment",lesson:row.lesson,title:row.title+" / Assessment self-check",meaning:row.assessment,example:null,...(models?{answers:[row.assessmentModel]}:{})});
+   items.push({id:row.lesson+"-self-check-transfer",lesson:row.lesson,title:row.title+" / Novel-context transfer",meaning:row.transfer,example:null,...(models?{answers:[row.transferModel],note:row.criterion}:{})});
+  }
   if(!items.length)return null;
-  return {key:"draft-en-fr-"+level+"-"+resourceType,pair,level,type:resourceType,masterVersion:"foundations-"+DRAFT_TRACK.version,localisationVersion:"en-fr-"+DRAFT_TRACK.version,variety:"Standard French (draft examples)",sourceVariety:"English (draft explanations)",items,status:"draft-not-reviewed" as const};
+  return {key:"draft-en-fr-"+level+"-"+resourceType,pair,level,type:resourceType,masterVersion:"foundations-"+DRAFT_TRACK.version+(includeTransfer?"+"+TRANSFER_VERSION:""),localisationVersion:"en-fr-"+DRAFT_TRACK.version+(includeTransfer?"+"+TRANSFER_VERSION:""),variety:"Standard French (draft examples)",sourceVariety:"English (draft explanations)",items,status:"draft-not-reviewed" as const};
  }
  // Expression-only masters support study and recall resources, not fabricated grammar, phonetics or reading lessons.
  if(!([...STARTER_PDF_TYPES,"coursebook","vocabulary-guide","revision-guide","assessment-practice","foundations-answer-key"] as DraftPdfType[]).includes(resourceType))return null;

@@ -15,7 +15,7 @@ test("PDF variants share exact original source, separate answers, correct script
 
 import {DRAFT_ITEMS,DRAFT_LESSONS} from "../packages/domain/src/course-draft.ts";
 test("all detailed French PDF categories use existing versioned interactive items; no invented other-pair content",()=>{
- for(const level of ["Pre-A1","A1"])for(const type of FOUNDATIONS_PDF_TYPES){const s=draftPdfSpec("en","fr",level,type)!;assert.ok(s?.items.length);assert.equal(s.masterVersion,"foundations-2");assert.ok(draftPdfSpec("ja","fr",level,type));for(const row of s.items){const source=DRAFT_ITEMS.find(i=>i.id===row.id)!;assert.ok(source);assert.equal(DRAFT_LESSONS.find(l=>l.id===source.lesson)?.level,level);assert.notEqual(source.objective.skill,"listening");assert.equal(row.meaning,source.activity.instruction);if(type==="assessment-practice"){assert.equal(row.teaching,undefined);assert.equal(row.answers,undefined);}else if(type==="foundations-answer-key")assert.deepEqual(row.answers,source.activity.rubric?.variants);else assert.equal(row.teaching,source.teaching);}
+ for(const level of ["Pre-A1","A1"])for(const type of FOUNDATIONS_PDF_TYPES){const s=draftPdfSpec("en","fr",level,type)!;assert.ok(s?.items.length);assert.equal(s.masterVersion,["coursebook","revision-guide","assessment-practice","foundations-answer-key"].includes(type)?"foundations-2+foundation-transfer-v1":"foundations-2");assert.ok(draftPdfSpec("ja","fr",level,type));for(const row of s.items){if(row.id.includes("-self-check-"))continue;const source=DRAFT_ITEMS.find(i=>i.id===row.id)!;assert.ok(source);assert.equal(DRAFT_LESSONS.find(l=>l.id===source.lesson)?.level,level);assert.notEqual(source.objective.skill,"listening");assert.equal(row.meaning,source.activity.instruction);if(type==="assessment-practice"){assert.equal(row.teaching,undefined);assert.equal(row.answers,undefined);}else if(type==="foundations-answer-key")assert.deepEqual(row.answers,source.activity.rubric?.variants);else assert.equal(row.teaching,source.teaching);}
  const html=draftPdfHtml(s);assert.match(html,/NOT REVIEWED/);assert.ok(!html.includes("CEFR certified"));}
 });
 
@@ -67,4 +67,16 @@ test("new draft extracts are traceable to shared original language-specific exam
   else if(i!=="en"||t!=="fr"){const r=draftPdfSpec(i,t,level,"reading-collection")!,key=draftPdfSpec(i,t,level,"foundations-answer-key")!;assert.equal(r.items[0].passage,e.reading?.passage);assert.equal(r.items[0].answers,undefined);assert.deepEqual(key.items.find(x=>x.id==="study-reading")?.answers,[e.reading?.answer]);}
   count++;
  }}assert.equal(count,2660);
+});
+
+import {FOUNDATION_TRANSFER} from "../packages/domain/src/foundation-transfer.ts";
+test("French foundation transfer tasks are sourced consistently and assessment answers are separate",()=>{
+ for(const level of ["Pre-A1","A1"] as const){
+ const tasks=FOUNDATION_TRANSFER.filter(r=>r.level===level);const practice=draftPdfSpec("en","fr",level,"assessment-practice")!,key=draftPdfSpec("en","fr",level,"foundations-answer-key")!;
+ assert.equal(practice.items.filter(r=>r.id.includes("-self-check-")).length,tasks.length*2);
+ for(const t of tasks)for(const [kind,prompt,model] of [["assessment",t.assessment,t.assessmentModel],["transfer",t.transfer,t.transferModel]]){
+ const id=t.lesson+"-self-check-"+kind;const p=practice.items.find(r=>r.id===id)!,a=key.items.find(r=>r.id===id)!;
+ assert.equal(p.meaning,prompt);assert.equal(p.answers,undefined);assert.equal(p.teaching,undefined);assert.equal(p.note,undefined);assert.deepEqual(a.answers,[model]);
+ }
+ }
 });

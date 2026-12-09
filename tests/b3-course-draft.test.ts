@@ -28,3 +28,10 @@ test("complete candidate coverage, unique IDs, valid rubrics and migration align
  assert.equal(draftProgress([]).independentTotal,85);assert.equal(DRAFT_ITEMS.filter(i=>i.objective.skill==="phonetics").length,7);
  for(const c of [DRAFT_COURSE,DRAFT_A1_COURSE]){assert.equal(c.state,"draft");const e={curriculumId:c.id,version:c.version,pairId:"en-fr",linguistic:"test-only",pedagogical:"test-only",accessibility:"test-only",rights:"test-only",rubric:"test-only",sponsor:"test-only"};assert.equal(publicationEligible({...c,state:"reviewed"},e,new Set(["en-fr"])),true,"structural fixture only");assert.equal(publicationEligible(c,e,new Set(["en-fr"])),false);}
 });
+
+import {FOUNDATION_TRANSFER} from "../packages/domain/src/foundation-transfer.ts";
+test("every existing foundation lesson has a distinct assessment, novel transfer and optional oral task",()=>{
+ assert.equal(FOUNDATION_TRANSFER.length,20);
+ assert.deepEqual(new Set(FOUNDATION_TRANSFER.map(r=>r.lesson)),new Set(DRAFT_LESSONS.map(l=>l.id)));
+ for(const r of FOUNDATION_TRANSFER){assert.ok(r.assessment&&r.assessmentModel&&r.transfer&&r.transferModel&&r.criterion&&r.oral);assert.notEqual(r.assessment,r.transfer);assert.equal(r.level,DRAFT_LESSONS.find(l=>l.id===r.lesson)?.level);}
+});

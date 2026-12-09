@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import type {CourseCommand,DraftState} from "../../../packages/domain/src/course-draft";
+import {FOUNDATION_TRANSFER} from "../../../packages/domain/src/foundation-transfer";
 export function CourseDraft({accountId}:{accountId:string}){
  const [state,setState]=useState<DraftState|null>(null),[busy,setBusy]=useState(true),[message,setMessage]=useState(""),[index,setIndex]=useState(0),[answer,setAnswer]=useState(""),[assisted,setAssisted]=useState(false),[showTeaching,setShowTeaching]=useState(false);
  const pending=useRef<Extract<CourseCommand,{action:"attempt"}>|null>(null);
@@ -48,7 +49,21 @@ export function CourseDraft({accountId}:{accountId:string}){
    <p>Progress is a draft practice record, not validated mastery. This screen needs a connection. The local practice page provides an explicitly downloaded draft pack and durable offline queue.</p>
    <div className="actions"><button type="button" className="btn secondary" disabled={busy||hasPending||index===0} onClick={()=>choose(index-1)}>Previous draft activity</button><button type="button" className="btn secondary" disabled={busy||hasPending||index===state.catalogue.activities.length-1} onClick={()=>choose(index+1)}>Next draft activity</button></div>
   </>}
+  {state?.enrolled&&item&&<FoundationTransfer key={item.lesson} lesson={item.lesson}/>}
   {state?.enrolled&&<a className="btn secondary" href="/engineering/draft/pack">Open local offline and speech practice</a>}
   <p role="status">{message}</p>
  </article>;
+}
+
+function FoundationTransfer({lesson}:{lesson:string}){
+ const row=FOUNDATION_TRANSFER.find(r=>r.lesson===lesson);
+ const [assessment,setAssessment]=useState(""),[transfer,setTransfer]=useState(""),[reveal,setReveal]=useState(false);
+ if(!row)return null;
+ return <section aria-label="Foundation assessment and transfer"><h3>Assessment and transfer self-check</h3><p>Try the tasks without notes first. Responses are not saved or automatically scored. Compare with the models only after attempting both.</p>
+ <label className="field">Foundation assessment<span>{row.assessment}</span><textarea value={assessment} onChange={e=>setAssessment(e.target.value)} maxLength={1000} rows={3} autoComplete="off"/></label>
+ <label className="field">Novel-context transfer<span>{row.transfer}</span><textarea lang="fr" value={transfer} onChange={e=>setTransfer(e.target.value)} maxLength={1000} rows={3} autoComplete="off"/></label>
+ <button type="button" className="btn secondary" disabled={!assessment.trim()||!transfer.trim()} aria-expanded={reveal} onClick={()=>setReveal(!reveal)}>Show self-check models</button>
+ {reveal&&<div><p>Assessment model: <span dir="auto">{row.assessmentModel}</span></p><p>Transfer model: <span lang="fr" dir="auto">{row.transferModel}</span></p><p>{row.criterion}</p><p>Other suitable responses may exist.</p></div>}
+ <p><strong>Optional partner speaking task:</strong> {row.oral} No automated speaking or listening score.</p>
+ </section>;
 }
