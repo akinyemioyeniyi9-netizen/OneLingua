@@ -2,11 +2,11 @@ import {test,expect} from "@playwright/test";import AxeBuilder from "@axe-core/p
 test("responsive landing, actual artwork fallback, catalogue and independent locale controls",async({page})=>{
  await page.goto("/");await expect(page.getByRole("heading",{level:1})).toContainText("Learn Any Language.");
  await expect(page.locator(".brand img")).toBeVisible();await expect.poll(()=>page.locator(".brand img").evaluate((e:HTMLImageElement)=>e.naturalWidth)).toBeGreaterThan(0);
- await expect(page.locator(".hero-art")).toHaveAttribute("data-render","live");await page.locator(".hero-art").scrollIntoViewIfNeeded();const canvas=page.locator(".hero-art canvas");const before=await canvas.evaluate((c:HTMLCanvasElement)=>c.toDataURL());await expect.poll(()=>canvas.evaluate((c:HTMLCanvasElement)=>c.toDataURL()),{timeout:5000}).not.toBe(before);await page.getByRole("button",{name:"Pause art"}).click();await expect(page.getByRole("button",{name:"Resume art"})).toBeVisible();
- await page.emulateMedia({colorScheme:"dark"});await page.evaluate(()=>document.fonts.ready);for(const [name,w,h] of [["desktop",1440,1000],["tablet",820,1180],["mobile",390,844]] as const){await page.setViewportSize({width:w,height:h});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();await page.screenshot({path:"test-results/b2-"+name+".png",fullPage:true});}
+ await page.goto("/about");await expect(page.locator(".hero-art")).toHaveAttribute("data-render","live");await page.locator(".hero-art").scrollIntoViewIfNeeded();const canvas=page.locator(".hero-art canvas");const before=await canvas.evaluate((c:HTMLCanvasElement)=>c.toDataURL());await expect.poll(()=>canvas.evaluate((c:HTMLCanvasElement)=>c.toDataURL()),{timeout:5000}).not.toBe(before);await page.getByRole("button",{name:"Pause art"}).click();await expect(page.getByRole("button",{name:"Resume art"})).toBeVisible();
+ await page.goto("/");await page.emulateMedia({colorScheme:"dark"});await page.evaluate(()=>document.fonts.ready);for(const [name,w,h] of [["desktop",1440,1000],["tablet",820,1180],["mobile",390,844]] as const){await page.setViewportSize({width:w,height:h});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();await page.screenshot({path:"test-results/b2-"+name+".png",fullPage:true});}
  await page.emulateMedia({colorScheme:"light"});await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:"test-results/b2-light.png",fullPage:true});await page.setViewportSize({width:390,height:844});await page.getByRole("link",{name:"Explore languages"}).click();await expect(page.getByRole("heading",{name:"Find your next language."})).toBeVisible();await page.getByRole("textbox",{name:"Search languages"}).fill("Yorùbá");await expect(page.getByRole("heading",{name:"Yorùbá"})).toBeVisible();
  await page.getByRole("link",{name:"Settings"}).click();await page.getByLabel("Interface language").selectOption("ar");await expect(page.locator("html")).toHaveAttribute("dir","rtl");await page.getByLabel("Motion").selectOption("reduce");await page.getByLabel("Appearance").selectOption("dark");await page.reload();await expect(page.locator(".ol")).toHaveAttribute("data-motion","reduce");await expect(page.locator("html")).toHaveAttribute("dir","rtl");
- await page.getByLabel("Interface language").selectOption("en");await page.getByRole("link",{name:"OneLingua home"}).click();await expect(page.getByText("Still artwork")).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.getByLabel("Interface language").selectOption("en");await page.getByRole("link",{name:"OneLingua home"}).click();await expect(page.getByTestId("v5-globe")).toHaveAttribute("data-motion","still");expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  const a=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze();expect(a.violations).toEqual([]);
 });
 test("local account lifecycle, saved onboarding, reload, sign-out and delete",async({page})=>{
@@ -29,7 +29,7 @@ test("account mutations reject foreign origin and unauthorized preferences",asyn
  });
 
 test("B2 fallback, text scaling, anonymous screen accessibility and reflow",async({page})=>{
- await page.emulateMedia({reducedMotion:"reduce",colorScheme:"dark"});await page.setViewportSize({width:320,height:800});await page.goto("/");await expect(page.locator(".hero-art")).toHaveAttribute("data-render","static");await expect(page.getByRole("button",{name:"Pause art"})).toHaveCount(0);
+ await page.emulateMedia({reducedMotion:"reduce",colorScheme:"dark"});await page.setViewportSize({width:320,height:800});await page.goto("/about");await expect(page.locator(".hero-art")).toHaveAttribute("data-render","static");await expect(page.getByRole("button",{name:"Pause art"})).toHaveCount(0);
  const audit=async()=>{expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();const result=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa","wcag22aa"]).analyze();expect(result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))).toEqual([]);};
  await page.getByRole("link",{name:"Settings"}).click();await page.getByLabel("Text size").selectOption("extra");await expect.poll(()=>page.evaluate(()=>parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(20);await page.getByLabel("Appearance").selectOption("light");await audit();
  await page.getByLabel("Interface language").selectOption("ar");await expect(page.locator("html")).toHaveAttribute("dir","rtl");await audit();await page.getByLabel("Interface language").selectOption("en");await page.getByLabel("Text size").selectOption("normal");
@@ -37,7 +37,7 @@ test("B2 fallback, text scaling, anonymous screen accessibility and reflow",asyn
 });
 test("B2 lab performance sample and graphics unavailable fallback",async({page})=>{
  await page.addInitScript(()=>{const entries:{lcp:number;cls:number;interaction:number}={lcp:0,cls:0,interaction:0};Object.assign(window,{__b2Lab:entries});for(const type of ["largest-contentful-paint","layout-shift","event"]){try{new PerformanceObserver(list=>{for(const entry of list.getEntries()){const e=entry as PerformanceEntry & {value?:number;hadRecentInput?:boolean;interactionId?:number};if(type==="largest-contentful-paint")entries.lcp=e.startTime;if(type==="layout-shift"&&!e.hadRecentInput)entries.cls+=e.value??0;if(type==="event"&&e.interactionId)entries.interaction=Math.max(entries.interaction,e.duration);}}).observe({type,buffered:true,...(type==="event"?{durationThreshold:16}:{})});}catch{}}});
- await page.goto("/");await expect(page.locator(".hero-art")).toHaveAttribute("data-render","live");await page.evaluate(()=>document.fonts.ready);await page.getByRole("link",{name:"Explore languages"}).click();await expect(page.getByRole("heading",{name:"Find your next language."})).toBeVisible();await page.waitForTimeout(250);const metrics=await page.evaluate(()=>Reflect.get(window,"__b2Lab"));console.log("B2_LAB_METRICS "+JSON.stringify(metrics));expect(metrics.lcp).toBeGreaterThan(0);
+ await page.goto("/about");await expect(page.locator(".hero-art")).toHaveAttribute("data-render","live");await page.evaluate(()=>document.fonts.ready);await page.getByRole("link",{name:"Explore languages"}).click();await expect(page.getByRole("heading",{name:"Find your next language."})).toBeVisible();await page.waitForTimeout(250);const metrics=await page.evaluate(()=>Reflect.get(window,"__b2Lab"));console.log("B2_LAB_METRICS "+JSON.stringify(metrics));expect(metrics.lcp).toBeGreaterThan(0);
  await page.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;Object.defineProperty(HTMLCanvasElement.prototype,"getContext",{value:function(this:HTMLCanvasElement,type:string,...args:unknown[]){return type==="webgl2"?null:Reflect.apply(original,this,[type,...args]);}});});await page.goto("/");await expect(page.locator(".hero-art")).toHaveAttribute("data-render","static");await expect(page.getByRole("button",{name:"Pause art"})).toHaveCount(0);await expect(page.getByRole("link",{name:"Explore languages"})).toBeVisible();
 });
 
@@ -63,8 +63,8 @@ test("V5 homepage, exact mark, self-hosted typography and full draft greeting in
  await page.goto("/");
  const mark=page.locator(".header .brand img");await expect.poll(()=>mark.evaluate((e:HTMLImageElement)=>e.naturalWidth)).toBeGreaterThan(0);expect(await mark.getAttribute("src")).toContain("approved-global-dialogue.webp");
  await expect(page.getByTestId("v5-feature-grid").locator("article")).toHaveCount(4);
- await expect(page.getByTestId("v5-language-grid").locator(".v5-language")).toHaveCount(20);
- await expect(page.locator(".v5-home-sections>section")).toHaveCount(9);
+ await expect(page.getByTestId("v5-language-grid").locator(".v5-language")).toHaveCount(5);
+ await expect(page.locator(".v5-home-sections>section")).toHaveCount(4);
  const globe=page.getByTestId("v5-globe");await expect(globe).toHaveAttribute("data-motion","still");
  const portraits=globe.locator(".v5-orbit-person img");await expect(portraits).toHaveCount(20);
  await expect.poll(()=>portraits.evaluateAll(nodes=>nodes.every(e=>(e as HTMLImageElement).naturalWidth>0))).toBeTruthy();
@@ -72,7 +72,7 @@ test("V5 homepage, exact mark, self-hosted typography and full draft greeting in
  await expect(globe.locator(".v5-orbit-person[data-front=true]")).toHaveCount(3);
  const separated=await globe.locator(".v5-orbit-person[data-front=true] img").evaluateAll(nodes=>{const boxes=nodes.map(n=>n.getBoundingClientRect()).sort((a,b)=>a.left-b.left);return boxes.every((b,i)=>i===0||b.left>boxes[i-1].right);});expect(separated).toBeTruthy();
  await expect(globe.locator("button")).toHaveCount(0);
- await expect(page.getByRole("button",{name:"Enable microphone signal"})).toBeDisabled();
+ await expect(page.getByRole("button",{name:"Enable microphone signal"})).toHaveCount(0);
  const families=await page.evaluate(async()=>{await document.fonts.load("600 16px Inter");await document.fonts.load("700 16px Montserrat");return {body:getComputedStyle(document.querySelector(".ol")!).fontFamily,heading:getComputedStyle(document.querySelector("h1")!).fontFamily,inter:document.fonts.check("600 16px Inter"),montserrat:document.fonts.check("700 16px Montserrat")};});
  expect(families.body).toContain("Inter");expect(families.heading).toContain("Montserrat");expect(families.inter&&families.montserrat).toBeTruthy();
  await expect(page.getByRole("navigation",{name:"Footer navigation"})).toBeVisible();
@@ -82,6 +82,7 @@ test("V5 local signal permission denial, no automatic microphone or sound",async
  await page.addInitScript(()=>{Reflect.set(window,"__v5MicCalls",0);if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{configurable:true,value:async()=>{Reflect.set(window,"__v5MicCalls",Number(Reflect.get(window,"__v5MicCalls"))+1);throw new DOMException("Denied","NotAllowedError");}});});
  await page.emulateMedia({reducedMotion:"no-preference"});await page.goto("/");
  expect(await page.evaluate(()=>Reflect.get(window,"__v5MicCalls"))).toBe(0);
+ await page.goto("/about");expect(await page.evaluate(()=>Reflect.get(window,"__v5MicCalls"))).toBe(0);
  await page.getByRole("button",{name:"Enable microphone signal"}).click();
  await expect(page.getByTestId("v5-logo-study").getByRole("status")).toContainText("Microphone permission denied or unavailable.");
  expect(await page.evaluate(()=>Reflect.get(window,"__v5MicCalls"))).toBe(1);
@@ -104,7 +105,7 @@ test("V5 silent greetings and real private-preview support destinations",async({
 });
 
 test("V5 actual 3D ribbon mesh and reduced-motion static fallback",async({page})=>{
- await page.emulateMedia({reducedMotion:"no-preference"});await page.goto("/");const mesh=page.locator(".v5-ribbon-mesh");await expect(mesh).toHaveAttribute("data-render","mesh");await mesh.scrollIntoViewIfNeeded();await page.getByRole("button",{name:"Pause logo motion"}).click();await expect(page.getByRole("button",{name:"Resume logo motion"})).toBeVisible();await page.emulateMedia({reducedMotion:"reduce"});await expect(mesh).toHaveAttribute("data-render","static");await expect(page.locator(".v5-logo-tilt>img")).toBeVisible();await expect(page.getByRole("button",{name:"Enable microphone signal"})).toBeDisabled();
+ await page.emulateMedia({reducedMotion:"no-preference"});await page.goto("/about");const mesh=page.locator(".v5-ribbon-mesh");await expect(mesh).toHaveAttribute("data-render","mesh");await mesh.scrollIntoViewIfNeeded();await page.getByRole("button",{name:"Pause logo motion"}).click();await expect(page.getByRole("button",{name:"Resume logo motion"})).toBeVisible();await page.emulateMedia({reducedMotion:"reduce"});await expect(mesh).toHaveAttribute("data-render","static");await expect(page.locator(".v5-logo-tilt>img")).toBeVisible();await expect(page.getByRole("button",{name:"Enable microphone signal"})).toBeDisabled();
 });
 
 test("V5 cinematic scene synchronises Earth and twenty people, with no hero playback controls",async({page})=>{
@@ -141,6 +142,8 @@ test("V5 shared colour and typography contract on every existing public route",a
 
 test("V5 all twenty photographic destination tiles use one local atlas in catalogue order",async({page,request})=>{
  const image=await request.get("/brand/v5/destination-atlas.png");expect(image.ok()).toBeTruthy();expect(image.headers()["content-type"]).toContain("image/png");
- await page.emulateMedia({reducedMotion:"reduce"});await page.goto("/");const tiles=page.locator(".v5-photographic-destination");await expect(tiles).toHaveCount(20);
+ await page.emulateMedia({reducedMotion:"reduce"});await page.goto("/discover");const tiles=page.locator(".v5-photographic-destination");await expect(tiles).toHaveCount(20);
  const styles=await tiles.evaluateAll(nodes=>nodes.map(n=>({index:(n as HTMLElement).dataset.destinationIndex,background:getComputedStyle(n).backgroundImage,position:getComputedStyle(n).backgroundPosition,size:getComputedStyle(n).backgroundSize})));expect(styles.map(x=>Number(x.index))).toEqual(Array.from({length:20},(_,i)=>i));expect(new Set(styles.map(x=>x.position)).size).toBe(20);expect(styles.every(x=>x.background.includes("/brand/v5/destination-atlas.png")&&x.size==="500% 400%")).toBeTruthy();
 });
+
+ test("V5 compact homepage retains dedicated destinations",async({page})=>{await page.emulateMedia({reducedMotion:"reduce"});await page.goto("/");await expect(page.locator(".v5-home-sections>section")).toHaveCount(4);await expect(page.locator(".hero-art,.v5-logo-study,.v5-faq")).toHaveCount(0);await page.getByRole("link",{name:"Browse language catalogue"}).click();await expect(page.locator(".v5-photographic-destination")).toHaveCount(20);await page.goto("/");await page.getByRole("link",{name:"Frequently asked questions",exact:true}).click();await expect(page.locator("#v5-faq")).toBeVisible();await expect(page.locator(".hero-art")).toHaveAttribute("data-render","static");await expect(page.getByRole("button",{name:"Enable microphone signal"})).toBeDisabled();});
