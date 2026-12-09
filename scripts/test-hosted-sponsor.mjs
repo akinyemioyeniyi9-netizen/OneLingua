@@ -78,6 +78,14 @@ try{
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await page.goto(base+"/engineering/draft/pack");await page.getByRole("heading",{name:"Guided speaking and replay"}).waitFor();
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   if(width===1440){
+    await page.getByRole("button",{name:"Download draft pack",exact:true}).click();
+    await page.getByText("Draft pack ready.",{exact:true}).waitFor({timeout:15000});
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    await context.setOffline(true);try{await page.reload();await page.getByText("Draft pack ready.",{exact:true}).waitFor();}finally{await context.setOffline(false);}
+    await page.getByRole("button",{name:"Remove draft pack and pending attempts"}).click();
+    await page.getByText("Draft pack and pending attempts removed.").waitFor();
+   }
   }finally{await context.close();}
  }
  const reset=await request("/api/account",{body:{action:"recover",handle,code,password:nextPassword}});assert.equal(reset.status,200);const resetCookie=session(reset);
