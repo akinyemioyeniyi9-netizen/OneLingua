@@ -10,8 +10,9 @@ const revision="c5e3a85a2e1b4dbdf840cc84c2aa7442ee238cd2";
 let engine=null,device=null;
 async function initialize(testBackend){
  if(engine)return;
- if(testBackend!=="wasm"&&self.navigator.gpu){
-  try{engine=await pipeline("feature-extraction",model,{device:"webgpu",dtype:"q8",revision});device="webgpu";return;}catch(e){if(testBackend==="webgpu")throw e;}
+ // WASM remains the restricted default until GPU numerical parity is qualified.
+ if(testBackend==="webgpu"&&self.navigator.gpu){
+  try{engine=await pipeline("feature-extraction",model,{device:"webgpu",dtype:"fp32",revision});device="webgpu";return;}catch(e){if(testBackend==="webgpu")throw e;}
  }
  if(testBackend==="webgpu")throw Error("WebGPU unavailable");
  engine=await pipeline("feature-extraction",model,{device:"wasm",dtype:"q8",revision});device="wasm";

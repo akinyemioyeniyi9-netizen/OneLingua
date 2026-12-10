@@ -8,9 +8,9 @@ const model="Xenova/paraphrase-multilingual-MiniLM-L12-v2";
 const revision="c5e3a85a2e1b4dbdf840cc84c2aa7442ee238cd2";
 const report={model,revision,scope:"synthetic Chromium runner; not physical device",assets:[],cases:[],backends:[],privacy:"NOT TESTED",licence:"NOT VALIDATED"};
 const worker=readFileSync("apps/web/public/b4/local-tutor-worker.mjs","utf8");
-let verifiedWeights;
+const verifiedWeights=new Map();
 const server=createServer((req,res)=>{
- if(req.url==="/verified-model.onnx"&&verifiedWeights){res.writeHead(200,{"Content-Type":"application/octet-stream","Content-Length":verifiedWeights.length,"Access-Control-Allow-Origin":"*"});res.end(verifiedWeights);return;}
+ if(req.url?.startsWith("/verified/")){const bytes=verifiedWeights.get(req.url.slice(10));if(!bytes){res.writeHead(404);res.end();return;}res.writeHead(200,{"Content-Type":"application/octet-stream","Content-Length":bytes.length,"Access-Control-Allow-Origin":"*"});res.end(bytes);return;}
  if(req.url==="/worker.mjs"){res.writeHead(200,{"Content-Type":"text/javascript"});res.end(worker);}
  else{res.writeHead(200,{"Content-Type":"text/html"});res.end("<!doctype html><title>B4 model validation</title>");}
 });
@@ -21,13 +21,16 @@ try{
  report.licence="Upstream Apache-2.0; conversion redistribution review remains open";
  const pinned=await fetch("https://huggingface.co/api/models/"+model+"/revision/"+revision+"?blobs=true",{signal:AbortSignal.timeout(20000)});
  const metadata=await pinned.json();if(!pinned.ok||metadata.sha!==revision)throw Error("Model revision unavailable");
- const weights=metadata.siblings?.find(x=>x.rfilename==="onnx/model_quantized.onnx");
- if(!weights?.lfs?.sha256)throw Error("No authoritative weight hash");
- const download=await fetch("https://huggingface.co/"+model+"/resolve/"+revision+"/onnx/model_quantized.onnx",{signal:AbortSignal.timeout(80000)});
- if(!download.ok)throw Error("Weight download failed");
- verifiedWeights=Buffer.from(await download.arrayBuffer());
- const sha=createHash("sha256").update(verifiedWeights).digest("hex");if(sha!==weights.lfs.sha256)throw Error("Weight hash mismatch");
- report.assets.push({sha256:sha,bytes:verifiedWeights.length,verified:true});
+ for(const filename of ["model_quantized.onnx","model.onnx"]){
+ const weights=metadata.siblings?.find(x=>x.rfilename==="onnx/"+filename);
+ if(!weights?.lfs?.sha256)throw Error("No authoritative weight hash: "+filename);
+ const download=await fetch("https://huggingface.co/"+model+"/resolve/"+revision+"/onnx/"+filename,{signal:AbortSignal.timeout(80000)});
+ if(!download.ok)throw Error("Weight download failed: "+filename);
+ const bytes=Buffer.from(await download.arrayBuffer());
+ const sha=createHash("sha256").update(bytes).digest("hex");if(sha!==weights.lfs.sha256)throw Error("Weight hash mismatch: "+filename);
+ verifiedWeights.set(filename,bytes);
+ report.assets.push({filename,sha256:sha,bytes:bytes.length,verified:true});
+ }
  await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
  const origin="http://127.0.0.1:"+server.address().port;
  browser=await chromium.launch({args:["--enable-unsafe-webgpu","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
@@ -41,8 +44,10 @@ try{
    const host=new URL(url).hostname;
    if(!["cdn.jsdelivr.net","huggingface.co","cdn-lfs.huggingface.co","cas-bridge.xethub.hf.co"].includes(host))return route.abort();
    if(url.includes("/resolve/main/"))return route.abort();
-   if(url.includes("/resolve/"+revision+"/onnx/model_quantized.onnx")){
-    return route.fulfill({status:302,headers:{location:origin+"/verified-model.onnx","access-control-allow-origin":"*"}});
+   if(url.includes("/resolve/"+revision+"/onnx/")){
+    const filename=new URL(url).pathname.split("/").pop();
+    if(!verifiedWeights.has(filename))return route.abort();
+    return route.fulfill({status:302,headers:{location:origin+"/verified/"+filename,"access-control-allow-origin":"*"}});
    }
    assets.add(url.split("?")[0]);return route.continue();
   });
@@ -62,7 +67,7 @@ try{
     const result=await page.evaluate(async input=>globalThis.b4Exchange(input),{kind:"infer",question:s.question,sources:sources.map(x=>x.text)});
     if(result.kind!=="result"||result.scores.length!==sources.length||!result.scores.every(Number.isFinite))throw Error("No genuine embedding result: "+JSON.stringify(result));
     const ids=rankTutorEvidence(result.scores,sources.map(x=>x.id));
-    const pass=s.expected===null?ids.length===0:ids.some(id=>id.includes(s.expected));
+    const pass=s.expected===null?ids.length===0:ids.length===1&&ids[0]===(s.lesson==="starter"?s.pair+":"+s.expected:s.expected);
     report.cases.push({backend,...s,ids,scores:result.scores,pass,inferenceMs:result.inferenceMs});
    }
    const memory=await page.evaluate(()=>performance.memory?.usedJSHeapSize??null);
@@ -76,4 +81,4 @@ finally{
  if(browser)await browser.close().catch(()=>{});if(server.listening){server.closeAllConnections();await new Promise(ok=>server.close(ok));}
  mkdirSync("b1-evidence",{recursive:true});writeFileSync("b1-evidence/b4-minilm.json",JSON.stringify(report,null,2));console.log("B4_MINILM_EVIDENCE "+JSON.stringify(report));
 }
-if(!["wasm","webgpu"].every(backend=>report.backends.some(b=>b.backend===backend&&b.status==="EXECUTED")&&report.cases.filter(c=>c.backend===backend).length===4)||!report.assets.some(a=>a.verified)||report.cases.some(c=>!c.pass)||!report.privacy.startsWith("PASS"))process.exitCode=1;
+if(!["wasm","webgpu"].every(backend=>report.backends.some(b=>b.backend===backend&&b.status==="EXECUTED")&&report.cases.filter(c=>c.backend===backend).length===4)||!report.assets.some(a=>a.verified)||report.cases.some(c=>!c.pass)||report.assets.length!==2||!report.privacy.startsWith("PASS"))process.exitCode=1;
