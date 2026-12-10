@@ -1,3 +1,4 @@
+import {starterLesson} from "./multilingual-starters.ts";
 // B4 deterministic, session-only dialogue research. Not a qualified AI or speech model.
 export const B4_GATES = Object.freeze({liveTutor:false,recognition:false,synthesis:false,pronunciation:false,prosody:false,articulation:false});
 export const B4_FIXTURE = Object.freeze([
@@ -23,4 +24,24 @@ export function exampleFeedback(input:string,expected:string,locale:string):{kin
  const fold=(s:string)=>s.normalize("NFD").replace(/\p{M}/gu,"");
  if(a&&fold(a)===fold(b))return {kind:"orthography",message:"Check the diacritics in the reference: "+expected+". Diacritics may distinguish meaning or pronunciation."};
  return {kind:"different",message:"Compare with the reference: "+expected+". Other valid responses may exist; no grammar judgement is made."};
+}
+
+export type ContextTurn={prompt:string;answer:string;meaning:string;sourceId:string;version:string};
+export function contextualDialogue(pair:string):ContextTurn[]{
+ const parts=pair.split("-");if(parts.length!==2)return [];
+ const lesson=starterLesson(parts[0],parts[1]);if(!lesson)return [];
+ // Greeting, request for repetition, repeated greeting, thanks, farewell.
+ // Each reply is grounded in the selected pair's existing versioned curriculum.
+ const get=(concept:string)=>lesson.activities.find(a=>a.concept===concept);
+ const greeting=get("greeting"),repeat=get("repetition"),thanks=get("thanks"),farewell=get("farewell");
+ if(!greeting||!repeat||!thanks||!farewell)return [];
+ return [[greeting,greeting],[greeting,repeat],[greeting,thanks],[farewell,farewell]].map(([p,a])=>({prompt:p.example,answer:a.example,meaning:a.meaning,sourceId:a.id,version:lesson.version}));
+}
+export function contextualDialogueReply(pair:string,step:number,input:unknown):DialogueResult{
+ const turns=contextualDialogue(pair);
+ if(!Number.isInteger(step)||step<0||step>=turns.length)return {kind:"unsupported",feedback:"No supported conversation turn.",next:0};
+ if(typeof input!=="string"||!input.trim()||input.length>240)return {kind:"insufficient",feedback:"Enter a short response to continue.",next:step};
+ const turn=turns[step];
+ const feedback=exampleFeedback(input,turn.answer,pair.split("-")[1]);
+ return feedback.kind==="match"?{kind:"match",feedback:turn.meaning,next:step+1}:{kind:"retry",feedback:feedback.message,next:step};
 }
