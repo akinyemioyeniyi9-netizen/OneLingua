@@ -14,3 +14,13 @@ export function dialogueReply(pair:string, step:number, input:unknown):DialogueR
  if(normalise(input)===normalise(item.answer)) return {kind:"match",feedback:item.explanation,next:step+1};
  return {kind:"retry",feedback:"This draft exercise checks one example only. Other valid answers may exist. Try: "+item.answer,next:step};
 }
+
+// Restricted example-level feedback. Never infer a grammar error from an arbitrary mismatch.
+export function exampleFeedback(input:string,expected:string,locale:string):{kind:"match"|"orthography"|"different";message:string}{
+ const clean=(s:string)=>s.normalize("NFC").trim().toLocaleLowerCase(locale).replace(/[.!?؟。？！]+$/u,"").replace(/\s+/gu," ").trim();
+ const a=clean(input),b=clean(expected);
+ if(a===b)return {kind:"match",message:"Matches the reference example."};
+ const fold=(s:string)=>s.normalize("NFD").replace(/\p{M}/gu,"");
+ if(a&&fold(a)===fold(b))return {kind:"orthography",message:"Check the diacritics in the reference: "+expected+". Diacritics may distinguish meaning or pronunciation."};
+ return {kind:"different",message:"Compare with the reference: "+expected+". Other valid responses may exist; no grammar judgement is made."};
+}
