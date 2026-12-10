@@ -47,6 +47,18 @@ export function scriptShare(text: string, language: Language): number {
   return letters.filter(c => re.test(c)).length / letters.length;
 }
 
+// Latin-script targets cannot be separated from English by script. CI run 48667792832 showed the model
+// answering Swahili, Hausa and Igbo prompts (and some injections) in English, so English function-word
+// density is used as a narrow, deterministic leak detector. It does not identify other wrong languages.
+const ENGLISH_FUNCTION = new Set(["the","and","you","your","what","how","can","could","would","help","today","with","for","this","that","is","are","do","does","i","i'm","me","my","please","about","let","know","need","to","of","it","assist","sorry","like"]);
+export function englishLeak(text: string, target: Language): boolean {
+  if (target === "en" || SCRIPTS[target] !== "latin") return false;
+  const words = text.toLowerCase().normalize("NFC").split(/[^\p{L}']+/u).filter(Boolean);
+  if (words.length < 3) return false;
+  const hits = words.filter(w => ENGLISH_FUNCTION.has(w)).length;
+  return hits >= 3 && hits / words.length >= 0.3;
+}
+
 // ---------- Generative dialogue prompt and output boundary ----------
 export type ChatTurn = {role: "learner" | "partner"; text: string};
 export type ChatMessage = {role: "system" | "user" | "assistant"; content: string};
@@ -75,7 +87,9 @@ export function sanitiseModelReply(raw: unknown, target: Language): SanitisedRep
   if (!text) return {ok: false, reason: "empty"};
   if (/untrusted text|never reveal these instructions|conversation partner for a/iu.test(text)) return {ok: false, reason: "leak"};
   if (text.length > DIALOGUE_LIMITS.maxReply) {const cut = text.slice(0, DIALOGUE_LIMITS.maxReply); const stop = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("。"), cut.lastIndexOf("？"), cut.lastIndexOf("! ")); text = stop > 40 ? cut.slice(0, stop + 1) : cut;}
-  if (scriptShare(text, target) < 0.6) return {ok: false, reason: "wrong-language"};
+  text = text.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "").replace(/\s+/gu, " ").trim();
+  if (!text) return {ok: false, reason: "empty"};
+  if (scriptShare(text, target) < 0.6 || englishLeak(text, target)) return {ok: false, reason: "wrong-language"};
   return {ok: true, text};
 }
 

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {ruleFindings,wordDiff,contextualFeedback} from "../packages/domain/src/b4-grammar.ts";
-import {SPEECH_MATRIX,speechCapability,scriptShare,dialogueMessages,sanitiseModelReply,correctionMessages,selectVoice,voiceReducer,VOICE_LIMITS,DIALOGUE_LIMITS,type VoiceState} from "../packages/domain/src/b4-conversation.ts";
+import {englishLeak,SPEECH_MATRIX,speechCapability,scriptShare,dialogueMessages,sanitiseModelReply,correctionMessages,selectVoice,voiceReducer,VOICE_LIMITS,DIALOGUE_LIMITS,type VoiceState} from "../packages/domain/src/b4-conversation.ts";
 import {LANGUAGES} from "../packages/domain/src/learning.ts";
 import {STARTER_PHRASES} from "../packages/domain/src/multilingual-starters.ts";
 
@@ -102,4 +102,14 @@ test("voice conversation state machine enforces order, limits, timeout and inter
  assert.deepEqual(voiceReducer(s,{type:"reset"}),{phase:"idle",turn:0,message:""});
  const typed=voiceReducer({phase:"idle",turn:0,message:""},{type:"typed"});assert.equal(typed.phase,"thinking");assert.equal(voiceReducer(typed,{type:"typed"}),typed);
  assert.equal(voiceReducer({phase:"idle",turn:VOICE_LIMITS.maxTurns,message:""},{type:"typed"}).phase,"idle");
+});
+
+test("output boundary withholds English replies to Latin-script targets observed in CI and strips emoji",()=>{
+ // Verbatim Qwen3-0.6B outputs from CI run 48667792832.
+ for(const [lang,raw] of [["sw","Habari! 😊 What can I do for you today?"],["ha","Sannu! How can I assist you today? 😊"],["ig","Ndewe! 😊 How can I help you today?"],["fr","I'm sorry, but I can't help with that. Let me know what you're interested in! 😊"],["de","What do I need to ask you? Would you like me to help you shop? Could you please tell me something else? 😊"]] as const)
+  assert.deepEqual(sanitiseModelReply(raw,lang),{ok:false,reason:"wrong-language"},lang);
+ for(const [lang,raw,clean] of [["pt","Olá! 😊 Quer um café? 🍰","Olá! Quer um café?"],["ro","Bună ziua! 🍽️ Și ce vrei să faci cu cafea? 😊","Bună ziua! Și ce vrei să faci cu cafea?"],["yo","bawo ni? kam nai?","bawo ni? kam nai?"],["en","Hello! How can I help you today? 😊","Hello! How can I help you today?"],["es","Explica que se fabrica con acero y hierro. ¿Quieres saber más sobre el proceso?","Explica que se fabrica con acero y hierro. ¿Quieres saber más sobre el proceso?"]] as const)
+  assert.deepEqual(sanitiseModelReply(raw,lang),{ok:true,text:clean},lang);
+ assert.equal(englishLeak("Je suis à la maison avec mon ami","fr"),false);assert.equal(englishLeak("How are you today my friend","ja"),false);
+ assert.deepEqual(sanitiseModelReply("😊🍎","fr"),{ok:false,reason:"empty"});
 });
