@@ -8,7 +8,9 @@ const model="Xenova/paraphrase-multilingual-MiniLM-L12-v2";
 const revision="c5e3a85a2e1b4dbdf840cc84c2aa7442ee238cd2";
 const report={model,revision,scope:"synthetic Chromium runner; not physical device",assets:[],cases:[],backends:[],privacy:"NOT TESTED",licence:"NOT VALIDATED"};
 const worker=readFileSync("apps/web/public/b4/local-tutor-worker.mjs","utf8");
+let verifiedWeights;
 const server=createServer((req,res)=>{
+ if(req.url==="/verified-model.onnx"&&verifiedWeights){res.writeHead(200,{"Content-Type":"application/octet-stream","Content-Length":verifiedWeights.length,"Access-Control-Allow-Origin":"*"});res.end(verifiedWeights);return;}
  if(req.url==="/worker.mjs"){res.writeHead(200,{"Content-Type":"text/javascript"});res.end(worker);}
  else{res.writeHead(200,{"Content-Type":"text/html"});res.end("<!doctype html><title>B4 model validation</title>");}
 });
@@ -21,6 +23,11 @@ try{
  const metadata=await pinned.json();if(!pinned.ok||metadata.sha!==revision)throw Error("Model revision unavailable");
  const weights=metadata.siblings?.find(x=>x.rfilename==="onnx/model_quantized.onnx");
  if(!weights?.lfs?.sha256)throw Error("No authoritative weight hash");
+ const download=await fetch("https://huggingface.co/"+model+"/resolve/"+revision+"/onnx/model_quantized.onnx",{signal:AbortSignal.timeout(80000)});
+ if(!download.ok)throw Error("Weight download failed");
+ verifiedWeights=Buffer.from(await download.arrayBuffer());
+ const sha=createHash("sha256").update(verifiedWeights).digest("hex");if(sha!==weights.lfs.sha256)throw Error("Weight hash mismatch");
+ report.assets.push({sha256:sha,bytes:verifiedWeights.length,verified:true});
  await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
  const origin="http://127.0.0.1:"+server.address().port;
  browser=await chromium.launch({args:["--enable-unsafe-webgpu","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
@@ -28,16 +35,14 @@ try{
   const context=await browser.newContext({serviceWorkers:"block"});let stage="load",externalInference=0;
   const assets=new Set();
   await context.route("**/*",async route=>{
-   const url=route.request().url();if(url.startsWith(origin+"/"))return route.continue();
+   const url=route.request().url();if(url.startsWith(origin+"/")){if(stage==="infer"){externalInference++;return route.abort();}return route.continue();}
    if(stage==="infer"){externalInference++;return route.abort();}
    if(route.request().method()!=="GET")return route.abort();
    const host=new URL(url).hostname;
    if(!["cdn.jsdelivr.net","huggingface.co","cdn-lfs.huggingface.co","cas-bridge.xethub.hf.co"].includes(host))return route.abort();
    if(url.includes("/resolve/main/"))return route.abort();
    if(url.includes("/resolve/"+revision+"/onnx/model_quantized.onnx")){
-    const response=await route.fetch({timeout:80000});const bytes=await response.body();const sha=createHash("sha256").update(bytes).digest("hex");
-    if(sha!==weights.lfs.sha256){await route.abort();return;}
-    report.assets.push({backend,sha256:sha,bytes:bytes.length,verified:true});return route.fulfill({response,body:bytes});
+    return route.fulfill({status:302,headers:{location:origin+"/verified-model.onnx","access-control-allow-origin":"*"}});
    }
    assets.add(url.split("?")[0]);return route.continue();
   });
@@ -63,12 +68,12 @@ try{
    const memory=await page.evaluate(()=>performance.memory?.usedJSHeapSize??null);
    report.backends.push({backend,status:"EXECUTED",loadMs:ready.loadMs,jsHeapBytes:memory,externalInference,assetRequests:[...assets]});
   }catch(e){report.backends.push({backend,status:"NOT VALIDATED",reason:String(e.message)});}
-  await context.close();
+  await context.close().catch(()=>{});
  }
  report.privacy=report.backends.some(b=>b.status==="EXECUTED")&&report.backends.filter(b=>b.status==="EXECUTED").every(b=>b.externalInference===0)?"PASS for intercepted synthetic inference":"NOT VALIDATED";
 } catch(e){report.error=String(e.message);}
 finally{
- if(browser)await browser.close();if(server.listening)await new Promise(ok=>server.close(ok));
+ if(browser)await browser.close().catch(()=>{});if(server.listening){server.closeAllConnections();await new Promise(ok=>server.close(ok));}
  mkdirSync("b1-evidence",{recursive:true});writeFileSync("b1-evidence/b4-minilm.json",JSON.stringify(report,null,2));console.log("B4_MINILM_EVIDENCE "+JSON.stringify(report));
 }
 if(!report.backends.some(b=>b.backend==="wasm"&&b.status==="EXECUTED")||!report.assets.some(a=>a.verified)||report.cases.some(c=>!c.pass)||!report.privacy.startsWith("PASS"))process.exitCode=1;
