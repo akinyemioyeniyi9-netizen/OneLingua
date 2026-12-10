@@ -192,6 +192,42 @@ jobs:
       - name: Verify lockfile unchanged
         run: git diff --exit-code -- pnpm-lock.yaml
 
+  b4-speech-models:
+    name: B4 Speech & Dialogue Model Validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.16.0"
+      - name: Bootstrap pinned package manager
+        run: npm install --global pnpm@10.11.0
+      - name: Install immutable dependency lock
+        run: pnpm install --frozen-lockfile
+      - name: Install synthetic test voice (CI only, not distributed)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng
+          espeak-ng --version
+      - name: Speech analysis and conversation tests against real espeak-ng audio
+        run: node --experimental-strip-types --test tests/b4-speech.test.ts tests/b4-conversation.test.ts
+      - name: Model licence and redistribution qualification
+        run: node scripts/qualify-b4-models.mjs
+      - name: Genuine Whisper and Qwen3 execution in Chromium (WASM)
+        timeout-minutes: 40
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          node --experimental-strip-types scripts/benchmark-b4-speech.mjs
+      - name: Record evidence digests
+        if: always()
+        run: sha256sum b1-evidence/b4-*.json || true
+
   descriptor-reconciliation:
     name: Curriculum & CEFR Reconciliation
     runs-on: ubuntu-24.04

@@ -370,3 +370,10 @@ html:has(.ol[data-scale=extra]){font-size:125%}
 .ol .v5-orbit-person img{object-fit:contain;border-radius:0}
 @media(max-width:440px){.ol .header .brand,.ol[data-view=home] .header .brand,.ol .learner-header .brand{width:116px;height:44px}}
 @media(forced-colors:active){.ol .brand{background:Canvas!important}.ol .brand img{opacity:1!important}}
+/* B4 speech research: charts and feedback use existing design tokens only. */
+.ol .b4-chart{display:block;width:100%;max-width:560px;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:var(--v5-radius-control,8px);margin:.5rem 0}
+.ol .b4-phrase{font-size:1.35rem;color:var(--fg)}
+.ol .b4-aligned{line-height:2}.ol .b4-unit{padding:.1rem .3rem;border-radius:6px;border:1px solid var(--line);margin-inline-end:.25rem}
+.ol .b4-match{border-color:var(--v5-teal,var(--accent))}.ol .b4-substitute,.ol .b4-delete,.ol .b4-insert{border-color:var(--v5-coral,var(--accent));border-style:dashed}.ol .b4-diacritic{border-color:var(--accent);border-style:dotted}
+.ol .b4-transcript{display:grid;gap:.6rem;padding-inline-start:1.2rem}.ol .b4-feedback{border-inline-start:3px solid var(--line);padding-inline-start:.7rem;margin-top:.3rem}
+.ol .b4-speech section,.ol .b4-conversation .b4-transcript{border-top:1px solid var(--line);padding-top:.8rem}

@@ -143,6 +143,9 @@ try{
    assert.equal(await page.getByRole("link",{name:"Draft foundations coursebook PDF"}).count(),0);
    if(width===1440){let tries=0;await page.route("**/api/draft-pdf?*type=phrase-guide",async route=>{tries++;if(tries===1){await route.fulfill({status:429,headers:{"Retry-After":"1"},contentType:"application/json",body:JSON.stringify({error:"busy"})});}else await route.continue();});const dl=page.waitForEvent("download");await page.getByRole("link",{name:"Draft phrase guide PDF"}).click();await page.getByRole("progressbar",{name:"Generating PDF"}).waitFor();const downloaded=await dl;assert.equal(downloaded.suggestedFilename(),"draft-en-pl-A1-phrase-guide.pdf");assert(tries>=2);await page.getByText("PDF sent to your browser downloads.").waitFor();await page.unroute("**/api/draft-pdf?*type=phrase-guide");}
    await visit("Speak");await page.getByText("The versioned course, persistent scoring and offline/audio practice",{exact:false}).waitFor();
+   // B4 speech research is integrated in the authenticated Speak workspace for every pair, consent-gated.
+   await page.getByRole("heading",{name:"Pronunciation, prosody and articulation research"}).waitFor();await page.getByRole("heading",{name:"Open conversation research"}).waitFor();
+   assert.equal(await page.getByRole("button",{name:"Send",exact:true}).isDisabled(),true);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await json("/api/account",200,{cookie,body:{action:"preferences",preferences}});
    await page.goto(base+"/speak");const offlineLink=page.getByRole("link",{name:"Open offline and speech practice"});await offlineLink.waitFor();assert.equal(await offlineLink.getAttribute("target"),"_blank");
