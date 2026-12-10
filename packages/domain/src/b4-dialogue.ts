@@ -12,7 +12,7 @@ export function dialogueReply(pair:string, step:number, input:unknown):DialogueR
  if(typeof input!=="string" || input.length>240 || !input.trim()) return {kind:"insufficient",feedback:"Enter a short response to continue.",next:step};
  const item=B4_FIXTURE[step];
  if(normalise(input)===normalise(item.answer)) return {kind:"match",feedback:item.explanation,next:step+1};
- return {kind:"retry",feedback:"This draft exercise checks one example only. Other valid answers may exist. Try: "+item.answer,next:step};
+ return {kind:"retry",feedback:exampleFeedback(input,item.answer,"fr").message,next:step};
 }
 
 // Restricted example-level feedback. Never infer a grammar error from an arbitrary mismatch.
