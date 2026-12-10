@@ -12,11 +12,14 @@ export function cosine(a:readonly number[],b:readonly number[]):number{
  return aa>0&&bb>0?dot/Math.sqrt(aa*bb):NaN;
 }
 
+// Draft explicit follow-up forms, not a general conversation model.
+const FOLLOW_UP_FORMS=new Set(["que veut dire cela","pouvez-vous expliquer cela","qué significa eso","puedes explicarlo","was bedeutet das","kannst du das erklären","o que isso significa","pode explicar isso","che cosa significa","puoi spiegarlo","这是什么意思","能解释一下吗","どういう意味ですか","説明してください","무슨 뜻인가요","설명해 주세요","ماذا يعني ذلك","هل يمكنك شرح ذلك","इसका क्या मतलब है","क्या आप इसे समझा सकते हैं","kí ni ìtumọ̀ rẹ̀","ṣé o lè ṣàlàyé rẹ̀","hiyo ina maana gani","unaweza kueleza hilo","me hakan yake nufi","za ka iya bayyana hakan","gịnị ka nke ahụ pụtara","ị nwere ike ịkọwa ya","что это значит","можете объяснить это","bu ne demek","bunu açıklayabilir misiniz","wat betekent dat","kun je dat uitleggen","co to znaczy","czy możesz to wyjaśnić","ce înseamnă asta","poți explica asta"]);
+function isMultilingualFollowUp(q:string):boolean{return FOLLOW_UP_FORMS.has(q.normalize("NFC").toLowerCase().replace(/^[¿¡]+|[?.!؟。？！]+$/gu,"").trim());}
 // Only explicit anaphoric follow-ups may inherit a previously grounded question.
 // Arbitrary new questions must be evaluated independently.
 export function contextualTutorQuery(question:string,previous?:{question:string;sourceId:string},allowedIds:readonly string[]=[]):string {
  const q=question.trim();
  if(!previous||!allowedIds.includes(previous.sourceId)||!previous.question.trim())return q;
- if(!/^(?:what does (?:it|that|this) mean|what about (?:it|that|this)|can you explain (?:it|that|this)|explain (?:it|that|this)|could you repeat (?:it|that|this)|say (?:it|that|this) again|please explain|why)[?.!]?$/iu.test(q))return q;
+ if(!isMultilingualFollowUp(q)&&!/^(?:what does (?:it|that|this) mean|what about (?:it|that|this)|can you explain (?:it|that|this)|explain (?:it|that|this)|could you repeat (?:it|that|this)|say (?:it|that|this) again|please explain|why)[?.!]?$/iu.test(q))return q;
  return (previous.question.trim()+" "+q).slice(0,500);
 }
