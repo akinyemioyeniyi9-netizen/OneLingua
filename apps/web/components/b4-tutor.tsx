@@ -2,15 +2,17 @@
 import {useState,useRef,type FormEvent} from "react";
 import {DRAFT_LESSONS} from "../../../packages/domain/src/course-draft";
 import {tutorSources,tutorPrompt,groundedReply,type TutorSource} from "../../../packages/domain/src/b4-tutor";
-import {rankTutorEvidence} from "../../../packages/domain/src/b4-local-inference";
+import {rankTutorEvidence,contextualTutorQuery} from "../../../packages/domain/src/b4-local-inference";
 import {useEffect} from "react";
 export function GroundedTutor({pair}:{pair:string}){
  const [lesson,setLesson]=useState("starter"),[question,setQuestion]=useState(""),[history,setHistory]=useState<string[]>([]),[answer,setAnswer]=useState<TutorSource[]>([]),[status,setStatus]=useState(""),[busy,setBusy]=useState(false);
  const active=useRef<AbortController|null>(null);
+ const previous=useRef<{question:string;sourceId:string}|undefined>(undefined);
  const worker=useRef<Worker|null>(null);const [consent,setConsent]=useState(false);const [metrics,setMetrics]=useState("");
  useEffect(()=>()=>{active.current?.abort();worker.current?.terminate();},[]);
+ useEffect(()=>{previous.current=undefined;setHistory([]);setAnswer([]);setStatus("");active.current?.abort();},[pair]);
  function exchange(w:Worker,message:object,signal:AbortSignal):Promise<Record<string,unknown>>{return new Promise((resolve,reject)=>{const cleanup=()=>{w.removeEventListener("message",receive);w.removeEventListener("error",fail);signal.removeEventListener("abort",fail);};const fail=()=>{cleanup();reject(Error("Local worker interrupted"));};const receive=(e:MessageEvent)=>{cleanup();if(e.data?.kind==="error")reject(Error("Local model failed"));else resolve(e.data);};if(signal.aborted){fail();return;}w.addEventListener("message",receive,{once:true});w.addEventListener("error",fail,{once:true});signal.addEventListener("abort",fail,{once:true});w.postMessage(message);});}
- function reset(){active.current?.abort();active.current=null;worker.current?.terminate();worker.current=null;setMetrics("");setBusy(false);setQuestion("");setHistory([]);setAnswer([]);setStatus("");}
+ function reset(){previous.current=undefined;active.current?.abort();active.current=null;worker.current?.terminate();worker.current=null;setMetrics("");setBusy(false);setQuestion("");setHistory([]);setAnswer([]);setStatus("");}
  async function submit(e:FormEvent){e.preventDefault();if(active.current)return;
  const level=DRAFT_LESSONS.find(l=>l.id===lesson)?.level??"Pre-A1";
  const sources=tutorSources(pair,level,lesson),prompt=tutorPrompt(question,sources,history);if(!prompt){setStatus("No curriculum evidence for this selection.");return;}
@@ -24,11 +26,13 @@ export function GroundedTutor({pair}:{pair:string}){
   const ready=await exchange(w,{kind:"init"},controller.signal);if(ready.kind!=="ready")throw Error("Model unavailable");loadMs=Number(ready.loadMs);
  }
  if(controller.signal.aborted)return;
- const result=await exchange(worker.current,{kind:"infer",question,sources:sources.map(s=>s.text)},controller.signal);
+ const contextualQuestion=contextualTutorQuery(question,previous.current,sources.map(s=>s.id));
+ const result=await exchange(worker.current,{kind:"infer",question:contextualQuestion,sources:sources.map(s=>s.text)},controller.signal);
  if(controller.signal.aborted)return;
  if(result.kind!=="result"||!Array.isArray(result.scores))throw Error("Invalid model output");
  const ids=rankTutorEvidence(result.scores,sources.map(s=>s.id));
  const selected=groundedReply(JSON.stringify(ids),sources);
+ previous.current=selected.length===1?{question:contextualQuestion,sourceId:selected[0].id}:undefined;
  setAnswer(selected);setHistory(h=>[...h,question].slice(-4));setQuestion("");
  setMetrics(String(result.device)+" · model load "+Math.round(loadMs)+" ms (0 = reused) · inference "+Math.round(Number(result.inferenceMs))+" ms");
  setStatus(selected.length?"Draft curriculum evidence selected by local semantic inference.":"No sufficiently similar curriculum evidence found.");
