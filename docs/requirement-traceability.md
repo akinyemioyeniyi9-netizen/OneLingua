@@ -30,14 +30,14 @@ Source ONE-002 revision 1.2. Exactly 69 requirement IDs. Primary bundle allocati
 | LRN-010 | Revision and vocabulary collection | B | B3 | Outside B1 fixture; no release evidence. | NOT TESTED |
 | LRN-011 | Specialist and cultural pathways | C | B3 | Outside B1 fixture; no release evidence. | NOT TESTED |
 | LRN-012 | Lesson completion and resume | B | B3 | Outside B1 fixture; no release evidence. | NOT TESTED |
-| SPK-001 | Conversation setup | C | B4 | Outside B1 fixture; no release evidence. | NOT TESTED |
-| SPK-002 | Natural voice and text interaction | C | B4 | Outside B1 fixture; no release evidence. | NOT TESTED |
-| SPK-003 | Correction and explanations | C | B4 | Outside B1 fixture; no release evidence. | NOT TESTED |
-| SPK-004 | Conversation transcript and history | C | B4 | Outside B1 fixture; no release evidence. | NOT TESTED |
-| PRN-001 | Pronunciation model and comparison | B | B4 | Outside B1 fixture; no release evidence. | NOT TESTED |
-| PRN-002 | Sound-level feedback | C | B4 | Outside B1 fixture; no release evidence. | NOT TESTED |
-| PRN-003 | Articulation and prosody | C | B4 | Outside B1 fixture; no release evidence. | NOT TESTED |
-| SPK-005 | AI boundaries and resource limits | C | B4 | Outside B1 fixture; no release evidence. | NOT TESTED |
+| SPK-001 | Conversation setup | C | B4 | Open conversation topic/level setup and guided curriculum dialogue; restricted research. See docs/b4-speech-and-dialogue.md. | IMPLEMENTED, NOT RELEASE-VALIDATED |
+| SPK-002 | Natural voice and text interaction | C | B4 | Text and push-to-talk voice turns (Whisper → Qwen3 → device voice); restricted research. See docs/b4-speech-and-dialogue.md. | IMPLEMENTED, NOT RELEASE-VALIDATED |
+| SPK-003 | Correction and explanations | C | B4 | Rule, reference and bounded model corrections with explanations; restricted research. See docs/b4-speech-and-dialogue.md. | IMPLEMENTED, NOT RELEASE-VALIDATED |
+| SPK-004 | Conversation transcript and history | C | B4 | Session transcript with per-turn feedback and deletion; not persisted. See docs/b4-speech-and-dialogue.md. | IMPLEMENTED, NOT RELEASE-VALIDATED |
+| PRN-001 | Pronunciation model and comparison | B | B4 | ASR intelligibility alignment against curriculum phrase; not a pronunciation grade. See docs/b4-speech-and-dialogue.md. | IMPLEMENTED, NOT RELEASE-VALIDATED |
+| PRN-002 | Sound-level feedback | C | B4 | Word/character-level match, diacritic, substitution, omission feedback; phoneme-level feedback open. See docs/b4-speech-and-dialogue.md. | IMPLEMENTED, NOT RELEASE-VALIDATED |
+| PRN-003 | Articulation and prosody | C | B4 | Prosody profile/comparison and spectrogram/vowel chart. See docs/b4-speech-and-dialogue.md. | IMPLEMENTED, NOT RELEASE-VALIDATED |
+| SPK-005 | AI boundaries and resource limits | C | B4 | Input/token/turn/recording caps, timeouts, consent, output boundary, adversarial CI cases. See docs/b4-speech-and-dialogue.md. | IMPLEMENTED, NOT RELEASE-VALIDATED |
 | IMM-001 | Scenario catalogue | B | B5 | Outside B1 fixture; no release evidence. | NOT TESTED |
 | IMM-002 | Interactive 3D environments | C | B5 | Outside B1 fixture; no release evidence. | NOT TESTED |
 | IMM-003 | Dynamic characters | C | B5 | Outside B1 fixture; no release evidence. | NOT TESTED |

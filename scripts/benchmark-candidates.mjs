@@ -113,3 +113,6 @@ try{
 if(report.renderer.status!=="PASS")process.exitCode=1;
 // ASR may be blocked by public download/runtime availability; report explicitly, never fabricate a pass.
 // No release capability is enabled by any result; B1 scope disposition retains unresolved research.
+
+// B4 runs through the existing CI entry point, retaining the B1 renderer and ASR checks.
+try { execFileSync(process.execPath, ["--experimental-strip-types","scripts/benchmark-b4-minilm.mjs"], {stdio:"inherit",timeout:900000}); } catch(error) { console.error("B4_MINILM_VALIDATION_FAILED",String(error.message)); process.exitCode=1; }

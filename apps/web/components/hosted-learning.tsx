@@ -1,5 +1,6 @@
 "use client";
 import {type MouseEvent} from "react";
+import {B4Dialogue} from "./b4-dialogue";
 import {CourseDraft} from "./course-draft";
 import {MultilingualStarter} from "./multilingual-starter";
 import {DraftPdfLinks} from "./draft-pdf-links";
@@ -23,6 +24,7 @@ export function HostedLearning({view,prefs,accountId,nav}:{view:View;prefs:Prefe
   <div hidden={view!=="learn"&&view!=="study"}><MultilingualStarter key={prefs.instructionLanguage+"-"+prefs.targetLanguage+"-"+prefs.level} initialInstruction={prefs.instructionLanguage} initialTarget={prefs.targetLanguage} initialLevel={prefs.level} fixedSelection mode={view==="study"?"study":"learn"} pdfAvailable={false}/></div>
   {french&&<div hidden={!["learn","speak","assess","journey"].includes(view)}><CourseDraft key={accountId+"-"+prefs.level} accountId={accountId} offlineAvailable mode={courseView} hosted selectedLevel={prefs.level==="A1"?"A1":"Pre-A1"}/></div>}
   {!french&&<div hidden={!["speak","assess","journey"].includes(view)}><article className="card learner-notice"><h2>{view==="journey"?"Practice records":view==="speak"?"Guided speaking": "Structured assessments"}</h2><p>The versioned course, persistent scoring and offline/audio practice are currently implemented only for French through English at Pre-A1/A1. Your selected language has starter and study materials; those do not award proficiency credit or persistent course scores.</p><div className="actions"><a href="/learn" onClick={nav("learn")} className="btn primary">Return to your practice</a><a href="/onboarding" onClick={nav("onboard")} className="btn secondary">Change learning preferences</a></div></article></div>}
+  {view==="speak"&&<B4Dialogue key={accountId+"-"+prefs.instructionLanguage+"-"+prefs.targetLanguage} pair={prefs.instructionLanguage+"-"+prefs.targetLanguage} level={prefs.level}/>}
   {view==="resources"&&<div className="card learner-resource-library"><DraftPdfLinks instruction={prefs.instructionLanguage} target={prefs.targetLanguage} level={prefs.level}/></div>}
   {view==="admin"&&<CurriculumDesk accountId={accountId}/>}
  </div>;
