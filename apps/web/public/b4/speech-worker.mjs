@@ -23,7 +23,9 @@ self.onmessage=async({data})=>{
   const audio=data.audio;
   if(!(audio instanceof Float32Array)||audio.length<1600||audio.length>MAX_SAMPLES||!audio.every(Number.isFinite))throw Error("Invalid audio");
   if(!SUPPORTED.has(data.language))throw Error("Language not supported by recognition model");
-  const out=await asr(audio,{language:data.language,task:"transcribe",max_new_tokens:96,return_timestamps:false});
+  // Bound decoding by audio length and block repeated trigrams: CI run 48665463693 showed hallucination loops.
+  const maxTokens=Math.min(96,Math.ceil(audio.length/16000*12)+12);
+  const out=await asr(audio,{language:data.language,task:"transcribe",max_new_tokens:maxTokens,no_repeat_ngram_size:3,return_timestamps:false});
   const text=String(out?.text??"").replace(/[\u0000-\u001F\u007F]/gu," ").trim().slice(0,500);
   self.postMessage({kind:"transcript",text,device,inferenceMs:performance.now()-start,audioSeconds:audio.length/16000});
  }catch(error){self.postMessage({kind:"error",reason:String(error?.message??error).slice(0,300)});}

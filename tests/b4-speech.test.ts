@@ -4,7 +4,7 @@ import {execFileSync} from "node:child_process";
 import {mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {yinPitch,analyseTrack,prosodyProfile,compareProsody,frameFormants,formantTrack,fftMagnitudes,spectrogram,alignTranscript,encodeWav,decodeWav,synthVowel,resampleLinear,nearestVowel,lpc,polynomialRoots} from "../packages/domain/src/b4-speech-analysis.ts";
+import {isDegenerateTranscript,characterErrorRate,yinPitch,analyseTrack,prosodyProfile,compareProsody,frameFormants,formantTrack,fftMagnitudes,spectrogram,alignTranscript,encodeWav,decodeWav,synthVowel,resampleLinear,nearestVowel,lpc,polynomialRoots} from "../packages/domain/src/b4-speech-analysis.ts";
 
 const SR=16000;
 const tone=(hz:number,seconds:number,amp=0.5)=>Float32Array.from({length:Math.round(SR*seconds)},(_,i)=>amp*Math.sin(2*Math.PI*hz*i/SR));
@@ -69,6 +69,13 @@ test("transcript alignment distinguishes match, diacritic, substitution, deletio
  const e=alignTranscript("ありがとう","ありがとう。","ja");assert.equal(e.intelligibility,1);
  assert.equal(alignTranscript("","x","en").errorRate,null);
  const y=alignTranscript("Ẹ ṣé","e se","yo");assert.ok(y.aligned.every(x=>x.op==="diacritic"));
+ const it=alignTranscript("Buongiorno","buon giorno","it");assert.equal(it.intelligibility,1);assert.equal(it.errorRate,2);
+ assert.equal(characterErrorRate("Hola","Olga","es"),0.5);assert.equal(characterErrorRate("","x","es"),null);
+});
+
+test("recogniser hallucination loops are detected without flagging normal speech",()=>{
+ for(const t of ["ae ae ae ae ae ae","तो दो दो दो दो दो दो","カタタタタタタタタタタタタ","حقا حقا حقا حقا حقا","the cat the cat the cat the cat"])assert.ok(isDegenerateTranscript(t),t);
+ for(const t of ["Thank you.","ありがとうございます","Teşekkür ederim.","谢谢","no no no","Merci beaucoup, à bientôt !","haha"])assert.ok(!isDegenerateTranscript(t),t);
 });
 
 test("WAV encode/decode round-trip and resampling",()=>{

@@ -4,7 +4,7 @@
 import {useCallback,useEffect,useReducer,useRef,useState,type FormEvent} from "react";
 import {LANGUAGES,type Language} from "../../../packages/domain/src/learning";
 import {STARTER_PHRASES} from "../../../packages/domain/src/multilingual-starters";
-import {prosodyProfile,compareProsody,formantTrack,spectrogram,alignTranscript,nearestVowel,VOWEL_LANDMARKS,ANALYSIS_LIMITS,type ProsodyProfile,type ProsodyComparison,type AlignedUnit} from "../../../packages/domain/src/b4-speech-analysis";
+import {prosodyProfile,compareProsody,formantTrack,spectrogram,alignTranscript,isDegenerateTranscript,nearestVowel,VOWEL_LANDMARKS,ANALYSIS_LIMITS,type ProsodyProfile,type ProsodyComparison,type AlignedUnit} from "../../../packages/domain/src/b4-speech-analysis";
 import {speechCapability,dialogueMessages,sanitiseModelReply,correctionMessages,selectVoice,voiceReducer,VOICE_LIMITS,DIALOGUE_LIMITS,type ChatTurn,type VoiceInfo} from "../../../packages/domain/src/b4-conversation";
 import {contextualFeedback,type ContextualFeedback} from "../../../packages/domain/src/b4-grammar";
 import {startRecording,decodeAudioFile,exchange,type ActiveRecording} from "../lib/b4-audio";
@@ -70,7 +70,7 @@ export function SpeechStudio({pair,asr}:{pair:string;asr:ReturnType<typeof useLo
  const cap=valid?speechCapability(target):null;const phrases=valid?STARTER_PHRASES[target]:[];
  const [phrase,setPhrase]=useState(0),[stream,setStream]=useState<MediaStream|null>(null),[slot,setSlot]=useState<"reference"|"attempt"|null>(null);
  const [reference,setReference]=useState<Analysis|null>(null),[attempt,setAttempt]=useState<Analysis|null>(null),[comparison,setComparison]=useState<ProsodyComparison|null>(null);
- const [asrConsent,setAsrConsent]=useState(false),[aligned,setAligned]=useState<{heard:string;units:AlignedUnit[];score:number|null}|null>(null),[status,setStatus]=useState(""),[busy,setBusy]=useState(false);
+ const [asrConsent,setAsrConsent]=useState(false),[aligned,setAligned]=useState<{heard:string;units:AlignedUnit[];score:number|null;unreliable:boolean}|null>(null),[status,setStatus]=useState(""),[busy,setBusy]=useState(false);
  const recording=useRef<ActiveRecording|null>(null),active=useRef<AbortController|null>(null);
  const voice=useVoiceAvailability(target);
  const release=useCallback(()=>{recording.current?.cancel();recording.current=null;stream?.getTracks().forEach(t=>t.stop());},[stream]);
@@ -99,7 +99,7 @@ export function SpeechStudio({pair,asr}:{pair:string;asr:ReturnType<typeof useLo
   const timer=setTimeout(()=>controller.abort(),INIT_TIMEOUT);
   try{const {worker}=await asr.ensure(controller.signal);setStatus("Recognising on this device…");
    const r=await exchange(worker,{kind:"transcribe",audio:attempt.audio.slice(),language:target},controller.signal);
-   const heard=String(r.text??"");const a=alignTranscript(phrases[phrase],heard,target);setAligned({heard,units:a.aligned,score:a.intelligibility});
+   const heard=String(r.text??"");const a=alignTranscript(phrases[phrase],heard,target);setAligned({heard,units:a.aligned,score:a.intelligibility,unreliable:isDegenerateTranscript(heard)});
    setStatus("Recognition complete in "+Math.round(Number(r.inferenceMs))+" ms ("+String(r.device)+").");
   }catch{if(active.current===controller){asr.terminate();setStatus(controller.signal.aborted?"Recognition stopped or timed out.":"Speech recognition unavailable. No result produced.");}}
   finally{clearTimeout(timer);if(active.current===controller){active.current=null;setBusy(false);}}
@@ -139,7 +139,7 @@ export function SpeechStudio({pair,asr}:{pair:string;asr:ReturnType<typeof useLo
     <button type="button" className="btn primary" disabled={!asrConsent||busy} onClick={()=>void transcribe()}>Check with on-device recognition</button>
     {aligned&&<><p>Heard: <span lang={target} dir="auto">{aligned.heard||"(nothing recognised)"}</span></p>
      <p lang={target} dir="auto" className="b4-aligned">{aligned.units.map((u,i)=><span key={i} className={"b4-unit b4-"+u.op} title={u.op}>{u.op==="insert"?"+"+u.heard:u.expected}{u.op==="substitute"?" → "+u.heard:u.op==="diacritic"?" (marks: "+u.heard+")":u.op==="delete"?" (missed)":""} </span>)}</p>
-     <p>Recognised as intended: {aligned.score===null?"not measurable":Math.round(aligned.score*100)+"%"}. This reflects one automatic recogniser's output and can be wrong, especially for {cap.resource==="low"?"this low-resource language":"accented, quiet or noisy speech"}.</p></>}
+     {aligned.unreliable&&<p>The recogniser produced a repetitive, unreliable transcript; treat this result as invalid and try again.</p>}<p>Characters recognised as intended: {aligned.score===null||aligned.unreliable?"not measurable":Math.round(aligned.score*100)+"%"}. This reflects one automatic recogniser's output and can be wrong, especially for {cap.resource==="low"?"this low-resource language":"accented, quiet or noisy speech"}.</p></>}
    </>:<p>Speech recognition is unavailable for {cap.name}. Pitch, timing and vowel analysis above remain available.</p>}
   </section>}
   <button type="button" className="btn secondary" onClick={clear}>Delete recordings and analyses</button>
@@ -194,14 +194,14 @@ export function VoiceConversation({pair,level,asr}:{pair:string;level:string;asr
  async function finishTalk(){
   const r=recording.current;recording.current=null;if(!r)return;dispatch({type:"stop"});
   try{const audio=await r.stop();const result=await run(async signal=>{const {worker}=await asr.ensure(signal);return exchange(worker,{kind:"transcribe",audio,language:target},signal);});
-   if(!result)return;const text=String(result.text??"").trim().slice(0,DIALOGUE_LIMITS.maxInput);dispatch({type:"transcribed",text});if(text)await send(text);
+   if(!result)return;const raw=String(result.text??"").trim().slice(0,DIALOGUE_LIMITS.maxInput);const text=isDegenerateTranscript(raw)?"":raw;dispatch({type:"transcribed",text});if(text)await send(text);
   }catch{asr.terminate();dispatch({type:"fail",message:"Speech recognition unavailable or interrupted."});}
  }
  if(!valid||!cap)return null;
  return <article className="card form b4-conversation" aria-labelledby="b4-conversation-title">
   <h2 id="b4-conversation-title">Open conversation research</h2>
   <p>Converse freely in {cap.name} with a small on-device language model (Qwen3 0.6B). Replies are generated locally and are unverified: they can contain mistakes, unnatural phrasing or wrong facts, particularly in lower-resource languages. Nothing you type or say is sent to a server. No proficiency credit is awarded.</p>
-  <label><input type="checkbox" checked={consent} disabled={busy} onChange={e=>{if(!e.target.checked)reset();setConsent(e.target.checked);}}/> Allow download of the open conversation model (about 500 MB) and runtime from public model hosts</label>
+  <label><input type="checkbox" checked={consent} disabled={busy} onChange={e=>{if(!e.target.checked)reset();setConsent(e.target.checked);}}/> Allow download of the open conversation model (about 620 MB) and runtime from public model hosts</label>
   <label className="field">Topic<input value={scenario} maxLength={80} onChange={e=>setScenario(e.target.value)} disabled={busy}/></label>
   {history.length>0&&<ol className="b4-transcript" aria-label="Conversation transcript">{history.map((t,i)=><li key={i} className={"b4-"+t.role}><strong>{t.role==="learner"?"You":"Partner"}:</strong> <span lang={target} dir="auto">{t.text}</span>
    {t.role==="learner"&&feedback[i]&&<div className="b4-feedback">{feedback[i].findings.map((f,k)=><p key={k}><span lang={target}>{f.found}</span> → <span lang={target}>{f.suggestion}</span>: {f.explanation} <small>({f.source==="rule"?"rule check":f.source==="reference"?"curriculum reference":f.source==="context"?"context check":"model"})</small></p>)}

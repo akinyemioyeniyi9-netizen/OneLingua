@@ -265,7 +265,7 @@ export function comparisonUnits(text: string, lang: string): {units: string[]; u
 }
 export type AlignedUnit = {op: "match" | "substitute" | "delete" | "insert" | "diacritic"; expected?: string; heard?: string};
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "");
-export function alignTranscript(expected: string, heard: string, lang: string): {unit: "word" | "char"; aligned: AlignedUnit[]; errorRate: number | null; intelligibility: number | null} {
+export function alignTranscript(expected: string, heard: string, lang: string): {unit: "word" | "char"; aligned: AlignedUnit[]; errorRate: number | null; charErrorRate?: number | null; intelligibility: number | null} {
   const e = comparisonUnits(expected, lang), h = comparisonUnits(heard, lang), a = e.units, b = h.units;
   const n = a.length, m = b.length;
   if (!n) return {unit: e.unit, aligned: [], errorRate: null, intelligibility: null};
@@ -281,7 +281,31 @@ export function alignTranscript(expected: string, heard: string, lang: string): 
   aligned.reverse();
   const errors = aligned.filter(x => x.op !== "match").length;
   const errorRate = errors / n;
-  return {unit: e.unit, aligned, errorRate, intelligibility: Math.max(0, 1 - errorRate)};
+  // Intelligibility uses the space-insensitive character error rate, so segmentation differences
+  // ("buon giorno" vs "Buongiorno") are not counted as wrong words.
+  const cer = characterErrorRate(expected, heard, lang);
+  return {unit: e.unit, aligned, errorRate, charErrorRate: cer, intelligibility: cer === null ? null : Math.max(0, 1 - cer)};
+}
+
+export function characterErrorRate(expected: string, heard: string, lang: string): number | null {
+  const a = [...comparisonUnits(expected, lang).units.join("")], b = [...comparisonUnits(heard, lang).units.join("")];
+  if (!a.length) return null;
+  let prev = Array.from({length: b.length + 1}, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {const cur = [i]; for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur;}
+  return prev[b.length] / a.length;
+}
+
+/** Detects recogniser hallucination loops (the same 1-4 unit pattern repeated at least four times in a row). */
+export function isDegenerateTranscript(text: string): boolean {
+  const t = text.normalize("NFC").replace(/\s+/gu, " ").trim();
+  if (/(.{1,12}?)(?:\s*\1){3,}/u.test(t.replace(/\s/gu, "")) && t.replace(/\s/gu, "").length >= 8) return true;
+  const w = t.split(" ");
+  for (let size = 1; size <= 3; size++) for (let i = 0; i + size * 4 <= w.length; i++) {
+    const pat = w.slice(i, i + size).join(" "); let k = 1;
+    while (w.slice(i + k * size, i + (k + 1) * size).join(" ") === pat) k++;
+    if (k >= 4) return true;
+  }
+  return false;
 }
 
 // ---------- WAV helpers ----------

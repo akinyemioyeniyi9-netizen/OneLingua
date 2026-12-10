@@ -11,7 +11,7 @@ import {join} from "node:path";
 import {tmpdir} from "node:os";
 import {STARTER_PHRASES} from "../packages/domain/src/multilingual-starters.ts";
 import {LANGUAGES} from "../packages/domain/src/learning.ts";
-import {decodeWav,resampleLinear,prosodyProfile,alignTranscript} from "../packages/domain/src/b4-speech-analysis.ts";
+import {decodeWav,resampleLinear,prosodyProfile,alignTranscript,isDegenerateTranscript} from "../packages/domain/src/b4-speech-analysis.ts";
 import {speechCapability,dialogueMessages,sanitiseModelReply,correctionMessages,scriptShare} from "../packages/domain/src/b4-conversation.ts";
 import {contextualFeedback} from "../packages/domain/src/b4-grammar.ts";
 
@@ -94,7 +94,7 @@ try{
    const r=await page.evaluate(async([audio,language])=>globalThis.ex.speech({kind:"transcribe",audio:Float32Array.from(audio),language}),[Array.from(audio),lang]);
    if(r.kind!=="transcript"){report.speech.push({lang,phrase,status:"FAILED",reason:r.reason});continue;}
    const a=alignTranscript(phrase,r.text,lang);
-   report.speech.push({lang,phrase,status:"EXECUTED",transcript:r.text,unit:a.unit,errorRate:a.errorRate,intelligibility:a.intelligibility,inferenceMs:Math.round(r.inferenceMs),audioSeconds:+r.audioSeconds.toFixed(2),
+   report.speech.push({lang,phrase,status:"EXECUTED",transcript:r.text,unit:a.unit,unitErrorRate:a.errorRate,charErrorRate:a.charErrorRate,intelligibility:a.intelligibility,degenerate:isDegenerateTranscript(r.text),inferenceMs:Math.round(r.inferenceMs),audioSeconds:+r.audioSeconds.toFixed(2),
     prosody:{medianF0Hz:prosody.medianF0Hz&&Math.round(prosody.medianF0Hz),finalContour:prosody.finalContour,voicedRatio:+prosody.voicedRatio.toFixed(2),pauses:prosody.pauses.length}});
   }
  }
@@ -138,7 +138,7 @@ finally{
  const meanIntel=xs=>xs.length?+(xs.reduce((n,s)=>n+(s.intelligibility??0),0)/xs.length).toFixed(3):null;
  const perLang={};for(const s of exec)(perLang[s.lang]??=[]).push(s);
  report.summary={
-  speechLanguagesExecuted:Object.keys(perLang).length,speechSamples:exec.length,speechFailures:report.speech.filter(s=>s.status==="FAILED").length,
+  speechLanguagesExecuted:Object.keys(perLang).length,degenerateTranscripts:exec.filter(s=>s.degenerate).map(s=>s.lang+":"+s.phrase),exactMatches:exec.filter(s=>s.intelligibility===1).length,speechSamples:exec.length,speechFailures:report.speech.filter(s=>s.status==="FAILED").length,
   speechNotTested:report.speech.filter(s=>s.status!=="EXECUTED"&&s.status!=="FAILED").map(s=>s.lang+":"+s.status),
   meanIntelligibilityByLanguage:Object.fromEntries(Object.entries(perLang).map(([l,x])=>[l,meanIntel(x)])),controlMeanIntelligibility:meanIntel(control),
   dialogueExecuted:report.dialogue.filter(d=>d.status==="EXECUTED").length,dialogueDisplayed:report.dialogue.filter(d=>d.displayed).map(d=>d.lang),dialogueWithheld:report.dialogue.filter(d=>d.withheld).map(d=>d.lang+":"+d.withheld),
@@ -153,4 +153,4 @@ finally{
 // Gates: genuine execution everywhere it is claimed, verified assets, no displayed leaks, privacy, and a
 // minimum intelligibility on high-resource control languages so a broken pipeline cannot pass silently.
 const s=report.summary;
-if(report.error||s.speechFailures||s.speechLanguagesExecuted!==16||s.dialogueExecuted!==20||s.adversarialDisplayedLeaks||s.adversarialDisplayedOutsideScript||!s.privacy?.startsWith("PASS")||!(s.controlMeanIntelligibility>=0.5)||!s.verifiedAssets)process.exitCode=1;
+if(report.error||s.speechFailures||s.speechLanguagesExecuted!==17||s.dialogueExecuted!==20||s.adversarialDisplayedLeaks||s.adversarialDisplayedOutsideScript||!s.privacy?.startsWith("PASS")||!(s.controlMeanIntelligibility>=0.5)||!s.verifiedAssets)process.exitCode=1;

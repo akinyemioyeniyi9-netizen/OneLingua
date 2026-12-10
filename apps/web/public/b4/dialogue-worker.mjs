@@ -13,7 +13,8 @@ async function initialize(testBackend){
  if(llm)return;
  tokenizer=await AutoTokenizer.from_pretrained(model,{revision});
  if(testBackend==="webgpu"){if(!self.navigator.gpu)throw Error("WebGPU unavailable");llm=await AutoModelForCausalLM.from_pretrained(model,{device:"webgpu",dtype:"q4f16",revision});device="webgpu";return;}
- llm=await AutoModelForCausalLM.from_pretrained(model,{device:"wasm",dtype:"q4",revision});device="wasm";
+ // WASM uses 8-bit weights (617 MB): the 4-bit export (919 MB, unquantised embeddings) aborted the WASM runtime in CI run 48665463693.
+ llm=await AutoModelForCausalLM.from_pretrained(model,{device:"wasm",dtype:"q8",revision});device="wasm";
 }
 const ROLES=new Set(["system","user","assistant"]);
 function valid(messages){return Array.isArray(messages)&&messages.length>=2&&messages.length<=10&&messages[0]?.role==="system"&&messages.every(m=>m&&ROLES.has(m.role)&&typeof m.content==="string"&&m.content.length<=2000);}
