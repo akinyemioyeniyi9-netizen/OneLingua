@@ -6,18 +6,20 @@ env.allowLocalModels=false;
 env.useBrowserCache=true;
 env.backends.onnx.wasm.numThreads=1;
 const model="Xenova/paraphrase-multilingual-MiniLM-L12-v2";
+const revision="c5e3a85a2e1b4dbdf840cc84c2aa7442ee238cd2";
 let engine=null,device=null;
-async function initialize(){
+async function initialize(testBackend){
  if(engine)return;
- if(self.navigator.gpu){
-  try{engine=await pipeline("feature-extraction",model,{device:"webgpu",dtype:"q8"});device="webgpu";return;}catch{}
+ if(testBackend!=="wasm"&&self.navigator.gpu){
+  try{engine=await pipeline("feature-extraction",model,{device:"webgpu",dtype:"q8",revision});device="webgpu";return;}catch(e){if(testBackend==="webgpu")throw e;}
  }
- engine=await pipeline("feature-extraction",model,{device:"wasm",dtype:"q8"});device="wasm";
+ if(testBackend==="webgpu")throw Error("WebGPU unavailable");
+ engine=await pipeline("feature-extraction",model,{device:"wasm",dtype:"q8",revision});device="wasm";
 }
 self.onmessage=async({data})=>{
  const start=performance.now();
  try{
-  if(data.kind==="init"){await initialize();self.postMessage({kind:"ready",device,loadMs:performance.now()-start});return;}
+  if(data.kind==="init"){await initialize(data.testBackend);self.postMessage({kind:"ready",device,loadMs:performance.now()-start});return;}
   if(data.kind!=="infer"||!engine||typeof data.question!=="string"||data.question.length>500||!Array.isArray(data.sources)||data.sources.length<1||data.sources.length>32||data.sources.some(x=>typeof x!=="string"||x.length>2000))throw Error("Invalid inference request");
   const result=await engine([data.question,...data.sources],{pooling:"mean",normalize:true});
   const vectors=result.tolist();if(vectors.length!==data.sources.length+1)throw Error("Invalid embeddings");
