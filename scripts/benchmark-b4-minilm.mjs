@@ -54,13 +54,13 @@ try{
     globalThis.b4Exchange=message=>new Promise((ok,fail)=>{const timer=setTimeout(()=>fail(Error("Worker timeout")),90000);w.onmessage=e=>{clearTimeout(timer);ok(e.data);};w.onerror=e=>{clearTimeout(timer);fail(Error(e.message));};w.postMessage(message);});
     return globalThis.b4Exchange({kind:"init",testBackend:backend});
    },backend);
-   if(ready.kind!=="ready"||ready.device!==backend)throw Error("Requested backend unavailable");
+   if(ready.kind!=="ready"||ready.device!==backend)throw Error("Requested backend unavailable: "+JSON.stringify(ready));
    stage="infer";
    const samples=[{pair:"en-fr",lesson:"greet",question:"What does Bonjour mean?",expected:"greeting"},{pair:"en-fr",lesson:"greet",question:"What is the mass of Jupiter?",expected:null},{pair:"en-es",lesson:"starter",question:"Gracias",expected:"thanks"},{pair:"en-ja",lesson:"starter",question:"ありがとう",expected:"thanks"}];
    for(const s of samples){
     const sources=tutorSources(s.pair,"Pre-A1",s.lesson);
     const result=await page.evaluate(async input=>globalThis.b4Exchange(input),{kind:"infer",question:s.question,sources:sources.map(x=>x.text)});
-    if(result.kind!=="result"||result.scores.length!==sources.length||!result.scores.every(Number.isFinite))throw Error("No genuine embedding result");
+    if(result.kind!=="result"||result.scores.length!==sources.length||!result.scores.every(Number.isFinite))throw Error("No genuine embedding result: "+JSON.stringify(result));
     const ids=rankTutorEvidence(result.scores,sources.map(x=>x.id));
     const pass=s.expected===null?ids.length===0:ids.some(id=>id.includes(s.expected));
     report.cases.push({backend,...s,ids,scores:result.scores,pass,inferenceMs:result.inferenceMs});
@@ -76,4 +76,4 @@ finally{
  if(browser)await browser.close().catch(()=>{});if(server.listening){server.closeAllConnections();await new Promise(ok=>server.close(ok));}
  mkdirSync("b1-evidence",{recursive:true});writeFileSync("b1-evidence/b4-minilm.json",JSON.stringify(report,null,2));console.log("B4_MINILM_EVIDENCE "+JSON.stringify(report));
 }
-if(!report.backends.some(b=>b.backend==="wasm"&&b.status==="EXECUTED")||!report.assets.some(a=>a.verified)||report.cases.some(c=>!c.pass)||!report.privacy.startsWith("PASS"))process.exitCode=1;
+if(!["wasm","webgpu"].every(backend=>report.backends.some(b=>b.backend===backend&&b.status==="EXECUTED")&&report.cases.filter(c=>c.backend===backend).length===4)||!report.assets.some(a=>a.verified)||report.cases.some(c=>!c.pass)||!report.privacy.startsWith("PASS"))process.exitCode=1;
