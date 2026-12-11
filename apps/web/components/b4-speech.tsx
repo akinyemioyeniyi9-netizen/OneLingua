@@ -7,7 +7,8 @@ import {STARTER_PHRASES} from "../../../packages/domain/src/multilingual-starter
 import {prosodyProfile,compareProsody,formantTrack,spectrogram,alignTranscript,isDegenerateTranscript,nearestVowel,VOWEL_LANDMARKS,ANALYSIS_LIMITS,type ProsodyProfile,type ProsodyComparison,type AlignedUnit} from "../../../packages/domain/src/b4-speech-analysis";
 import {speechCapability,dialogueMessages,sanitiseModelReply,correctionMessages,selectVoice,voiceReducer,VOICE_LIMITS,DIALOGUE_LIMITS,type ChatTurn,type VoiceInfo} from "../../../packages/domain/src/b4-conversation";
 import {contextualFeedback,type ContextualFeedback} from "../../../packages/domain/src/b4-grammar";
-import {startRecording,decodeAudioFile,exchange,type ActiveRecording} from "../lib/b4-audio";
+import {startRecording,decodeAudioFile,type ActiveRecording} from "../lib/b4-audio";
+import {exchange,diagnoseWorkerFailure} from "../lib/b4-worker";
 
 const INIT_TIMEOUT=600000,TASK_TIMEOUT=180000;
 
@@ -19,7 +20,8 @@ function useLocalWorker(url:string){
   if(!worker.current){worker.current=new Worker(url,{type:"module"});ready.current=exchange(worker.current,{kind:"init"},signal);}
   try{const r=await ready.current!;if(r.kind!=="ready")throw Error("Model unavailable");return {worker:worker.current!,info:r};}catch(e){terminate();throw e;}
  },[url,terminate]);
- return {ensure,terminate,get:()=>worker.current};
+ const diagnose=useCallback((error:unknown,timedOut=false)=>diagnoseWorkerFailure(url,error,timedOut),[url]);
+ return {ensure,terminate,diagnose,get:()=>worker.current};
 }
 
 function deviceVoices():VoiceInfo[]{return typeof speechSynthesis==="undefined"?[]:speechSynthesis.getVoices().map(v=>({lang:v.lang,name:v.name,localService:v.localService,voiceURI:v.voiceURI}));}
@@ -101,7 +103,7 @@ export function SpeechStudio({pair,asr}:{pair:string;asr:ReturnType<typeof useLo
    const r=await exchange(worker,{kind:"transcribe",audio:attempt.audio.slice(),language:target},controller.signal);
    const heard=String(r.text??"");const a=alignTranscript(phrases[phrase],heard,target);setAligned({heard,units:a.aligned,score:a.intelligibility,unreliable:isDegenerateTranscript(heard)});
    setStatus("Recognition complete in "+Math.round(Number(r.inferenceMs))+" ms ("+String(r.device)+").");
-  }catch{if(active.current===controller){asr.terminate();setStatus(controller.signal.aborted?"Recognition stopped or timed out.":"Speech recognition unavailable. No result produced.");}}
+  }catch(error){if(active.current===controller){asr.terminate();const aborted=controller.signal.aborted;const diagnostic=await asr.diagnose(error,aborted);setStatus((aborted?"Recognition stopped or timed out.":"Speech recognition unavailable. No result produced.")+" "+diagnostic);}}
   finally{clearTimeout(timer);if(active.current===controller){active.current=null;setBusy(false);}}
  }
  if(!valid||!cap)return null;
@@ -175,14 +177,14 @@ export function VoiceConversation({pair,level,asr}:{pair:string;level:string;asr
    if(!clean.ok){dispatch({type:"replied",speak:false});dispatch({type:"fail",message:clean.reason==="wrong-language"?"The model did not reply in "+cap!.name+", so its reply was withheld.":"The model reply was withheld by the safety boundary."});return;}
    setHistory(h=>[...h,{role:"partner",text:clean.text}]);
    const spoken=speakReplies&&voice&&speak(clean.text,target,()=>dispatch({type:"spoken"}));dispatch({type:"replied",speak:!!spoken});
-  }catch{llm.terminate();dispatch({type:"fail",message:"Conversation model unavailable or interrupted. No reply generated."});}
+  }catch(error){llm.terminate();dispatch({type:"fail",message:"Conversation model unavailable or interrupted. No reply generated. "+await llm.diagnose(error)});}
  }
  async function correct(index:number){
   const turn=history[index];if(!turn||turn.role!=="learner")return;const context=[...history.slice(0,index)].reverse().find(t=>t.role==="partner")?.text??"";
   const messages=correctionMessages(target,turn.text,context);if(!messages)return;
   try{const r=await run(async signal=>{const {worker}=await llm.ensure(signal);return exchange(worker,{kind:"chat",messages,maxNewTokens:64},signal);});
    if(!r)return;const clean=sanitiseModelReply(r.text,target);setFeedback(f=>({...f,[index]:contextualFeedback({language:target,text:turn.text,modelCorrection:clean.ok?clean.text:null})}));
-  }catch{llm.terminate();dispatch({type:"fail",message:"Correction model unavailable."});}
+  }catch(error){llm.terminate();dispatch({type:"fail",message:"Correction model unavailable. "+await llm.diagnose(error)});}
  }
  function submit(e:FormEvent){e.preventDefault();if(input.trim()&&!busy)void send(input.trim());}
  async function talk(){
@@ -195,7 +197,7 @@ export function VoiceConversation({pair,level,asr}:{pair:string;level:string;asr
   const r=recording.current;recording.current=null;if(!r)return;dispatch({type:"stop"});
   try{const audio=await r.stop();const result=await run(async signal=>{const {worker}=await asr.ensure(signal);return exchange(worker,{kind:"transcribe",audio,language:target},signal);});
    if(!result)return;const raw=String(result.text??"").trim().slice(0,DIALOGUE_LIMITS.maxInput);const text=isDegenerateTranscript(raw)?"":raw;dispatch({type:"transcribed",text});if(text)await send(text);
-  }catch{asr.terminate();dispatch({type:"fail",message:"Speech recognition unavailable or interrupted."});}
+  }catch(error){asr.terminate();dispatch({type:"fail",message:"Speech recognition unavailable or interrupted. "+await asr.diagnose(error)});}
  }
  if(!valid||!cap)return null;
  return <article className="card form b4-conversation" aria-labelledby="b4-conversation-title">

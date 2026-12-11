@@ -124,7 +124,7 @@ export function voiceReducer(s: VoiceState, e: VoiceEvent): VoiceState {
   switch (e.type) {
     case "reset": return {phase: "idle", turn: 0, message: ""};
     case "interrupt": return {...s, phase: "idle", message: "Stopped.", startedAt: undefined};
-    case "fail": return {...s, phase: "error", message: e.message.slice(0, 200), startedAt: undefined};
+    case "fail": return {...s, phase: "error", message: e.message.slice(0, 420), startedAt: undefined};
     case "start": if (s.phase !== "idle" && s.phase !== "error") return s; if (s.turn >= VOICE_LIMITS.maxTurns) return {...s, phase: "idle", message: "Session turn limit reached. Delete the session to start again."}; return {...s, phase: "listening", message: "Listening…", startedAt: e.at};
     case "typed": return s.phase === "idle" || s.phase === "error" ? (s.turn >= VOICE_LIMITS.maxTurns ? {...s, phase: "idle", message: "Session turn limit reached. Delete the session to start again."} : {...s, phase: "thinking", message: "Preparing a reply on this device…"}) : s;
     case "tick": return s.phase === "listening" && s.startedAt !== undefined && e.at - s.startedAt >= VOICE_LIMITS.maxRecordMs ? {...s, phase: "transcribing", message: "Recording limit reached; transcribing…", startedAt: undefined} : s;

@@ -82,6 +82,8 @@ try{
    const memory=await page.evaluate(()=>performance.memory?.usedJSHeapSize??null);
    report.backends.push({backend,status:"EXECUTED",loadMs:ready.loadMs,jsHeapBytes:memory,externalInference,assetRequests:[...assets]});
   }catch(e){report.backends.push({backend,status:"NOT VALIDATED",reason:String(e.message)});}
+  // Progress line so a step timeout shows which backend consumed the budget (B4-DEF-001 CI run 48683369892).
+  console.log("B4_MINILM_PROGRESS "+JSON.stringify({backend,status:report.backends.at(-1)?.status,cases:report.cases.filter(c=>c.backend===backend).length,elapsedS:Math.round(performance.now()/1000)}));
   await context.close().catch(()=>{});
  }
  report.privacy=report.backends.some(b=>b.status==="EXECUTED")&&report.backends.filter(b=>b.status==="EXECUTED").every(b=>b.externalInference===0)?"PASS for intercepted synthetic inference":"NOT VALIDATED";

@@ -3,6 +3,12 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { randomBytes } from "node:crypto";
 import { chromium } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { request as httpRequest } from "node:http";
+// B4-DEF-001: the three on-device model workers that the hosted Sponsor learner pages load.
+const B4_WORKERS = ["/b4/local-tutor-worker.mjs","/b4/speech-worker.mjs","/b4/dialogue-worker.mjs"];
+// Raw request so dot segments, double slashes and encodings reach the gateway unnormalised.
+const raw = (port, path, headers = {}) => new Promise((ok, fail) => { const r = httpRequest({ host: "127.0.0.1", port, path, headers }, res => { res.resume(); res.on("end", () => ok(res.statusCode)); }); r.on("error", fail); r.end(); });
 const env = { ...process.env, PORT: "10001", ONELINGUA_PREVIEW_MODE: "restricted", RENDER: "true" };
 for (const key of ["ONELINGUA_FIXTURE_MODE","ONELINGUA_B2_ACCOUNTS","FIXTURE_SECRET","DATABASE_URL","B2_DATABASE_URL","ONELINGUA_PREVIEW_PASSWORD"]) delete env[key];
 const launch = (e) => spawn(process.execPath, ["scripts/staging-server.mjs"], { env: e, stdio: ["ignore","inherit","inherit"] });
@@ -31,6 +37,10 @@ try {
   for (const path of ["/api/account","/api/learning","/api/course-draft","/api/draft-pdf?instruction=en&target=fr&level=Pre-A1&type=phrase-guide","/engineering/draft/pack","/engineering/draft/pack.js","/engineering/draft/sw.js","/api/curriculum","/engineering/offline/pack","/engineering/offline/sw.js","/engineering/offline/pack.js","/api/fixture/session","/api/fixture/attempts","/engineering/fixture","/%61pi/account","/_next/data/private/engineering/fixture.json","/_next/image?url=%2Fapi%2Faccount&w=256&q=75"]) {
     assert.equal((await fetch(origin+path,{headers:auth})).status, 404, path);
     assert.equal((await fetch(origin+path,{headers:auth,method:"POST"})).status, 405, path+" mutation");
+  }
+  for (const path of B4_WORKERS) {
+    assert.equal((await fetch(origin+path)).status, 401, path+" requires authentication");
+    assert.equal((await fetch(origin+path,{headers:auth})).status, 404, path+" is not exposed outside Sponsor mode");
   }
   for (const path of ["/discover","/learn","/signin","/register","/recover","/onboarding","/workspace","/settings","/about"]) {
     assert.equal((await fetch(origin+path)).status,401,path+" requires authentication");
@@ -135,5 +145,49 @@ try{
  assert.equal((await fetch(localHosted+"/register",{headers:auth})).status,200);
  const pageBody=await (await fetch(localHosted+"/register",{headers:auth})).text();
  assert.match(pageBody,/Private Sponsor testing/);
+ // B4-DEF-001 regression: authorised Sponsor requests receive the exact worker as JavaScript;
+ // everything else around those paths stays closed.
+ for(const path of B4_WORKERS){
+  const anonymous=await fetch(localHosted+path);
+  assert.equal(anonymous.status,401,path+" anonymous");
+  assert.doesNotMatch(await anonymous.text(),/RUNTIME_URL|import\(/,path+" no source to anonymous callers");
+  assert.equal((await fetch(localHosted+path,{headers:{Authorization:"Basic "+Buffer.from("sponsor:"+"0".repeat(64)).toString("base64")}})).status,401,path+" wrong password");
+  const served=await fetch(localHosted+path,{headers:auth});
+  assert.equal(served.status,200,path+" authorised");
+  assert.equal(served.headers.get("content-type"),"text/javascript; charset=utf-8",path+" JavaScript MIME");
+  assert.equal(served.headers.get("x-content-type-options"),"nosniff",path);
+  assert.match(served.headers.get("cache-control")??"",/no-store/,path);
+  assert.match(served.headers.get("x-robots-tag")??"",/noindex/,path);
+  assert.equal(await served.text(),readFileSync("apps/web/public"+path,"utf8"),path+" exact shipped worker");
+  const head=await fetch(localHosted+path,{method:"HEAD",headers:auth});
+  assert.equal(head.status,200,path+" HEAD");assert.equal(head.headers.get("content-type"),"text/javascript; charset=utf-8");
+  assert.equal((await fetch(localHosted+path,{method:"POST",headers:{...auth,Origin:sponsorOrigin,"Content-Type":"application/json"},body:"{}"})).status,403,path+" mutation");
+  assert.equal((await fetch(localHosted+path,{method:"PUT",headers:auth})).status,405,path+" PUT");
+  assert.equal((await fetch(localHosted+path+"?v=1",{headers:auth})).status,404,path+" query string");
+ }
+ for(const path of ["/b4","/b4/","/b4/other-worker.mjs","/b4/local-tutor-worker.js","/B4/speech-worker.mjs","/b4/speech-worker.mjs/","/b4/%6Cocal-tutor-worker.mjs","/b4/../b4/speech-worker.mjs","/b4//dialogue-worker.mjs","/b4/./speech-worker.mjs","/x/../b4/speech-worker.mjs"])
+  assert.equal(await raw(10002,path,auth),404,path+" outside exact allowlist");
+ for(const path of B4_WORKERS)assert.equal(await raw(10002,path,{}),401,path+" raw anonymous");
+ // Real browser: each worker must start as a module under Basic auth. The CDN runtime is blocked
+ // here so this stays a fast access-control test; it must fail at the *runtime* stage, proving the
+ // script itself loaded and executed. Genuine inference through the gateway: test-hosted-b4-workers.mjs.
+ const workerBrowser=await chromium.launch();
+ try{
+  const context=await workerBrowser.newContext({httpCredentials:{username:"sponsor",password}});
+  await context.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+  const page=await context.newPage();
+  await page.goto(localHosted+"/register");
+  for(const path of B4_WORKERS){
+   const result=await page.evaluate(path=>new Promise(ok=>{const w=new Worker(path,{type:"module"});const t=setTimeout(()=>ok({kind:"timeout"}),20000);
+    w.onmessage=e=>{clearTimeout(t);w.terminate();ok(e.data);};w.onerror=e=>{clearTimeout(t);w.terminate();ok({kind:"script-error",message:String(e.message??"")});};w.postMessage({kind:"init"});}),path);
+   assert.equal(result.kind,"error",path+" worker executed: "+JSON.stringify(result));
+   assert.equal(result.stage,"runtime",path+" staged runtime diagnostic: "+JSON.stringify(result));
+  }
+  const missing=await page.evaluate(()=>new Promise(ok=>{const w=new Worker("/b4/missing-worker.mjs",{type:"module"});w.onerror=async()=>{w.terminate();const r=await fetch("/b4/missing-worker.mjs",{method:"HEAD",cache:"no-store"});ok({status:r.status,type:r.headers.get("content-type")});};w.onmessage=()=>ok({status:0});}));
+  assert.equal(missing.status,404,"unknown worker stays blocked and the probe sees the status");
+  assert.match(missing.type??"",/text\/plain/);
+  await context.close();
+ }finally{await workerBrowser.close();}
+ console.log("B4_WORKER_GATEWAY_PASS: 3 workers served to authorised Sponsor requests as text/javascript, executed as module workers in Chromium; anonymous, wrong-password, mutation, query, traversal, encoding and non-Sponsor requests refused");
  console.log("SPONSOR_GATEWAY_PASS: private routes, cross-origin rejection, proof replacement and single identity");
 }finally{if(hosted.exitCode===null){hosted.kill("SIGTERM");await once(hosted,"exit");}}

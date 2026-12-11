@@ -50,14 +50,5 @@ export function startRecording(stream: MediaStream, maxMs: number, onLimit: () =
   };
 }
 
-/** Request/response helper for a module worker with abort support. */
-export function exchange(w: Worker, message: unknown, signal: AbortSignal, transfer: Transferable[] = []): Promise<Record<string, unknown>> {
-  return new Promise((resolve, reject) => {
-    const cleanup = () => {w.removeEventListener("message", receive); w.removeEventListener("error", fail); signal.removeEventListener("abort", fail);};
-    const fail = () => {cleanup(); reject(Error("Local worker interrupted"));};
-    const receive = (e: MessageEvent) => {cleanup(); if (e.data?.kind === "error") reject(Error(String(e.data.reason ?? "Local model failed"))); else resolve(e.data);};
-    if (signal.aborted) {fail(); return;}
-    w.addEventListener("message", receive); w.addEventListener("error", fail, {once: true}); signal.addEventListener("abort", fail, {once: true});
-    w.postMessage(message, transfer);
-  });
-}
+/** Request/response helper for a module worker; staged errors live in b4-worker (B4-DEF-001). */
+export {exchange} from "./b4-worker";

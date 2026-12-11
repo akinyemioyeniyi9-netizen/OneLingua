@@ -23,3 +23,28 @@ export function contextualTutorQuery(question:string,previous?:{question:string;
  if(!isMultilingualFollowUp(q)&&!/^(?:what does (?:it|that|this) mean|what about (?:it|that|this)|can you explain (?:it|that|this)|explain (?:it|that|this)|could you repeat (?:it|that|this)|say (?:it|that|this) again|please explain|why)[?.!]?$/iu.test(q))return q;
  return (previous.question.trim()+" "+q).slice(0,500);
 }
+
+// B4-DEF-001 (hosted UAT): a meaning question such as "What does Olá mean?" wraps the term in English
+// framing that dilutes its sentence embedding. The quoted term is returned as an extra, uncached query
+// view; the worker scores max(question, term) against each source. Anaphora ("it", "that") is left to
+// contextualTutorQuery. Short terms only, so arbitrary instructions are never promoted to a query view.
+const MEANING_FORMS=[
+ /^what\s+does\s+(.+?)\s+mean$/iu,
+ /^what\s+is\s+the\s+meaning\s+of\s+(.+)$/iu,
+ /^what's\s+the\s+meaning\s+of\s+(.+)$/iu,
+ /^(?:the\s+)?meaning\s+of\s+(.+)$/iu,
+ /^what\s+is\s+(.+?)\s+in\s+english$/iu,
+ /^translate\s+(.+)$/iu,
+];
+const ANAPHORA=/^(?:it|that|this|these|those|them)$/iu;
+export function tutorQuestionFocus(question:string):string|null{
+ if(typeof question!=="string"||question.length>200)return null;
+ const q=question.normalize("NFC").trim().replace(/[?.!؟。？！]+$/gu,"").trim();
+ for(const form of MEANING_FORMS){
+  const m=form.exec(q);if(!m)continue;
+  const term=m[1].trim().replace(/^["“”'‘’«»「『]+|["“”'‘’«»」』]+$/gu,"").trim();
+  if(!term||ANAPHORA.test(term)||term.length>60||term.split(/\s+/u).length>5||term===q)return null;
+  return term;
+ }
+ return null;
+}
