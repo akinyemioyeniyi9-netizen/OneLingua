@@ -147,6 +147,28 @@ try{
    await page.getByRole("heading",{name:"Pronunciation, prosody and articulation research"}).waitFor();await page.getByRole("heading",{name:"Open conversation research"}).waitFor();
    assert.equal(await page.getByRole("button",{name:"Send",exact:true}).isDisabled(),true);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   if(width===1440){
+    // B4-DEF-001: the Sponsor UAT journey (English -> Portuguese, Pre-A1, "What does Olá mean?") end to end
+    // through this hosted gateway, with the real runtime and model downloaded from their public hosts.
+    await json("/api/account",200,{cookie,body:{action:"preferences",preferences:{...preferences,instructionLanguage:"en",targetLanguage:"pt",level:"Pre-A1"}}});
+    const workerResponses=[];const onResponse=r=>{const u=new URL(r.url());if(u.origin===base&&u.pathname.startsWith("/b4/"))workerResponses.push({path:u.pathname,status:r.status(),type:r.headers()["content-type"]});};
+    context.on("response",onResponse);
+    await page.goto(base+"/speak");
+    const tutor=page.locator("article",{has:page.getByRole("heading",{name:"Grounded tutor research"})});
+    assert.equal(await tutor.getByRole("button",{name:"Ask local tutor"}).isDisabled(),true,"consent required before any model download");
+    await tutor.getByRole("checkbox").check();
+    await tutor.getByLabel("Ask about this lesson").fill("What does Olá mean?");
+    const started=Date.now();
+    await tutor.getByRole("button",{name:"Ask local tutor"}).click();
+    await page.waitForFunction(()=>{const s=[...document.querySelectorAll("article")].find(a=>a.querySelector("h2")?.textContent==="Grounded tutor research")?.querySelector('[role="status"]')?.textContent??"";return s&&!s.startsWith("Preparing");},null,{timeout:300000});
+    const status=await tutor.getByRole("status").innerText(),metrics=await tutor.locator("p",{hasText:"model load"}).innerText().catch(()=>""),answers=await tutor.locator("li").allInnerTexts();
+    console.log("B4_HOSTED_TUTOR_UAT "+JSON.stringify({question:"What does Olá mean?",pair:"en-pt",level:"Pre-A1",status,metrics,answers,workerResponses,wallMs:Date.now()-started}));
+    assert.doesNotMatch(status,/unavailable|interrupted|timed out/i,"hosted tutor must not fail: "+status);
+    assert.equal(status,"Draft curriculum evidence selected by local semantic inference.");
+    assert(answers.some(a=>a.startsWith("Olá — Hello")),"Olá greeting evidence selected: "+JSON.stringify(answers));
+    assert.match(metrics,/^(wasm|webgpu) · model load [1-9][0-9]* ms/,"genuine model load measured");
+    context.off("response",onResponse);
+   }
    await json("/api/account",200,{cookie,body:{action:"preferences",preferences}});
    await page.goto(base+"/speak");const offlineLink=page.getByRole("link",{name:"Open offline and speech practice"});await offlineLink.waitFor();assert.equal(await offlineLink.getAttribute("target"),"_blank");
    await page.goto(base+"/engineering/draft/pack");

@@ -35,6 +35,10 @@ async function verifyDatabase(){
  console.log(databaseReady?"SPONSOR_DATABASE_READY: TLS verified; restricted role and grants verified":"SPONSOR_DATABASE_NOT_READY");
  }catch{console.error("SPONSOR_DATABASE_NOT_READY");}finally{await pool?.end().catch(()=>{});}
 }
+// B4 on-device model workers (B4-DEF-001). Exact static files only: Sponsor mode, Basic-authenticated,
+// GET/HEAD, no query string. They hold no learner data or secrets; models still load only after consent.
+const B4_WORKERS = new Set(["/b4/local-tutor-worker.mjs", "/b4/speech-worker.mjs", "/b4/dialogue-worker.mjs"]);
+const JS_TYPE = "text/javascript; charset=utf-8";
 const expected = Buffer.from("Basic " + Buffer.from("sponsor:" + env.ONELINGUA_PREVIEW_PASSWORD).toString("base64"));
 function allowed(header) {
   if (typeof header !== "string" || header.length !== expected.length) return false;
@@ -49,7 +53,12 @@ function reply(res, code, text) {
 const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, async (req, res) => {
   // Prevent shared caches from serving protected responses, including Next assets.
   const set = res.setHeader.bind(res);
-  res.setHeader = (name, value) => set(name, name.toLowerCase() === "cache-control" ? "private, no-store" : value);
+  let scriptType = false;
+  res.setHeader = (name, value) => {
+    const key = name.toLowerCase();
+    if (scriptType && key === "content-type" && res.statusCode === 200) value = JS_TYPE;
+    return set(name, key === "cache-control" ? "private, no-store" : value);
+  };
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
   const read=req.method==="GET"||req.method==="HEAD";
@@ -67,10 +76,11 @@ const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, as
   const sponsorApi=sponsorMode&&sponsorApis.has(path);
   const sponsorPack=sponsorMode&&read&&["/engineering/draft/pack","/engineering/draft/pack.js","/engineering/draft/sw.js"].includes(path)&&raw===path;
   if(!read&&(!sponsorApi||path==="/api/draft-pdf"||req.headers.origin!==sponsorOrigin||req.headers["content-type"]?.split(";")[0]!=="application/json"))return reply(res,403,"Mutation unavailable");
+  const b4Worker=sponsorMode&&read&&B4_WORKERS.has(path)&&raw===path;
   const image = path === "/_next/image" && ["/brand/approved-primary.png","/brand/approved-global-dialogue.webp"].includes(new URLSearchParams(raw.slice(path.length+1)).get("url")??"");
   const pagePaths = new Set(["/","/discover","/learn","/signin","/register","/recover","/onboarding","/workspace","/settings","/about"]);
   const learnerPages=new Set(["/study","/speak","/assess","/resources","/journey","/admin"]);
-  if (!(sponsorApi || sponsorPack || (sponsorMode&&learnerPages.has(path)) || pagePaths.has(path) || path === "/expression-field.svg" || image || /^\/(?:$|_next\/static\/[A-Za-z0-9_./-]+$|brand\/[A-Za-z0-9_./-]+$|fonts\/[A-Za-z0-9_./-]+$)/.test(path)) ||
+  if (!(sponsorApi || sponsorPack || b4Worker || (sponsorMode&&learnerPages.has(path)) || pagePaths.has(path) || path === "/expression-field.svg" || image || /^\/(?:$|_next\/static\/[A-Za-z0-9_./-]+$|brand\/[A-Za-z0-9_./-]+$|fonts\/[A-Za-z0-9_./-]+$)/.test(path)) ||
       path.includes("..") || path.includes("//")) return reply(res, 404, "Unavailable in restricted preview");
   // Never forward the preview credential to the application.
   delete req.headers.authorization;
@@ -78,6 +88,8 @@ const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, as
   for (const name of Object.keys(req.headers)) {
     if (/^(?:x-middleware-|x-invoke-|x-nextjs-|x-now-route-matches$|x-matched-path$|next-action$)/i.test(name)) delete req.headers[name];
   }
+  // Module workers must be served as JavaScript; X-Content-Type-Options: nosniff blocks anything else.
+  scriptType = b4Worker;
   if(sponsorApi||sponsorPack)req.headers["x-onelingua-sponsor-gateway"]=env.ONELINGUA_SPONSOR_GATEWAY;
   try { await handle(req, res); } catch {
     if (!res.headersSent) reply(res, 500, "Preview unavailable");

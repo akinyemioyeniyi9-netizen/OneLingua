@@ -14,7 +14,8 @@ jobs:
   foundation:
     name: Integrated Engineering & Regression Tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # B4-DEF-001 adds a genuine hosted tutor download and inference to the Sponsor journey.
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:17
@@ -195,7 +196,7 @@ jobs:
   b4-speech-models:
     name: B4 Speech & Dialogue Model Validation
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 80
     permissions:
       contents: read
     steps:
@@ -224,6 +225,13 @@ jobs:
         run: |
           pnpm exec playwright install --with-deps chromium
           node --experimental-strip-types scripts/benchmark-b4-speech.mjs
+      - name: Hosted worker access - genuine inference through the Sponsor gateway (B4-DEF-001)
+        timeout-minutes: 25
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          pnpm build
+          node --experimental-strip-types scripts/test-hosted-b4-workers.mjs
       - name: Record evidence digests
         if: always()
         run: sha256sum b1-evidence/b4-*.json || true
