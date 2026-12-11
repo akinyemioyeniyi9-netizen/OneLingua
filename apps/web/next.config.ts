@@ -6,13 +6,14 @@ const config: NextConfig = {
       {key:"X-Content-Type-Options",value:"nosniff"},
       {key:"X-Frame-Options",value:"DENY"},
       {key:"Referrer-Policy",value:"no-referrer"},
-      {key:"Permissions-Policy",value:"camera=(), microphone=(), geolocation=()"},
+      // B4-DEF-004: the whole website is one client-routed application. A learner who enters at /signin,
+      // /register, /admin or /about and then opens Speak keeps the entry document's policy, so a policy of
+      // microphone=() there blocked recording with NotAllowedError even after the learner granted permission.
+      // Same-origin microphone is therefore allowed on every page; third-party frames, camera and location stay denied.
+      {key:"Permissions-Policy",value:"camera=(), microphone=(self), geolocation=()"},
       {key:"X-Robots-Tag",value:"noindex, nofollow"},
       {key:"Content-Security-Policy",value:"frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"}
-    ]},{source:"/engineering/draft/pack",headers:[{key:"Permissions-Policy",value:"camera=(), microphone=(self), geolocation=()"}]},{source:"/",headers:[{key:"Permissions-Policy",value:"camera=(), microphone=(self), geolocation=()"}]},
-    // B4: the learner shell is client-routed, so any learner entry route must permit same-origin microphone
-    // use for the consent-gated Speak tools. Third-party frames remain blocked.
-    ...["/engineering/b4-speech","/workspace","/learn","/study","/speak","/assess","/resources","/journey","/settings","/onboarding","/discover"].map(source=>({source,headers:[{key:"Permissions-Policy",value:"camera=(), microphone=(self), geolocation=()"}]}))];
+    ]}];
   }
 };
 export default config;

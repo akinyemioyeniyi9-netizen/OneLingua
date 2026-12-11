@@ -133,6 +133,11 @@ jobs:
       - name: Restricted preview security and browser smoke
         run: pnpm test:preview
       - name: Private hosted Sponsor resource build and TLS integration
+        # B4 PR #17: provider keys are given only to this step, so the hosted gateway can serve genuine
+        # Groq/Gemini requests; the script asserts no credential appears in any response.
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           ONELINGUA_VERIFY_FONT_BOOTSTRAP=1 ONELINGUA_PREVIEW_MODE=sponsor node scripts/build-web.mjs --pdf-only
           bash scripts/test-hosted-sponsor-ci.sh
@@ -235,6 +240,40 @@ jobs:
       - name: Record evidence digests
         if: always()
         run: sha256sum b1-evidence/b4-*.json || true
+
+  b4-hybrid-live:
+    name: B4 Hybrid AI Live Provider Validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.16.0"
+      - name: Bootstrap pinned package manager
+        run: npm install --global pnpm@10.11.0
+      - name: Install immutable dependency lock
+        run: pnpm install --frozen-lockfile
+      - name: Install synthetic test voice (CI only, not distributed)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng
+      - name: Orchestration control-logic tests
+        run: node --experimental-strip-types --test tests/b4-ai-orchestration.test.ts
+      - name: Genuine Groq and Gemini execution through the orchestrator (free tier, throttled)
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          B4_LIVE_TTS_BUDGET: "6"
+        run: node --experimental-strip-types scripts/validate-b4-hybrid-live.mjs
+      - name: Record evidence digest
+        if: always()
+        run: sha256sum b1-evidence/b4-hybrid-live.json || true
 
   descriptor-reconciliation:
     name: Curriculum & CEFR Reconciliation

@@ -58,8 +58,13 @@ export function analyseTrack(x: Samples, sampleRate: number, frameSeconds = 0.04
     f0.push(level > 1e-4 ? yinPitch(frame, sampleRate) : null);
   }
   const peak = db.length ? Math.max(...db) : -180;
-  // Speech activity: within 30 dB of the loudest frame and above an absolute floor.
-  const speech = db.map(v => v > peak - 30 && v > -60);
+  // Speech activity: within 30 dB of the loudest frame, above an absolute floor, and (B4-DEF-004) at least
+  // 6 dB above the recording's own noise floor (10th percentile frame level), so that room noise is not
+  // counted as speech once a quiet recording has been normalised.
+  // Applied only when the recording has a distinct floor (continuous voicing has none).
+  const tenth = db.length >= 20 ? [...db].sort((a, b) => a - b)[Math.floor(db.length * 0.1)] : -180;
+  const noiseFloor = peak - tenth >= 12 ? tenth : -180;
+  const speech = db.map(v => v > peak - 30 && v > -60 && v > noiseFloor + 6);
   for (let i = 0; i < f0.length; i++) if (!speech[i]) f0[i] = null;
   // Remove isolated octave errors: a voiced frame more than 7 semitones from both neighbours' median.
   for (let i = 1; i + 1 < f0.length; i++) {
@@ -376,4 +381,32 @@ export function nearestVowel(f1: number, f2: number): {symbol: string; descripti
   let best = VOWEL_LANDMARKS[0], d = Infinity;
   for (const v of VOWEL_LANDMARKS) {const dist = Math.hypot(Math.log(f1 / v.f1), Math.log(f2 / v.f2)); if (dist < d) {d = dist; best = v;}}
   return {symbol: best.symbol, description: best.description};
+}
+
+// ---------- B4-DEF-004: capture diagnosis and level normalisation ----------
+export type CaptureDiagnosis = {state: "no-signal" | "too-quiet" | "ok"; peakDb: number; noiseDb: number; snrDb: number; seconds: number};
+/** Classifies a captured recording before analysis or recognition. "no-signal" means the microphone
+ * delivered digital silence (muted, wrong input device, or an audio graph that never ran);
+ * "too-quiet" means speech, if any, is too close to the noise floor to analyse even after gain. */
+export function diagnoseCapture(x: Samples, sampleRate: number): CaptureDiagnosis {
+  const data = toFloat32(x), seconds = data.length / sampleRate, size = Math.max(1, Math.round(0.02 * sampleRate));
+  const frames: number[] = [];
+  for (let s = 0; s + size <= data.length; s += size) frames.push(20 * Math.log10(rms(data, s, s + size) + 1e-12));
+  let peak = 0; for (const v of data) peak = Math.max(peak, Math.abs(v));
+  const peakDb = 20 * Math.log10(peak + 1e-12);
+  if (!frames.length || peak < 1e-5) return {state: "no-signal", peakDb, noiseDb: peakDb, snrDb: 0, seconds};
+  const sorted = [...frames].sort((a, b) => a - b);
+  const noiseDb = sorted[Math.floor(sorted.length * 0.1)], loudDb = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
+  const snrDb = loudDb - noiseDb;
+  return {state: snrDb < 10 || loudDb < -80 ? "too-quiet" : "ok", peakDb, noiseDb, snrDb, seconds};
+}
+/** Scales a recording so its peak is at -3 dBFS when it contains a clear signal above the noise floor.
+ * Quiet microphones (no automatic gain) previously fell below the -60 dBFS speech floor, so speech was
+ * reported as absent. Gain is capped at +60 dB and never applied to digital silence or pure noise. */
+export function normaliseLevel(x: Samples, sampleRate: number): Float32Array {
+  const data = toFloat32(x).slice(), d = diagnoseCapture(data, sampleRate);
+  if (d.state !== "ok" || d.peakDb >= -3) return data;
+  const gain = Math.min(1000, 10 ** ((-3 - d.peakDb) / 20));
+  for (let i = 0; i < data.length; i++) data[i] *= gain;
+  return data;
 }
