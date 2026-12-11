@@ -228,3 +228,7 @@ test("valid Hausa reply rejected in live run 48840097185 is identified as Hausa"
  assert.equal(languageCheck("Sannu, ya ya kake? Menene sunanka?","ha"),"match");
  assert.notEqual(languageCheck("Habari yako? Jina lako nani?","ha"),"match");
 });
+test("valid Swahili reply rejected in live run 48844437676 is identified as Swahili, French still French",()=>{
+ assert.equal(languageCheck("Ninakula chai asubuhi. Je, unapenda kunywa chai au kahawa?","sw"),"match");
+ assert.equal(languageCheck("Je bois du thé le matin. Et toi, tu préfères le café ou le thé ?","fr"),"match");
+});
