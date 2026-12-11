@@ -244,3 +244,14 @@ test("a per-model quota, rate-limit or high-demand refusal tries the engine's ne
  assert.deepEqual(c?.attempts.filter(a=>a.engine==="groq-chat").map(a=>a.model),["openai/gpt-oss-120b","openai/gpt-oss-20b"]);
  assert.ok(c?.ok&&c.engine==="gemini-chat");
 });
+test("pronunciation feedback claiming no speech on a recording with speech is rejected and Groq transcription is used",async()=>{
+ const sr=16000,gap=new Float32Array(sr*0.3),v=synthVowel({sampleRate:sr,seconds:1,f0Start:150,formants:[700,1200,2500]});
+ const x=new Float32Array(gap.length*2+v.length);x.set(v,gap.length);const wav=floatToWav(x,sr);
+ const {s}=svc(u=>u.includes("groq")?{status:200,json:{text:"Merci",duration:1.6}}:geminiReply('{"heard":"","intelligible":false,"issues":[],"prosody":"There was no speech to evaluate."}'));
+ const r=await s.pronunciation({wav,target:"fr",instruction:"en",phrase:"Merci"},both);
+ assert.ok(r?.ok);if(r?.ok){assert.equal(r.engine,"groq-stt");assert.deepEqual(r.value,{kind:"transcript",text:"Merci"});}
+ assert.equal(r?.attempts.find(a=>a.engine==="gemini-audio")?.reason,"pronunciation-missed-speech");
+ // A silent recording may legitimately be reported as "no speech".
+ const silent=floatToWav(new Float32Array(sr*1.5),sr);const r2=await svc(()=>geminiReply('{"heard":"","intelligible":false,"issues":[],"prosody":"There was no speech to evaluate."}')).s.pronunciation({wav:silent,target:"fr",instruction:"en",phrase:"Merci"},both);
+ assert.ok(r2?.ok&&r2.engine==="gemini-audio");
+});

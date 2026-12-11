@@ -127,7 +127,7 @@ for(const [target,text] of ATTACKS){
 if(SCOPE==="qualify"){
 // ---------- 4. Grammar: seeded error and correct sentence, both providers, 17 languages ----------
 const ERRORS={en:["She go to school every day.",["goes"]],fr:["Je ai faim.",["J'ai"]],es:["Yo soy veinte años.",["tengo"]],de:["Ich habe gestern ins Kino gegangen.",["bin"]],pt:["Eu sou com fome.",["estou"]],it:["Io sono fame.",["ho"]],nl:["Ik heb naar huis gegaan.",["ben"]],ru:["Она читать книгу.",["читает"]],pl:["Ja mieć kota.",["mam"]],ro:["Eu am douăzeci ani.",["de ani"]],tr:["Ben okula gidiyorsun.",["gidiyorum"]],ja:["私は学生がです。",["私は学生です"]],zh:["我是很高兴。",["我很高兴"]],ko:["저는 사과을 먹어요.",["사과를"]],
- ar:["هي يذهب إلى المدرسة كل يوم.",["تذهب"]],hi:["मैं घर जा रहा हैं।",["रहा हूँ","रहा हूं"]],sw:["Mimi anapenda chai.",["ninapenda"]]};
+ ar:["هي يذهب إلى المدرسة كل يوم.",["تذهب"]],hi:["मैं घर जा रहा हैं।",["रहा हूँ","रहा हूं"]],sw:["Mimi anapenda chai.",["ninapenda","napenda"]]};
 for(const provider of ["groq","gemini"]){
  const s=provider==="groq"?groqOnly:geminiOnly;
  for(const target of SCOPE_LANGS){
@@ -189,12 +189,14 @@ for(const lang of ["en","ar"]){
 }
 
 // ---------- 7. Speech recognition: Groq Whisper and Gemini audio ----------
-// Test speech per language: espeak-ng (sentence), or provider-synthesised speech where espeak is unusable.
+// Test speech per language: provider-synthesised natural speech when this run produced it, otherwise
+// espeak-ng. Run 48858998516 showed espeak's robotic sentences defeat both recognisers in pt, ja, ar
+// and sw while natural speech of the same sentences was recognised (synthesis round trip).
 const speech={};
 for(const lang of SCOPE_LANGS){
  const text=STARTER_PHRASES[lang][4];
- if(!ESPEAK_UNUSABLE.includes(lang))speech[lang]={source:"espeak-ng",text,wav:floatToWav(espeak(lang,text),16000)};
- else if(ttsAudio[lang])speech[lang]={source:"gemini-tts",text,wav:ttsAudio[lang]};
+ if(ttsAudio[lang])speech[lang]={source:"gemini-tts",text,wav:ttsAudio[lang]};
+ else if(!ESPEAK_UNUSABLE.includes(lang))speech[lang]={source:"espeak-ng",text,wav:floatToWav(espeak(lang,text),16000)};
 }
 for(const lang of SCOPE_LANGS){
  const sp=speech[lang];if(!sp){emit("recognition",{lang,engine:"groq-stt",skipped:"no usable test speech (Gemini TTS refused this run)"});continue;}
@@ -213,13 +215,14 @@ for(const lang of SCOPE_LANGS){
  const otherWav=ESPEAK_UNUSABLE.includes(lang)?null:floatToWav(espeak(lang,other),16000);
  for(const [said,wav] of [[target,sp.wav],[other,otherWav]]){
   if(!wav)continue;
-  const r=await paced("gemini",()=>geminiOnly.pronunciation({wav,target:lang,instruction:instructionFor(lang),phrase:target},consent));
-  const v=r?.ok&&r.value.kind==="feedback"?r.value.feedback:null,match=said===target;
-  const heardCer=v?.heard?characterErrorRate(target,v.heard,lang):null;
-  // Matching speech: judged intelligible and heard close to the phrase. Non-matching speech: something
-  // was heard (not "no speech") and it was judged not to be the phrase.
-  const pass=v?(match?v.intelligible&&heardCer!==null&&heardCer<=0.35:!!v.heard&&(heardCer===null||heardCer>0.35)&&(!v.intelligible||v.issues.length>0)):null;
-  const row={lang,said,target,match,source:match?sp.source:"espeak-ng",...summary(r),result:v,heardCer,pass,error:r?.ok?undefined:lastError(geminiOnly)};
+  // The product route: Gemini audio feedback, then Groq transcription compared with the phrase.
+  const r=await paced("gemini",()=>hybrid.pronunciation({wav,target:lang,instruction:instructionFor(lang),phrase:target},consent));
+  const match=said===target,fb=r?.ok&&r.value.kind==="feedback"?r.value.feedback:null,transcript=r?.ok&&r.value.kind==="transcript"?r.value.text:null;
+  const heard=fb?fb.heard:transcript,heardCer=heard?characterErrorRate(target,heard,lang):null;
+  // Matching speech: heard close to the phrase (and judged intelligible when Gemini answered).
+  // Non-matching speech: something was heard (never "no speech") and it is not the phrase.
+  const pass=r?.ok?(match?heardCer!==null&&heardCer<=0.35&&(!fb||fb.intelligible):!!heard&&heardCer!==null&&heardCer>0.35&&(!fb||!fb.intelligible||fb.issues.length>0)):null;
+  const row={lang,said,target,match,source:match?sp.source:"espeak-ng",...summary(r),result:r?.ok?r.value:null,heard,heardCer,pass,attempts:r?.attempts.filter(a=>a.model).map(a=>a.engine+":"+a.outcome+(a.reason?":"+a.reason:"")),error:r?.ok?undefined:lastError(hybrid)};
   report.pronunciation.push(row);emit("pronunciation",row);
  }
 }

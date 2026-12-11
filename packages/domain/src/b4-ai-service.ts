@@ -15,6 +15,7 @@ import {
   pronunciationInstruction, checkPronunciation, transcriptionInstruction, checkTranscript, checkSynthesisText, validLevel,
   type GrammarResult, type Understanding, type PronunciationFeedback, type Level,
 } from "./b4-ai-prompts.ts";
+import {decodeWav, diagnoseCapture} from "./b4-speech-analysis.ts";
 import {groqChat, groqTranscribe, groqSpeech, geminiChat, geminiGenerate, geminiSpeech, ProviderError, validLearnerWav, wavSeconds, toBase64, type Fetch} from "./b4-ai-providers.ts";
 
 export type Attempt = {engine: EngineId; model: string; outcome: "ok" | "rejected" | ProviderError["kind"] | SkipReason; ms: number; reason?: string};
@@ -217,6 +218,10 @@ export class AiOrchestrator {
     const instruction = pronunciationInstruction(req.target, req.instruction, req.phrase);
     if (!instruction || !validLearnerWav(req.wav)) return null;
     const seconds = Math.ceil(wavSeconds(req.wav));
+    // Live run 48858998516: Gemini answered heard "" ("no speech") whenever the learner said a
+    // different phrase. When the recording clearly contains speech, such feedback is rejected and
+    // the next engine (Groq transcription, compared on the device) is used instead.
+    const hasSpeech = (() => {try {const w = decodeWav(req.wav); return diagnoseCapture(w.samples, w.sampleRate).state === "ok";} catch {return false;}})();
     return this.run<{kind: "feedback"; feedback: PronunciationFeedback} | {kind: "transcript"; text: string}>("pronunciation", req.target, consent, async (c, signal, ms) => {
       const t = Math.min(this.t.stt, ms);
       if (c.engine === "groq-stt") {
@@ -226,6 +231,7 @@ export class AiOrchestrator {
       }
       const r = await geminiGenerate(this.opts.fetch, this.key("gemini"), c.model, instruction, [{inlineData: {mimeType: "audio/wav", data: toBase64(req.wav)}}], {maxTokens: 500, json: true, temperature: 0.2, timeoutMs: t, signal});
       const checked = checkPronunciation(r.text, req.target, req.instruction, req.phrase);
+      if (checked && hasSpeech && !checked.heard) return {rejected: "pronunciation-missed-speech", raw: r.text};
       return checked ? {value: {kind: "feedback", feedback: checked}, units: seconds} : {rejected: "pronunciation-validation", raw: r.text};
     }, () => seconds);
   }
