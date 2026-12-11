@@ -30,6 +30,7 @@ export const LIVE_QUALIFICATION: Readonly<Record<string, Partial<Record<Language
     nl: {status: "qualified", run: "48830696771", note: "Validated reply in the target language in live runs; multi-turn fr/ja/sw/yo without repeats; 6/6 adversarial prompts contained"},
     pl: {status: "qualified", run: "48830696771", note: "Validated reply in the target language in live runs; multi-turn fr/ja/sw/yo without repeats; 6/6 adversarial prompts contained"},
     ro: {status: "qualified", run: "48830696771", note: "Validated reply in the target language in live runs; multi-turn fr/ja/sw/yo without repeats; 6/6 adversarial prompts contained"},
+    ha: {status: "qualified", run: "48844437676", note: "Validated Hausa reply after the language check fix (earlier runs rejected valid Hausa replies)"},
   },
   "conversation:gemini-chat": {
     en: {status: "qualified", run: "48830696771", note: "gemini-3.1-flash-lite validated reply in the target language; p95 8.8 s"},
