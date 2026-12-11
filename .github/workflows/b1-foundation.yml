@@ -276,12 +276,16 @@ jobs:
         run: |
           pnpm exec playwright install --with-deps chromium firefox webkit
           # Mesa software rendering so headless Firefox can create WebGL2 contexts.
-          sudo apt-get install -y -qq fonts-noto-core fonts-noto-cjk libgl1-mesa-dri libegl1 libegl-mesa0
+          sudo apt-get install -y -qq fonts-noto-core fonts-noto-cjk libgl1-mesa-dri libegl1 libegl-mesa0 pulseaudio
+          # The runner has no sound card; Firefox and WebKit only run an AudioContext with an output
+          # device, so a null PulseAudio sink stands in for speakers.
+          pulseaudio -D --exit-idle-time=-1 && pactl load-module module-null-sink sink_name=ci_null && pactl set-default-sink ci_null
+          export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
           export ONELINGUA_DRAFT_PDF_DIR="$RUNNER_TEMP/ol-draft-pdfs"
           for spec in "en-fr Pre-A1" "en-fr A1" "ja-yo Pre-A1" "ja-ar A1" "en-sw A2" "en-sw B1" "en-sw C2" "ko-hi A1"; do set -- $spec; pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair "$1" --level "$2"; done
           mkdir -p test-results
           # Browser process stderr is kept so a WebKit renderer crash can be diagnosed from the log.
-          DEBUG=pw:browser pnpm exec playwright test --project=firefox --project=webkit --reporter=list 2> "$RUNNER_TEMP/browser-stderr.log" || { echo "--- browser stderr (crash-related lines) ---"; grep -iE "crash|signal|segfault|abort|assert|error" "$RUNNER_TEMP/browser-stderr.log" | grep -v "Gtk-WARNING" | tail -80; exit 1; }
+          DEBUG=pw:browser pnpm exec playwright test --project=firefox --project=webkit --reporter=list 2> "$RUNNER_TEMP/browser-stderr.log" || { echo "--- browser stderr (crash-related lines) ---"; grep -v -E "ZINK|ALSA lib|Gtk-WARNING" "$RUNNER_TEMP/browser-stderr.log" | grep -B25 -A3 -E "Assertion|Page crashed|signal=SIG|crash" | cut -c1-300 | tail -150; exit 1; }
       - name: Upload failure traces
         if: failure()
         uses: actions/upload-artifact@v4
