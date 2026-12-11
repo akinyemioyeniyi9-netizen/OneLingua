@@ -2,7 +2,7 @@
 import {useState,useRef,type FormEvent} from "react";
 import {DRAFT_LESSONS} from "../../../packages/domain/src/course-draft";
 import {tutorSources,tutorPrompt,groundedReply,type TutorSource} from "../../../packages/domain/src/b4-tutor";
-import {rankTutorEvidence,contextualTutorQuery} from "../../../packages/domain/src/b4-local-inference";
+import {rankTutorEvidence,contextualTutorQuery,tutorQuestionFocus} from "../../../packages/domain/src/b4-local-inference";
 import {useEffect} from "react";
 import {exchange,diagnoseWorkerFailure} from "../lib/b4-worker";
 const TUTOR_WORKER="/b4/local-tutor-worker.mjs";
@@ -28,7 +28,7 @@ export function GroundedTutor({pair}:{pair:string}){
  }
  if(controller.signal.aborted)return;
  const contextualQuestion=contextualTutorQuery(question,previous.current,sources.map(s=>s.id));
- const result=await exchange(worker.current,{kind:"infer",question:contextualQuestion,sources:sources.map(s=>s.text)},controller.signal);
+ const result=await exchange(worker.current,{kind:"infer",question:contextualQuestion,...(tutorQuestionFocus(question)?{focus:tutorQuestionFocus(question)}:{}),sources:sources.map(s=>s.text)},controller.signal);
  if(controller.signal.aborted)return;
  if(result.kind!=="result"||!Array.isArray(result.scores))throw Error("Invalid model output");
  const ids=rankTutorEvidence(result.scores,sources.map(s=>s.id));

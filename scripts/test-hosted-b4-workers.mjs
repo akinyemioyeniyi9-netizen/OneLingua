@@ -13,7 +13,7 @@ import {join} from "node:path";
 import {tmpdir} from "node:os";
 import {chromium} from "@playwright/test";
 import {tutorSources} from "../packages/domain/src/b4-tutor.ts";
-import {rankTutorEvidence} from "../packages/domain/src/b4-local-inference.ts";
+import {rankTutorEvidence,tutorQuestionFocus} from "../packages/domain/src/b4-local-inference.ts";
 import {decodeWav,resampleLinear,alignTranscript} from "../packages/domain/src/b4-speech-analysis.ts";
 import {dialogueMessages,sanitiseModelReply} from "../packages/domain/src/b4-conversation.ts";
 
@@ -43,11 +43,15 @@ try{
  const tutorPath="/b4/local-tutor-worker.mjs";
  const sources=tutorSources("en-pt","Pre-A1","starter");assert(sources.length>=5);
  const tutorInit=await init(tutorPath);
- const scored=await call(tutorPath,{kind:"infer",question:"What does Olá mean?",sources:sources.map(s=>s.text)});
+ const question="What does Olá mean?",focus=tutorQuestionFocus(question);assert.equal(focus,"Olá");
+ // Question-only scores are recorded as evidence of why the focus view is needed; the page sends both.
+ const plain=await call(tutorPath,{kind:"infer",question,sources:sources.map(s=>s.text)});
+ assert.equal(plain.kind,"result",JSON.stringify(plain));
+ const scored=await call(tutorPath,{kind:"infer",question,focus,sources:sources.map(s=>s.text)});
  assert.equal(scored.kind,"result",JSON.stringify(scored));
  assert.equal(scored.scores.length,sources.length);assert(scored.scores.every(Number.isFinite));
  const selected=rankTutorEvidence(scored.scores,sources.map(s=>s.id));
- report.workers.tutor={...tutorInit,question:"What does Olá mean?",selected,top:sources[scored.scores.indexOf(Math.max(...scored.scores))].text,inferenceMs:Math.round(scored.inferenceMs)};
+ report.workers.tutor={...tutorInit,question,focus,questionOnlyScores:plain.scores.map(x=>+x.toFixed(3)),scores:scored.scores.map(x=>+x.toFixed(3)),questionOnlySelected:rankTutorEvidence(plain.scores,sources.map(s=>s.id)),selected,top:sources[scored.scores.indexOf(Math.max(...scored.scores))].text,inferenceMs:Math.round(scored.inferenceMs)};
  assert.deepEqual(selected,["en-pt:greeting"],"Olá answered from the greeting evidence");
 
  // 2. Speech recognition (Whisper base) on synthetic Portuguese speech.
@@ -82,7 +86,7 @@ try{
  assert(report.external["cdn.jsdelivr.net"]>0,"runtime downloaded from its public host");
  console.log("B4_HOSTED_WORKERS "+JSON.stringify(report));
  console.log("B4_HOSTED_WORKERS_PASS: tutor, speech and dialogue workers loaded through the Sponsor gateway and produced genuine inference");
-}finally{
+}catch(error){console.log("B4_HOSTED_WORKERS_PARTIAL "+JSON.stringify(report));throw error;}finally{
  await browser?.close().catch(()=>{});
  rmSync(tmp,{recursive:true,force:true});
  if(gateway.exitCode===null){gateway.kill("SIGTERM");await once(gateway,"exit");}
