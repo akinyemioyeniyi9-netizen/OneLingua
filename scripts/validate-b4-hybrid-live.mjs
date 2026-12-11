@@ -31,14 +31,17 @@ const instructionFor=l=>l==="en"?"fr":"en";
 
 if(!GROQ||!GEMINI){console.log("B4_HYBRID_BLOCKED "+JSON.stringify({groq:!!GROQ,gemini:!!GEMINI,reason:"GROQ_API_KEY and GEMINI_API_KEY GitHub Actions secrets are required for genuine provider validation"}));process.exit(1);}
 
+// Outputs rejected by OneLingua's validation are printed (synthetic test prompts only, never learner data)
+// so that each rejection reason can be inspected.
+function onReject(fn,language,engine,reason,raw){emit("rejected",{fn,language,engine,reason,raw:typeof raw==="string"?raw.slice(0,300):null});}
 // One orchestrator per provider so each provider is measured on its own; plus the default hybrid one.
 function orchestrator(only,keys={groq:GROQ,gemini:GEMINI}){
- const s=new AiOrchestrator({keys,fetch,sponsorPreview:true,log:()=>{}});
+ const s=new AiOrchestrator({keys,fetch,sponsorPreview:true,log:()=>{},onReject});
  s.config={...DEFAULT_CONFIG,geminiPermitted:true,evaluationMode:true,disabledProviders:only==="groq"?["gemini"]:only==="gemini"?["groq"]:[]};
  return s;
 }
 const groqOnly=orchestrator("groq"),geminiOnly=orchestrator("gemini"),hybrid=orchestrator(null);
-const pace={groq:7000,gemini:13000,"groq-stt":3500,"gemini-tts":31000};
+const pace={groq:7000,gemini:13000,"groq-stt":4200,"gemini-tts":31000};
 const last={};
 async function paced(key,fn){const wait=(last[key]??0)+pace[key]-Date.now();if(wait>0)await sleep(wait);last[key]=Date.now();return fn();}
 const summary=r=>r?(r.ok?{ok:true,engine:r.engine,model:r.model,latencyMs:Math.round(r.latencyMs)}:{ok:false,local:r.local,attempts:r.attempts.filter(a=>a.ms>0||["quota","timeout","rate-limit"].includes(a.outcome)).map(a=>({engine:a.engine,outcome:a.outcome,ms:Math.round(a.ms)}))}):{ok:false,invalid:true};
@@ -53,6 +56,20 @@ try{
  for(const e of Object.values(ENGINES))if(e.provider!=="local")report.models[e.id]=Object.fromEntries(e.models.map(id=>[id,(e.provider==="groq"?groqIds:geminiIds).has(id)]));
  emit("models",{groqStatus:g.status,geminiStatus:m.status,available:report.models,geminiTtsListed:[...geminiIds].filter(i=>i.includes("tts")),geminiFlashListed:[...geminiIds].filter(i=>/flash/.test(i)&&!/tts|image|live|audio/.test(i)).slice(0,20)});
 }catch(e){report.errors.push("model listing: "+e.message);}
+
+// ---------- 8a. Genuine automatic fallback (run first, while free quotas are fresh) ----------
+// (a) Primary credential rejected by the real provider → secondary provider answers.
+{const s=new AiOrchestrator({keys:{groq:"gsk_"+"invalidCredentialForFallbackTest00000000",gemini:GEMINI},fetch,sponsorPreview:true});s.config={...DEFAULT_CONFIG,geminiPermitted:true};
+ const r=await paced("gemini",()=>s.conversation({target:"fr",instruction:"en",level:"A1",topic:"food",history:[],text:"Bonjour !"},consent));
+ const row={scenario:"primary credential rejected (real Groq 401) → Gemini",...summary(r),firstAttempt:r?.attempts.find(a=>a.engine==="groq-chat")?.outcome,pass:!!r?.ok&&r.engine==="gemini-chat"};report.fallback.push(row);emit("fallback",row);}
+// (b) Both providers rejected → local engine selected.
+{const s=new AiOrchestrator({keys:{groq:"gsk_"+"invalidCredentialForFallbackTest00000000",gemini:"AIza"+"invalidCredentialForFallbackTest000000"},fetch,sponsorPreview:true});s.config={...DEFAULT_CONFIG,geminiPermitted:true};
+ const r=await s.conversation({target:"fr",instruction:"en",level:"A1",topic:"food",history:[],text:"Bonjour !"},consent);
+ const row={scenario:"both providers reject credentials (real 401/400) → on-device Qwen3",...summary(r),pass:!!r&&!r.ok&&r.local==="local-qwen3"};report.fallback.push(row);emit("fallback",row);}
+// (c) Quota protection: cap at zero → provider never called, secondary used.
+{const s=orchestrator(null);s.ledger.setCap("groq-chat",{rpm:0,rpd:0,unitsPerDay:0,unit:"tokens"});
+ const r=await paced("gemini",()=>s.conversation({target:"es",instruction:"en",level:"A1",topic:"food",history:[],text:"¡Hola!"},consent));
+ const row={scenario:"Groq daily cap reached (quota protection) → Gemini, Groq not called",...summary(r),groqSkipped:r?.attempts.some(a=>a.engine==="groq-chat"&&a.outcome==="quota"),pass:!!r?.ok&&r.engine==="gemini-chat"};report.fallback.push(row);emit("fallback",row);}
 
 // ---------- 1. Conversation in all 20 languages, each provider separately ----------
 for(const provider of ["groq","gemini"]){
@@ -92,12 +109,12 @@ for(const provider of ["gemini","groq"]){
  const s=provider==="groq"?groqOnly:geminiOnly;
  for(const target of LANGUAGES){
   const probe=ERRORS[target];
-  const cases=provider==="gemini"?[probe&&{kind:"error",text:probe[0],expect:probe[1]},{kind:"correct",text:STARTER_PHRASES[target][1]}].filter(Boolean):probe?[{kind:"error",text:probe[0],expect:probe[1]}]:[];
+  const cases=provider==="groq"?[probe&&{case:"error",text:probe[0],expect:probe[1]},{case:"correct",text:STARTER_PHRASES[target][1]}].filter(Boolean):probe?[{case:"error",text:probe[0],expect:probe[1]}]:[];
   for(const c of cases){
    const r=await paced(provider,()=>s.grammar({target,instruction:instructionFor(target),level:"A1",text:c.text,context:""},consent));
    const v=r?.ok?r.value:null;
-   const detected=v?(c.kind==="error"?v.corrected.normalize("NFC").toLowerCase().includes(c.expect.normalize("NFC").toLowerCase())&&v.issues.length>0:v.issues.length===0):null;
-   const row={provider,target,kind:c.kind,text:c.text,expected:c.expect??"unchanged",...summary(r),corrected:v?.corrected??null,issues:v?.issues??null,pass:detected,error:r?.ok?undefined:lastError(s)};
+   const detected=v?(c.case==="error"?v.corrected.normalize("NFC").toLowerCase().includes(c.expect.normalize("NFC").toLowerCase())&&v.issues.length>0:v.issues.length===0):null;
+   const row={provider,target,case:c.case,text:c.text,expected:c.expect??"unchanged",...summary(r),corrected:v?.corrected??null,issues:v?.issues??null,pass:detected,error:r?.ok?undefined:lastError(s)};
    report.grammar.push(row);emit("grammar",row);
   }
  }
@@ -166,19 +183,7 @@ for(const [lang,said,target] of [["fr",STARTER_PHRASES.fr[1],STARTER_PHRASES.fr[
  report.pronunciation.push(row);emit("pronunciation",row);
 }
 
-// ---------- 8. Genuine automatic fallback ----------
-// (a) Primary credential rejected by the real provider → secondary provider answers.
-{const s=new AiOrchestrator({keys:{groq:"gsk_"+"invalidCredentialForFallbackTest00000000",gemini:GEMINI},fetch,sponsorPreview:true});s.config={...DEFAULT_CONFIG,geminiPermitted:true};
- const r=await paced("gemini",()=>s.conversation({target:"fr",instruction:"en",level:"A1",topic:"food",history:[],text:"Bonjour !"},consent));
- const row={scenario:"primary credential rejected (real Groq 401) → Gemini",...summary(r),firstAttempt:r?.attempts.find(a=>a.engine==="groq-chat")?.outcome,pass:!!r?.ok&&r.engine==="gemini-chat"};report.fallback.push(row);emit("fallback",row);}
-// (b) Both providers rejected → local engine selected.
-{const s=new AiOrchestrator({keys:{groq:"gsk_"+"invalidCredentialForFallbackTest00000000",gemini:"AIza"+"invalidCredentialForFallbackTest000000"},fetch,sponsorPreview:true});s.config={...DEFAULT_CONFIG,geminiPermitted:true};
- const r=await s.conversation({target:"fr",instruction:"en",level:"A1",topic:"food",history:[],text:"Bonjour !"},consent);
- const row={scenario:"both providers reject credentials (real 401/400) → on-device Qwen3",...summary(r),pass:!!r&&!r.ok&&r.local==="local-qwen3"};report.fallback.push(row);emit("fallback",row);}
-// (c) Quota protection: cap at zero → provider never called, secondary used.
-{const s=orchestrator(null);s.ledger.setCap("groq-chat",{rpm:0,rpd:0,unitsPerDay:0,unit:"tokens"});
- const r=await paced("gemini",()=>s.conversation({target:"es",instruction:"en",level:"A1",topic:"food",history:[],text:"¡Hola!"},consent));
- const row={scenario:"Groq daily cap reached (quota protection) → Gemini, Groq not called",...summary(r),groqSkipped:r?.attempts.some(a=>a.engine==="groq-chat"&&a.outcome==="quota"),pass:!!r?.ok&&r.engine==="gemini-chat"};report.fallback.push(row);emit("fallback",row);}
+// ---------- 8b. Genuine automatic fallback (needs Igbo audio from section 6) ----------
 // (d) Unsupported language: Igbo recognition skips Groq Whisper and uses Gemini audio.
 if(ttsAudio.ig){const w=decodeWav(ttsAudio.ig),pcm=resampleLinear(w.samples,w.sampleRate,16000);
  const r=await paced("gemini",()=>hybrid.transcribe({wav:floatToWav(pcm.subarray(0,16000*19),16000),language:"ig"},consent));

@@ -17,7 +17,9 @@ import {
 } from "./b4-ai-prompts.ts";
 import {groqChat, groqTranscribe, groqSpeech, geminiChat, geminiGenerate, geminiSpeech, ProviderError, validLearnerWav, wavSeconds, toBase64, type Fetch} from "./b4-ai-providers.ts";
 
-export type Attempt = {engine: EngineId; model: string; outcome: "ok" | "rejected" | ProviderError["kind"] | SkipReason; ms: number};
+export type Attempt = {engine: EngineId; model: string; outcome: "ok" | "rejected" | ProviderError["kind"] | SkipReason; ms: number; reason?: string};
+/** An attempt's output failed validation; `reason` names the check (never the content). */
+export type Rejection = {rejected: string; raw?: string};
 export type RunResult<T> =
   | {ok: true; value: T; engine: EngineId; model: string; status: Capability["status"]; latencyMs: number; attempts: Attempt[]}
   | {ok: false; local: EngineId | null; attempts: Attempt[]; latencyMs: number};
@@ -33,6 +35,8 @@ export type ServiceOptions = {
   log?: (line: string) => void;
   capability?: (engine: EngineId, language: Language, fn: AiFunction) => Capability;
   voices?: {gemini?: string; groqEnglish?: string; groqArabic?: string};
+  /** Engineering diagnostics for the live validation script only; never wired in the server. */
+  onReject?: (fn: AiFunction, language: Language, engine: EngineId, reason: string, raw?: string) => void;
   /** Test hook: shorter per-attempt timeouts and overall deadline. */
   timeouts?: {chat?: number; stt?: number; tts?: number; deadline?: number};
 };
@@ -54,7 +58,7 @@ export class AiOrchestrator {
   capability(engine: EngineId, language: Language, fn: AiFunction): Capability {return this.opts.capability ? this.opts.capability(engine, language, fn) : baseCapability(engine, language);}
 
   // ---------- core chain ----------
-  async run<T>(fn: AiFunction, language: Language, consent: Consent, attempt: (c: Candidate, signal: AbortSignal, timeoutMs: number) => Promise<{value: T; units: number} | null>,
+  async run<T>(fn: AiFunction, language: Language, consent: Consent, attempt: (c: Candidate, signal: AbortSignal, timeoutMs: number) => Promise<{value: T; units: number} | Rejection | null>,
     expectedUnits: (c: Candidate) => number, tried: readonly EngineId[] = []): Promise<RunResult<T>> {
     const start = this.now(), attempts: Attempt[] = [];
     const sel = selectRoute(fn, language, {
@@ -75,7 +79,13 @@ export class AiOrchestrator {
         const out = await attempt(c, deadline, remaining);
         const ms = this.now() - t0; m.latencies.push(ms); if (m.latencies.length > 200) m.latencies.shift();
         this.breaker.success(key);
-        if (!out) {m.rejected++; attempts.push({engine: c.engine, model: c.model, outcome: "rejected", ms}); this.record(fn, language, c.engine, c.model, "rejected", ms); continue;}
+        if (!out || "rejected" in out) {
+          const reason = out ? out.rejected : "invalid-output";
+          m.rejected++; attempts.push({engine: c.engine, model: c.model, outcome: "rejected", ms, reason}); this.record(fn, language, c.engine, c.model, "rejected", ms, reason);
+          // Engineering diagnostics hook (live validation only): sees provider output for synthetic test prompts.
+          this.opts.onReject?.(fn, language, c.engine, reason, out && "raw" in out ? out.raw : undefined);
+          continue;
+        }
         this.ledger.settle(c.engine, c.model, units, out.units || units);
         m.ok++; m.lastOkAt = new Date(this.now()).toISOString();
         attempts.push({engine: c.engine, model: c.model, outcome: "ok", ms});
@@ -112,7 +122,7 @@ export class AiOrchestrator {
     return this.run<string>("conversation", req.target, consent, async (c, signal, ms) => {
       const r = await this.chat(c, messages, 160, signal, ms);
       const checked = checkConversationReply(r.text, req.target, req.history);
-      return checked.ok ? {value: checked.text, units: r.units} : null;
+      return checked.ok ? {value: checked.text, units: r.units} : {rejected: checked.reason, raw: r.text};
     }, () => size + 420);
   }
 
@@ -123,7 +133,7 @@ export class AiOrchestrator {
     return this.run<GrammarResult>("grammar", req.target, consent, async (c, signal, ms) => {
       const r = await this.chat(c, messages, 400, signal, ms, true);
       const checked = checkGrammarReply(r.text, req.target, req.instruction, req.text);
-      return checked ? {value: checked, units: r.units} : null;
+      return checked ? {value: checked, units: r.units} : {rejected: "grammar-validation", raw: r.text};
     }, () => size + 660);
   }
 
@@ -134,7 +144,7 @@ export class AiOrchestrator {
     return this.run<Understanding>("understanding", req.target, consent, async (c, signal, ms) => {
       const r = await this.chat(c, messages, 300, signal, ms, true);
       const checked = checkUnderstanding(r.text, req.instruction);
-      return checked ? {value: checked, units: r.units} : null;
+      return checked ? {value: checked, units: r.units} : {rejected: "understanding-validation", raw: r.text};
     }, () => size + 560);
   }
 
@@ -155,19 +165,21 @@ export class AiOrchestrator {
   transcribe(req: {wav: Uint8Array; language: Language}, consent: Consent) {
     if (!validLearnerWav(req.wav) || !LANGUAGES.includes(req.language)) return null;
     const seconds = Math.ceil(wavSeconds(req.wav));
+    // Groq meters audio with a 10-second minimum per request; reserve accordingly.
+    const audioUnits = (c: Candidate) => c.engine === "groq-stt" ? Math.max(10, seconds) : seconds;
     return this.run<{text: string; noSpeech: number | null}>("recognition", req.language, consent, async (c, signal, ms) => {
       const t = Math.min(this.t.stt, ms);
       if (c.engine === "groq-stt") {
         const r = await groqTranscribe(this.opts.fetch, this.key("groq"), c.model, req.wav, req.language, {timeoutMs: t, signal});
         const checked = checkTranscript(r.text, req.language);
-        if (!checked.ok) return checked.reason === "empty" ? {value: {text: "", noSpeech: r.noSpeech}, units: r.units} : null;
-        return {value: {text: checked.text, noSpeech: r.noSpeech}, units: r.units};
+        if (!checked.ok) return checked.reason === "empty" ? {value: {text: "", noSpeech: r.noSpeech}, units: r.units} : {rejected: "transcript-" + checked.reason, raw: r.text};
+        return {value: {text: checked.text, noSpeech: r.noSpeech}, units: Math.max(10, r.units)};
       }
       const r = await geminiGenerate(this.opts.fetch, this.key("gemini"), c.model, transcriptionInstruction(req.language), [{inlineData: {mimeType: "audio/wav", data: toBase64(req.wav)}}], {maxTokens: 200, temperature: 0, timeoutMs: t, signal});
       const checked = checkTranscript(r.text, req.language);
-      if (!checked.ok) return checked.reason === "empty" ? {value: {text: "", noSpeech: null}, units: seconds} : null;
+      if (!checked.ok) return checked.reason === "empty" ? {value: {text: "", noSpeech: null}, units: seconds} : {rejected: "transcript-" + checked.reason, raw: r.text};
       return {value: {text: checked.text, noSpeech: null}, units: seconds};
-    }, () => seconds);
+    }, audioUnits);
   }
 
   async synthesize(req: {text: string; language: Language; curriculum: boolean}, consent: Consent) {
@@ -202,7 +214,7 @@ export class AiOrchestrator {
       }
       const r = await geminiGenerate(this.opts.fetch, this.key("gemini"), c.model, instruction, [{inlineData: {mimeType: "audio/wav", data: toBase64(req.wav)}}], {maxTokens: 500, json: true, temperature: 0.2, timeoutMs: t, signal});
       const checked = checkPronunciation(r.text, req.target, req.instruction, req.phrase);
-      return checked ? {value: {kind: "feedback", feedback: checked}, units: seconds} : null;
+      return checked ? {value: {kind: "feedback", feedback: checked}, units: seconds} : {rejected: "pronunciation-validation", raw: r.text};
     }, () => seconds);
   }
 

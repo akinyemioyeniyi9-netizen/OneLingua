@@ -23,9 +23,9 @@ export type Engine = {
 // model qualification register). Live availability is re-checked by the hosted validation job.
 export const ENGINES: Readonly<Record<EngineId, Engine>> = Object.freeze({
   "groq-chat": {id: "groq-chat", provider: "groq", label: "Groq chat", sends: "text", models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]},
-  "gemini-chat": {id: "gemini-chat", provider: "gemini", label: "Gemini chat", sends: "text", models: ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-3-flash-preview", "gemini-2.5-flash"]},
+  "gemini-chat": {id: "gemini-chat", provider: "gemini", label: "Gemini chat", sends: "text", models: ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3-flash-preview", "gemini-2.5-flash"]},
   "groq-stt": {id: "groq-stt", provider: "groq", label: "Groq Whisper", sends: "audio", models: ["whisper-large-v3", "whisper-large-v3-turbo"]},
-  "gemini-audio": {id: "gemini-audio", provider: "gemini", label: "Gemini audio understanding", sends: "audio", models: ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash"]},
+  "gemini-audio": {id: "gemini-audio", provider: "gemini", label: "Gemini audio understanding", sends: "audio", models: ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash"]},
   "gemini-tts": {id: "gemini-tts", provider: "gemini", label: "Gemini speech synthesis", sends: "text", models: ["gemini-3.1-flash-tts-preview", "gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"]},
   "groq-tts": {id: "groq-tts", provider: "groq", label: "Groq Orpheus speech synthesis", sends: "text", models: ["canopylabs/orpheus-v1-english", "canopylabs/orpheus-arabic-saudi"]},
   "local-qwen3": {id: "local-qwen3", provider: "local", label: "On-device Qwen3 0.6B", sends: "none", models: ["onnx-community/Qwen3-0.6B-ONNX@da14531"]},
@@ -38,13 +38,16 @@ export const ENGINES: Readonly<Record<EngineId, Engine>> = Object.freeze({
 });
 
 /** Default routes in priority order. Deviations from the mandate's initial table are justified in
- * docs/engineering/b4-hybrid-ai-orchestration.md §4 (Groq TTS is limited to English and Arabic;
- * voice conversation is composed from the recognition, conversation and synthesis routes). */
+ * docs/engineering/b4-hybrid-ai-orchestration.md §4 with live evidence (CI run 48825107599):
+ * Gemini's free tier allowed about 20 requests per model per day and gemini-3.5-flash timed out at
+ * 12 s on several languages, while Groq answered every grammar and understanding probe in under
+ * a second, so Groq is primary for grammar, understanding and the tutor's provider step. Groq TTS
+ * is limited to English and Arabic; voice conversation is composed from the other routes. */
 export const DEFAULT_ROUTES: Readonly<Record<AiFunction, readonly EngineId[]>> = Object.freeze({
   conversation: ["groq-chat", "gemini-chat", "local-qwen3"],
-  understanding: ["gemini-chat", "groq-chat", "local-qwen3"],
-  grammar: ["gemini-chat", "groq-chat", "local-rules"],
-  tutor: ["local-minilm", "gemini-chat", "local-curriculum"],
+  understanding: ["groq-chat", "gemini-chat", "local-qwen3"],
+  grammar: ["groq-chat", "gemini-chat", "local-rules"],
+  tutor: ["local-minilm", "groq-chat", "gemini-chat", "local-curriculum"],
   recognition: ["groq-stt", "gemini-audio", "local-whisper"],
   synthesis: ["gemini-tts", "groq-tts", "local-device-voice"],
   voice: ["groq-stt", "groq-chat", "gemini-tts", "gemini-audio", "gemini-chat", "local-whisper", "local-qwen3", "local-device-voice"],
@@ -152,7 +155,8 @@ export type Selection = {candidates: Candidate[]; skipped: {engine: EngineId; re
 export function selectRoute(fn: AiFunction, language: Language, ctx: SelectionContext): Selection {
   const candidates: Candidate[] = [], skipped: Selection["skipped"] = [];
   for (const id of routeFor(fn, language, ctx.config)) {
-    const engine = ENGINES[id], model = modelFor(id, ctx.config);
+    const engine = ENGINES[id];
+    let model = modelFor(id, ctx.config);
     const cap = ctx.capability(id, language, fn);
     const skip = (reason: SkipReason) => skipped.push({engine: id, reason});
     if (cap.status === "unsupported") {skip("unsupported-language"); continue;}
@@ -163,8 +167,12 @@ export function selectRoute(fn: AiFunction, language: Language, ctx: SelectionCo
       if (engine.provider === "gemini" && !ctx.config.geminiPermitted) {skip("provider-terms"); continue;}
       if (cap.status === "provisional" && !ctx.config.evaluationMode) {skip("unqualified"); continue;}
       if (cap.status === "restricted") {skip("unqualified"); continue;}
-      if (ctx.circuitOpen(id, model)) {skip("circuit-open"); continue;}
-      if (!ctx.quotaAvailable(id, model)) {skip("quota"); continue;}
+      // Model-level fallback: free quotas are per model, so when the preferred model is exhausted or
+      // its circuit is open the next listed model of the same engine is used (same provider, same terms).
+      const models = [model, ...engine.models.filter((m) => m !== model)];
+      const usable = models.find((m) => !ctx.circuitOpen(id, m) && ctx.quotaAvailable(id, m));
+      if (!usable) {skip(models.every((m) => ctx.circuitOpen(id, m)) ? "circuit-open" : "quota"); continue;}
+      model = usable;
     }
     candidates.push({engine: id, model, provider: engine.provider, status: cap.status});
   }
@@ -194,12 +202,14 @@ export class QuotaLedger {
   private minute = new Map<string, number[]>();
   private day = new Map<string, {day: string; requests: number; units: number}>();
   private caps = new Map<string, QuotaCap>();
+  private engineOf = new Map<string, EngineId>();
   private now: () => number;
   constructor(now: () => number = Date.now) {
     this.now = now;
     for (const [k, v] of Object.entries(FREE_TIER_CEILINGS)) this.caps.set(k, {...v});
   }
-  static key(engine: EngineId, model: string) {return engine + "|" + model;}
+  /** Providers meter free quota per model, so engines that share a model share its counters. */
+  static key(_engine: EngineId, model: string) {return model;}
   cap(engine: EngineId): QuotaCap | null {return this.caps.get(engine) ?? null;}
   setCap(engine: EngineId, cap: QuotaCap): boolean {
     const ceiling = FREE_TIER_CEILINGS[engine];
@@ -223,6 +233,7 @@ export class QuotaLedger {
   /** Reserve before calling, so concurrent requests cannot overshoot. */
   reserve(engine: EngineId, model: string, expectedUnits = 0): boolean {
     if (!this.available(engine, model, expectedUnits)) return false;
+    this.engineOf.set(model, engine);
     const key = QuotaLedger.key(engine, model);
     this.recent(key).push(this.now()); const d = this.dayUsage(key); d.requests++; d.units += expectedUnits; return true;
   }
@@ -234,7 +245,7 @@ export class QuotaLedger {
   exhaust(engine: EngineId, model: string) {const cap = this.caps.get(engine); if (cap) this.dayUsage(QuotaLedger.key(engine, model)).requests = cap.rpd;}
   snapshot() {
     const out: {engine: string; model: string; requestsToday: number; unitsToday: number; lastMinute: number}[] = [];
-    for (const [key, d] of this.day) {const [engine, model] = key.split("|"); if (d.day === this.today()) out.push({engine, model, requestsToday: d.requests, unitsToday: d.units, lastMinute: this.recent(key).length});}
+    for (const [model, d] of this.day) if (d.day === this.today()) out.push({engine: this.engineOf.get(model) ?? "", model, requestsToday: d.requests, unitsToday: d.units, lastMinute: this.recent(model).length});
     return {caps: Object.fromEntries(this.caps), usage: out, day: this.today()};
   }
 }

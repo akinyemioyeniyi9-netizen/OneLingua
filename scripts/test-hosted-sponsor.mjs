@@ -191,13 +191,16 @@ try{
     context.off("response",onResponse);
     if(liveAi){
      // B4 PR #17 hosted UI journey: explicit consent, then a typed turn answered by the cloud route.
+     // The gateway accepts mutations only from the deployed Sponsor origin; this local browser runs on
+     // 127.0.0.1, so the test presents the deployed origin exactly as Render's browser requests would.
+     await page.route("**/api/ai",route=>route.continue({headers:{...route.request().headers(),origin:env.ONELINGUA_SPONSOR_ORIGIN}}));
      const panel=page.locator("article.b4-cloud-consent");await panel.getByRole("checkbox").first().check();
      const conv=page.locator("article.b4-conversation");await conv.getByLabel("Your message").fill("Olá! Eu gosto de café.");
      const t0=Date.now();await conv.getByRole("button",{name:"Send",exact:true}).click();
      await conv.locator("li.b4-partner").first().waitFor({timeout:45000});
      const partner=await conv.locator("li.b4-partner").first().innerText(),meta=await conv.locator("p small").last().innerText().catch(()=>"");
      console.log("B4_HOSTED_AI_UI "+JSON.stringify({partner,meta,wallMs:Date.now()-t0}));
-     assert.match(partner+" "+meta,/Groq|Gemini/);
+     assert.match(partner+" "+meta,/Groq|Gemini/);await page.unroute("**/api/ai");
     }
    }
    await json("/api/account",200,{cookie,body:{action:"preferences",preferences}});
