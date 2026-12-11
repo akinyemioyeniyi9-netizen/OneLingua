@@ -16,15 +16,22 @@ export const FAKE_MIC_WAV=join(dir,"fake-mic.wav");
 export async function useFakeMicrophone(page:Page,browserName:string){
  if(browserName==="chromium")return;
  await page.addInitScript((b64:string)=>{
-  const md=navigator.mediaDevices;if(!md)return;const original=md.getUserMedia.bind(md);
-  md.getUserMedia=async(c?:MediaStreamConstraints)=>{
-   if(!c||!c.audio)return original(c);
+  // Patched on the prototype: WebKit creates navigator.mediaDevices lazily, so an instance override
+  // made before page scripts run is not seen by the page.
+  const proto=(window as unknown as {MediaDevices?:{prototype:MediaDevices}}).MediaDevices?.prototype;if(!proto)return;
+  const original=proto.getUserMedia,enumerate=proto.enumerateDevices;
+  proto.getUserMedia=async function(this:MediaDevices,c?:MediaStreamConstraints){
+   if(!c||!c.audio)return original.call(this,c);
    const bytes=Uint8Array.from(atob(b64),ch=>ch.charCodeAt(0));
-   const ctx=new AudioContext();await ctx.resume().catch(()=>{});
+   const ctx=new AudioContext();void ctx.resume().catch(()=>{});
    const buf=await ctx.decodeAudioData(bytes.buffer.slice(0));
    const src=ctx.createBufferSource();src.buffer=buf;src.loop=true;
    const dest=ctx.createMediaStreamDestination();src.connect(dest);src.start();
    return dest.stream;
+  };
+  proto.enumerateDevices=async function(this:MediaDevices){
+   const list=enumerate?await enumerate.call(this).catch(()=>[] as MediaDeviceInfo[]):[];
+   return list.some(d=>d.kind==="audioinput"&&d.deviceId)?list:[...list,{deviceId:"synthetic-mic",groupId:"synthetic",kind:"audioinput",label:"Synthetic test microphone",toJSON(){return this;}} as MediaDeviceInfo];
   };
  },readFileSync(FAKE_MIC_WAV).toString("base64"));
 }

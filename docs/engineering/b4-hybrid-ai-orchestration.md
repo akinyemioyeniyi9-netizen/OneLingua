@@ -184,4 +184,28 @@ point here. Status words: Done (implemented and tested), Partial, Open.
 | Real learner speech (all languages; Yoruba, Hausa, Igbo especially) | Open; CI uses synthetic speech | Sponsor UAT, independent |
 | Scientific validation of pronunciation scoring | Open | Independent |
 | Regulatory and licence review | Open | Legal |
-| Firefox and WebKit | Open | Engineering |
+| Firefox and WebKit | See section 8 and the cross-browser CI job | Engineering |
+
+### 10a. Deferred: Igbo, Hausa and Yorùbá (Sponsor decision, 11 December 2026)
+
+The Sponsor deferred the outstanding engineering and qualification gaps for these three languages.
+They stay in the approved 20-language catalogue and keep all existing working functionality: the
+on-device paths from PR #15, the cloud routes that already work, and automatic fallback. Nothing in
+routing was removed for them. These gates must be closed before any of the affected capabilities is
+called qualified for these languages.
+
+| ID | Language | Capability | Current state and evidence | To resolve |
+|---|---|---|---|---|
+| DEF-YO-1 | Yorùbá | Speech synthesis | No Gemini TTS voice; Groq Orpheus English/Arabic only. Device voices only. | Find a free-tier or licensed Yorùbá voice; qualify with native-speaker review. |
+| DEF-YO-2 | Yorùbá | Grammar (Groq) | Restricted: flagged the correct "Ẹ ṣe" as wrong (run 48830696771). Gemini then deterministic rules used. | Native-speaker probe set; tone-mark-aware validation. |
+| DEF-YO-3 | Yorùbá | Speech recognition, pronunciation | Whisper lists Yorùbá but no usable synthetic test speech exists (no espeak-ng voice); untested. | Recorded native speech set; CER threshold agreed with reviewers. |
+| DEF-HA-1 | Hausa | Speech synthesis | Gemini TTS round trip CER 0 in one run, 1.0 in another; inconsistent. | Repeat with native review of the audio itself, not only a Whisper round trip. |
+| DEF-HA-2 | Hausa | Speech recognition, pronunciation | No espeak-ng voice; Whisper Hausa accuracy unmeasured. | Recorded native speech set. |
+| DEF-HA-3 | Hausa | Grammar, understanding | No seeded-error or understanding probes run. | Native-speaker probe set. |
+| DEF-IG-1 | Igbo | Speech recognition | Not a Whisper language (Groq and on-device). Gemini audio heard "Talo" for "Daalụ" (run 48830696771). | A qualified Igbo recogniser, or Gemini audio with native-speech evidence. |
+| DEF-IG-2 | Igbo | Speech synthesis | Gemini TTS round trip CER 0.6 (run 48840097185, recognised by Gemini audio). | Native review of the audio. |
+| DEF-IG-3 | Igbo | Pronunciation, grammar, understanding | Untested. | Native-speaker probe sets and recordings. |
+| DEF-YHI-4 | All three | Real learner speech, linguistic review | Open (also open for the other 17). | Sponsor UAT and independent reviewers. |
+
+Conversation for all three is validated on Groq (and Gemini for Hausa and Igbo) and stays available.
+

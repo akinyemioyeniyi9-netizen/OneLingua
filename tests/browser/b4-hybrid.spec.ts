@@ -7,14 +7,16 @@ import {randomBytes} from "node:crypto";
 // provider calls are validated by scripts/validate-b4-hybrid-live.mjs and the hosted Sponsor test.
 const origin="http://127.0.0.1:3000";
 
-test("B4-DEF-004: microphone is permitted on every entry page of the client-routed site",async({page,request})=>{
+test("B4-DEF-004: microphone is permitted on every entry page of the client-routed site",async({page,request,browserName})=>{
  for(const path of ["/signin","/register","/recover","/about","/","/speak"]){
   const r=await request.get(path);expect(r.headers()["permissions-policy"],path).toBe("camera=(), microphone=(self), geolocation=()");
  }
  // Defect reproduction path: entering at /signin and then using the microphone in the same document.
  await page.goto("/signin");
  const outcome=await page.evaluate(async()=>{try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());return "granted";}catch(e){return (e as DOMException).name;}});
- expect(outcome).toBe("granted");
+ // Playwright's Linux WebKit has no capture device, so it can only show that the policy does not
+ // block the request: a policy block is NotAllowedError, a missing device is NotFound/Overconstrained.
+ if(browserName==="webkit")expect(["granted","NotFoundError","OverconstrainedError"]).toContain(outcome);else expect(outcome).toBe("granted");
 });
 
 test("B4 hybrid AI endpoints require a session and consent; AI administration requires an administrator",async({request})=>{

@@ -1,5 +1,5 @@
-import {test,expect} from "@playwright/test";
-test("B3 local-only downloadable synthetic pack reopens offline and can be removed",async({page,context,request})=>{
+import {test,expect} from "@playwright/test";import {offlineReload} from "./offline.ts";
+test("B3 local-only downloadable synthetic pack reopens offline and can be removed",async({page,context,request,browserName})=>{
  const path="/engineering/offline/pack";
  expect((await request.get(path+"?other=1")).status()).toBe(404);
  await page.goto(path);
@@ -11,7 +11,7 @@ test("B3 local-only downloadable synthetic pack reopens offline and can be remov
  await page.screenshot({path:"test-results/b3-offline.png",fullPage:true});
  await context.setOffline(true);
  try{
- await page.reload();await expect(page.getByRole("heading",{name:"Offline engineering pack"})).toBeVisible();
+ await offlineReload(page,browserName);await expect(page.getByRole("heading",{name:"Offline engineering pack"})).toBeVisible();
  await page.getByLabel("Recall token").fill("LUMA-7");await page.getByRole("button",{name:"Check offline answer"}).click();await expect(page.getByText("Correct synthetic token.")).toBeVisible();
  }finally{await context.setOffline(false);}
  await page.getByRole("button",{name:"Remove offline pack"}).click();await expect(page.getByText("Offline pack removed.")).toBeVisible();
