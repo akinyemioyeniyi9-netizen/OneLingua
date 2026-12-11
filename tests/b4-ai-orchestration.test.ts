@@ -224,3 +224,7 @@ test("grammar explanations may quote target-language words (live run 48830696771
  assert.equal(g("助詞「が」は不要です。"),null);
  assert.equal(checkGrammarReply(JSON.stringify({corrected:"J'ai faim.",issues:[{original:"Je ai",correction:"J'ai",explanation:"On écrit J'ai devant une voyelle, pas Je ai."}]}),"fr","en","Je ai faim."),null);
 });
+test("valid Hausa reply rejected in live run 48840097185 is identified as Hausa",()=>{
+ assert.equal(languageCheck("Sannu, ya ya kake? Menene sunanka?","ha"),"match");
+ assert.notEqual(languageCheck("Habari yako? Jina lako nani?","ha"),"match");
+});

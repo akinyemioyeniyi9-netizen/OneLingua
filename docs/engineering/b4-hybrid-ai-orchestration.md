@@ -131,7 +131,7 @@ linguistic validation. The machine-readable source is `packages/domain/src/b4-ai
 | hi | Q | Q | P (no error probe) | P | Q | P (synthetic audio poor) | P | Q | U |
 | yo | Q | P (503) | R (false positive) | P | Q | P (no audio test) | P | U (device voice) | U |
 | sw | Q | Q | P (no error probe) | P | Q | Q | P (timeout) | Q | U |
-| ha | P (one rejection) | Q | P (no error probe) | P | P | P (no espeak voice) | P | P (round trip failed) | U |
+| ha | P (valid replies rejected by language check; fixed in 3rd commit, awaiting live rerun) | Q | P (no error probe) | P | P | P (no espeak voice) | P | P (round trip failed) | U |
 | ig | Q | Q | P (no error probe) | P | P | U | P (heard "Talo" for "Daalụ") | P | U |
 | ru | Q | Q | Q | Q | P | Q | P | P | U |
 | tr | Q | Q | Q | Q | P | Q | P | P | U |
