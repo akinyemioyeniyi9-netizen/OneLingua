@@ -356,3 +356,15 @@ How to work on it:
 - Gemini free quotas are per model and small; they reset at midnight Pacific time. Run the live job
   sparingly. A 429 or 503 from Gemini is recorded as evidence, not hidden.
 - New files under `apps/web/public` still need a gateway allowlist rule (see section 15 gotcha).
+- Live job scopes: every push runs `smoke` (a short subset). A full 17-language qualification is a
+  manual dispatch: `gh api -X POST repos/<owner>/<repo>/actions/workflows/b1-foundation.yml/dispatches
+  -f ref=<branch> -f 'inputs[live_scope]=qualify' -f 'inputs[only]=live'`. Optional
+  `inputs[tts_langs]=ar,pt` limits synthesis to listed languages so a run can finish after a quota
+  refusal; `inputs[only]=browsers` runs only the cross-browser job.
+- Cross-browser job "Cross-browser Validation (Firefox, WebKit)": runs the Playwright suites in
+  Firefox and WebKit with a PulseAudio null sink and Mesa llvmpipe. The main job runs Chromium only
+  (`--project=chromium`; the `=` matters). Firefox and WebKit cannot be downloaded in the cloud
+  container, so they only run in CI. Browser-specific paths live in `tests/browser/capabilities.ts`
+  and `tests/browser/fake-mic.ts`, and each one adds a test annotation.
+- Igbo, Hausa and Yorùbá gaps are deferred by the Sponsor (architecture doc section 10a); the live
+  qualify scope skips them and their register entries must not be changed without new evidence.

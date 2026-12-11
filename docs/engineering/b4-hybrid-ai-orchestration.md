@@ -111,38 +111,76 @@ Raw evidence lines are kept in `docs/engineering/evidence/`.
 
 ## 8. 20-language qualification matrix
 
-"Q" means engineering-qualified from live runs on synthetic input (self-audit). "P" means provisional:
-it may be used in evaluation mode but has no passing live evidence yet. "R" means restricted (not
-used). "U" means unsupported. "L" means only the on-device route. None of this is independent
-linguistic validation. The machine-readable source is `packages/domain/src/b4-ai-qualification.ts`.
+"Q" means engineering-qualified from live provider runs on synthetic input (self-audit). "P" means
+provisional: it may be used in evaluation mode or as a fallback but has no passing live evidence yet.
+"R" means restricted (removed from the route for that language). "U" means unsupported. None of this
+is independent linguistic validation. The machine-readable source, with the run that backs each entry,
+is `packages/domain/src/b4-ai-qualification.ts`; the raw evidence is in `docs/engineering/evidence/`.
 
-| Language | Conversation Groq | Conversation Gemini | Grammar Groq | Grammar Gemini | Understanding Groq | Recognition Groq | Recognition Gemini | Synthesis Gemini | Synthesis Groq |
-|---|---|---|---|---|---|---|---|---|---|
-| en | Q | Q | Q | Q | P | Q | P | P | P (terms) |
-| fr | Q | Q | Q | Q | Q | Q | P (timeout) | Q | U |
-| es | Q | Q | Q | Q | P | Q | P | P | U |
-| de | Q | Q | Q | Q | P | Q | P | P | U |
-| pt | Q | Q | Q | Q | P | Q | P | P (hosted timeout) | U |
-| it | Q | Q | Q | P (503) | P | Q | P | P | U |
-| zh | Q | Q | Q | Q | P | P (synthetic audio unusable) | P | P | U |
-| ja | Q | Q | Q | Q | Q | Q | P | Q | U |
-| ko | Q | Q | Q | Q | P | Q | P | P | U |
-| ar | Q | Q | P (no error probe) | P | Q | P (CER 0.2) | P (timeout) | P | P (terms) |
-| hi | Q | Q | P (no error probe) | P | Q | P (synthetic audio poor) | P | Q | U |
-| yo | Q | P (503) | R (false positive) | P | Q | P (no audio test) | P | U (device voice) | U |
-| sw | Q | Q | P (no error probe) | P | Q | Q | P (timeout) | Q | U |
-| ha | Q (after language check fix, run 48844437676) | Q | P (no error probe) | P | P | P (no espeak voice) | P | P (round trip failed) | U |
-| ig | Q | Q | P (no error probe) | P | P | U | P (heard "Talo" for "Daalụ") | P | U |
-| ru | Q | Q | Q | Q | P | Q | P | P | U |
-| tr | Q | Q | Q | Q | P | Q | P | P | U |
-| nl | Q | Q | Q | P (503) | P | Q | P | P | U |
-| pl | Q | Q | Q | Q | P | Q | P | P | U |
-| ro | Q | Q | P (missed error) | Q | P | Q | P | P | U |
+### 8a. The 17 languages in scope
+
+Evidence: qualification runs 48858998516 and 48866681747 (dispatched with `live_scope=qualify`, every
+capability and both providers per language). Pass rules are in `scripts/validate-b4-hybrid-live.mjs`:
+grammar must correct the seeded error and leave a correct sentence unchanged; understanding must gloss
+an invitation sentence with the right meaning; recognition and synthesis round trips must reach a
+character error rate of 0.25 or less; pronunciation must hear a matching phrase correctly and detect a
+different phrase as different.
+
+| Lang | Conv. Groq | Conv. Gemini | Grammar Groq | Grammar Gemini | Underst. Groq | Underst. Gemini | Tutor Groq | Tutor Gemini | Recog. Groq | Recog. Gemini | Pronunciation | Synth. Gemini | Synth. Groq |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| en | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | P (terms) |
+| fr | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | U |
+| es | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | U |
+| de | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | U |
+| pt | Q | Q | Q | Q | Q | Q | Q | Q | Q | P (fallback only; no pass yet) | P (espeak audio; natural-audio run pending) | Q | U |
+| it | Q | Q | Q | Q | Q | Q | Q | Q | Q | P (fallback only; no pass yet) | Q | Q | U |
+| zh | Q | Q | Q | Q | Q | Q | Q | Q | Q | P (fallback only; no pass yet) | P (no espeak voice for the mismatch case) | Q | U |
+| ja | Q | Q | Q | Q | Q | Q | Q | Q | Q | P (fallback only; no pass yet) | Q | Q | U |
+| ko | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | U |
+| ar | Q | Q | Q | R | Q | Q | Q | Q | P (espeak audio unintelligible; natural-audio run pending) | P (natural-audio run pending) | P (natural-audio run pending) | P (free quota 429 in both runs; run pending) | P (terms) |
+| hi | Q | Q | R | R | Q | Q | Q | Q | Q | Q | P (no espeak voice for the mismatch case) | Q | U |
+| sw | Q | Q | Q | Q | Q | Q | Q | Q | Q | P (fallback only; no pass yet) | Q | Q | U |
+| ru | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | U |
+| tr | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | U |
+| nl | Q | Q | Q | Q | Q | Q | Q | Q | Q | P (fallback only; no pass yet) | Q | Q | U |
+| pl | Q | Q | Q | Q | Q | Q | Q | Q | Q | P (fallback only; no pass yet) | Q | Q | U |
+| ro | Q | Q | R | Q | Q | Q | Q | Q | Q | P (fallback only; no pass yet) | Q | Q | U |
+
+Notes:
+- Restricted entries keep the other provider in the route. Romanian grammar uses Gemini, Arabic grammar
+  uses Groq. Hindi grammar missed the seeded agreement error ("रहा हैं") on both providers in both runs,
+  so neither is used; the grammar prompt now asks for explicit subject-verb agreement checks and the
+  next qualification run retests it (gate G-HI-GRAM in section 10).
+- Portuguese, Arabic and Swahili espeak-ng speech is not intelligible to either recogniser (Whisper heard
+  "Pode ver, pediu?" for "Pode repetir?"). Portuguese and Swahili recognition are qualified on natural
+  Gemini TTS speech (synthesis round trip, CER 0). Arabic needs a natural-audio run (gate G-AR-SPEECH).
+- Gemini audio is a fallback after Groq Whisper. Where it is "P" it either returned 503 "high demand"
+  in both runs or failed on espeak audio; it is never the primary recogniser.
+- Gemini TTS free quota allows about 10 requests a day per model, so a full run cannot synthesise all
+  17 languages. The register combines both runs; Arabic got 429 in both.
+- Groq Orpheus (English and Arabic only) returns HTTP 400 until the organisation admin accepts its terms.
+
+### 8b. Igbo, Hausa and Yorùbá (deferred, section 10a)
+
+| Lang | Conv. Groq | Conv. Gemini | Grammar Groq | Grammar Gemini | Understanding | Recognition | Synthesis |
+|---|---|---|---|---|---|---|---|
+| yo | Q | P (503) | R (false positive) | P | Q (Groq) | P (no audio test) | U (device voice) |
+| ha | Q (run 48844437676) | Q | P | P | P | P (no espeak voice) | P (round trip inconsistent) |
+| ig | Q | Q | P | P | P | U (Groq), P (Gemini) | P |
+
+### 8c. Browsers
+
+| Browser (Playwright build on CI) | Result | Limitations recorded on the tests |
+|---|---|---|
+| Chromium | Full suite green | None |
+| Firefox | Full suite green (cross-browser job) | Headless Firefox on the GPU-less runner has no WebGL2: the static artwork fallback is verified instead |
+| WebKit | Full suite green (cross-browser job) | No MediaRecorder in the Linux WebKit build: the "Recording is not supported in this browser. Use written practice." path is verified; offline reload not available in the test build; full navigations after reload plus client-side history are made in a fresh tab because the engine's debug assertion aborts the page; no capture device, so microphone checks accept NotFoundError/OverconstrainedError |
+
+The WebKit limitations are properties of Playwright's Linux WebKit test build, not of Safari. Real
+Safari (macOS and iOS) is a manual UAT gate (section 10, `b4-hybrid-ai-uat.md`).
 
 On-device engines (Qwen3, local Whisper, MiniLM, acoustic engine, device voices) keep their PR #15
-status. Gemini rows apply only to the Sponsor preview (section 5). Pronunciation feedback (Gemini
-audio) is provisional everywhere: Spanish was correct, but for French it reported "no speech" on a
-clear recording of a different phrase.
+status. Gemini columns apply only to the Sponsor preview (section 5).
 
 ## 9. Requirements traceability (PR #17 mandate)
 
@@ -167,7 +205,14 @@ point here. Status words: Done (implemented and tested), Partial, Open.
 | £0 expenditure, no paid upgrades | No billing on accounts; caps below free limits | Sponsor confirmation; unit tests | Done |
 | Verify provider terms, models, quotas, data conditions | Section 4 | Checked 2026-12-11; models listing in CI | Done (ZDR unconfirmed) |
 | 20-language qualification matrix from verified outputs | Section 8, `b4-ai-qualification.ts` | Live runs | Done for synthetic input |
-| Regression and adversarial tests | 97 unit tests, browser specs, live adversarial set | CI | Done |
+| 17 languages: multilingual speech synthesis (Sponsor decision) | Gemini TTS with model-level retry, device-voice fallback | Qualify runs 48858998516, 48866681747: 16/17 | Partial (Arabic, G-AR-SPEECH) |
+| 17 languages: speech recognition | Groq Whisper primary, Gemini audio fallback, on-device Whisper | Qualify runs: Groq 16/17 | Partial (Arabic, G-AR-SPEECH) |
+| 17 languages: capability-specific qualification | Per function and engine register, both providers | Section 8a | Done except the gates in section 10 |
+| 17 languages: pronunciation feedback qualification | Hybrid route: Gemini audio, missed-speech rejection, Groq Whisper fallback | Match and mismatch cases: 13/17 | Partial (pt, ar, zh, hi) |
+| Firefox browser validation | Firefox project in Playwright, cross-browser CI job | Section 8c | Done (manual GPU and microphone check in UAT) |
+| WebKit browser validation | WebKit project in Playwright, cross-browser CI job | Section 8c | Done for the test build; Safari UAT gate |
+| Defer Igbo, Hausa and Yorùbá gaps, keep their functionality | Register in section 10a; routes unchanged | Section 8b | Done |
+| Regression and adversarial tests | 101 unit tests, browser specs, live adversarial set | CI | Done |
 | CI and hosted runtime validation | `b4-hybrid-live` job, hosted Sponsor step | Run 48830696771 green | Done |
 | Preserve design system, navigation, auth, database, restricted preview | No changes to those areas except the admin page section, the Speak page panels and the microphone policy | Existing suites green | Done |
 | Readiness for live UAT | `docs/engineering/b4-hybrid-ai-uat.md` | n/a | Done |
@@ -184,7 +229,12 @@ point here. Status words: Done (implemented and tested), Partial, Open.
 | Real learner speech (all languages; Yoruba, Hausa, Igbo especially) | Open; CI uses synthetic speech | Sponsor UAT, independent |
 | Scientific validation of pronunciation scoring | Open | Independent |
 | Regulatory and licence review | Open | Legal |
-| Firefox and WebKit | See section 8 and the cross-browser CI job | Engineering |
+| Firefox and WebKit (engineering) | Green in the cross-browser CI job with the limitations in section 8c | Engineering |
+| Safari on macOS and iOS | Manual: history and reload after client navigation, recording, offline reload, microphone | Sponsor UAT |
+| Firefox desktop with a real GPU and microphone | Manual: live 3D artwork and recording | Sponsor UAT |
+| G-HI-GRAM: Hindi grammar | Both providers restricted after missing a seeded agreement error; prompt now checks agreement; retest in the next qualification run | Engineering |
+| G-AR-SPEECH: Arabic synthesis, recognition and pronunciation on natural speech | Gemini TTS hit the free quota in both runs; espeak Arabic not intelligible; run after the daily reset | Engineering |
+| Gemini audio recognition in 9 languages | Fallback only; 503 or espeak failures; Groq Whisper is primary and qualified | Engineering |
 
 ### 10a. Deferred: Igbo, Hausa and Yorùbá (Sponsor decision, 11 December 2026)
 

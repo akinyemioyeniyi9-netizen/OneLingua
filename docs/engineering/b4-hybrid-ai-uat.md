@@ -67,6 +67,18 @@ For French, Japanese, Swahili, Yoruba and one language of your choice:
    audit shows no learner text.
 3. Untick "Enabled" for Groq, send one conversation message, and check the trace says Gemini. Tick it again afterwards.
 
+## 7a. Browsers (Safari, Firefox)
+
+CI covers Chromium, Firefox and WebKit, but the CI builds have no GPU, no microphone and, for WebKit,
+no MediaRecorder. Please repeat these steps once on Safari (Mac or iPhone) and once on Firefox:
+
+1. Sign in, open Learn, reload the page, open Settings, press Back, then type the site address with
+   `/#discover` at the end. Expected: the Discover page, still signed in, no error page.
+2. On the About page, the 3D artwork moves (Firefox with a GPU) or shows the still image.
+3. On Speak, record a phrase. Expected: recording works, or the message says recording is not
+   supported and offers written practice. It never says the microphone is missing when it is not.
+4. Steps 1, 3 and 4 of section 1 (microphone) and section 6 (pronunciation) in the same browser.
+
 ## 8. Report
 
 Send the pass or fail list with the trace text and any screenshots to ChatGPT. Real learner

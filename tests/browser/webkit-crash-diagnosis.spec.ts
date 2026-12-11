@@ -1,9 +1,9 @@
 import {test} from "@playwright/test";import {randomBytes} from "node:crypto";
 // Diagnosis only (WebKit): two suites crash Playwright's Linux WebKit renderer with a libstdc++
 // assertion on reload/navigation. This loads and reloads each page in a fresh tab, signed out and
-// signed in, and prints which ones crash. It records results and never fails.
+// signed in, and prints which ones crash (each sequence is also printed as it finishes). It records results and never fails.
 test("WebKit renderer crash diagnosis",async({browser,browserName,baseURL})=>{
- test.skip(browserName!=="webkit","WebKit-only diagnosis");test.setTimeout(240000);
+ test.skip(browserName!=="webkit","WebKit-only diagnosis");test.setTimeout(480000);
  const paths=["/","/about","/discover","/learn","/study","/speak","/settings","/workspace","/journey","/signin"];
  const context=await browser.newContext({baseURL});const results:string[]=[];
  async function probe(label:string,path:string){const p=await context.newPage();let crashed=false;p.on("crash",()=>{crashed=true;});
@@ -16,7 +16,9 @@ test("WebKit renderer crash diagnosis",async({browser,browserName,baseURL})=>{
  for(const path of paths)await probe("signed-in",path);
  // Sequences from the two crashing suites: client-side navigation or history API use, then a full navigation.
  async function seq(label:string,steps:(p:import("@playwright/test").Page)=>Promise<void>){const p=await context.newPage();let crashed=false;p.on("crash",()=>{crashed=true;});
-  try{await steps(p);results.push(label+" ok");}catch(e){results.push(label+" "+(crashed?"CRASH":"error: "+String((e as Error).message).split("\n")[0]));}finally{await p.close().catch(()=>{});}}
+  let line:string;
+  try{await Promise.race([steps(p),new Promise((_,reject)=>setTimeout(()=>reject(new Error("no response in 30 s")),30000))]);line=label+" ok";}catch(e){line=label+" "+(crashed?"CRASH":"error: "+String((e as Error).message).split("\n")[0]);}
+  results.push(line);console.log("WEBKIT_CRASH_SEQ "+line);await Promise.race([p.close(),new Promise(r=>setTimeout(r,5000))]).catch(()=>{});}
  await seq("navigation-api-present",async p=>{await p.goto("/");results.push("typeof navigation="+await p.evaluate(()=>typeof (window as unknown as {navigation?:unknown}).navigation));});
  await seq("pushState-then-reload",async p=>{await p.goto("/");await p.evaluate(()=>{history.pushState({},"","/learn");history.pushState({},"","/discover");});await p.reload();});
  await seq("replaceState-then-reload",async p=>{await p.goto("/");await p.evaluate(()=>{history.replaceState({},"","/discover");});await p.reload();});

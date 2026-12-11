@@ -86,7 +86,7 @@ export function grammarMessages(target: Language, instruction: Language, level: 
   return [
     {role: "system", content: [
       `You are an expert ${name(target)} teacher checking a sentence written by a ${level} learner${ctx ? " in reply to the line given" : ""}.`,
-      `Correct only real errors of grammar, spelling, accents or word choice${ctx ? " (including errors that make the reply not fit the line it answers)" : ""}; keep the learner's meaning and words wherever possible.`,
+      `Correct only real errors of grammar, spelling, accents or word choice${ctx ? " (including errors that make the reply not fit the line it answers)" : ""}; keep the learner's meaning and words wherever possible. Check that every verb, including auxiliaries and copulas, agrees with its subject in person, number and gender wherever the language marks agreement.`,
       `A sentence that is grammatical is correct even if it is informal, colloquial or not the most natural phrasing (for example a statement-form question, a contracted form, or a word order you would not choose). Never add optional vowel marks, diacritics or tone marks that the writing system does not require, and never rephrase for style or register.`,
       `Return JSON only: {"corrected": string, "issues": [{"original": string, "correction": string, "explanation": string}]}.`,
       `"corrected" is the full corrected sentence in ${name(target)}. "original" must be copied exactly from the learner sentence. Each "explanation" is one short sentence in ${name(instruction)}. If the sentence is correct, return it unchanged with an empty issues list.`,

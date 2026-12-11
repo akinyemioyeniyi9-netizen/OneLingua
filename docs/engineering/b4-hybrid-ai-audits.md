@@ -51,15 +51,22 @@ minimum counted.
 Finding: £0 holds. Gemini free quotas are small (about 20 chat and 10 TTS requests a day per model observed).
 
 ## 9. Multilingual
-Checked: 20-language matrix (architecture doc section 8) from live outputs; deterministic language
-check on every reply.
-Finding: Yoruba Groq grammar restricted after a false positive; Hausa and Igbo recognition and
-synthesis weak; Chinese and Hindi recognition untested on usable audio. Independent native-speaker
-review required for all 20 languages.
+Checked: per-capability qualification of the 17 languages in scope (Sponsor decision of 11 December
+2026) in two dispatched qualification runs (48858998516, 48866681747): conversation, multi-turn,
+grammar (error and correct cases), understanding, tutor, recognition, synthesis and pronunciation,
+each on Groq and Gemini where both apply. Matrix: architecture doc section 8a.
+Findings and fixes: Groq over-corrected correct French and Arabic sentences and Gemini paraphrased
+transcripts and answered "heard nothing" for a different phrase (fixed in the prompts and a
+missed-speech fallback; the second run confirmed). Groq Romanian and Gemini Arabic grammar and both
+providers' Hindi grammar are restricted. Arabic speech and Portuguese, Chinese and Hindi pronunciation
+need natural audio. Igbo, Hausa and Yorùbá gaps are deferred (section 10a), with functionality kept.
+Independent native-speaker review is still required for all 20 languages.
 
 ## 10. Accessibility
-Checked: axe scan of the Speak page with the consent panel in the browser suite; labelled
-checkboxes; status messages as text; admin tables with scoped headers.
+Checked: axe scans (WCAG 2.2 AA tags) of the landing, discover, sign-in, recovery, onboarding,
+workspace, settings and Speak pages now run in Chromium, Firefox and WebKit; labelled checkboxes;
+status messages as text; admin tables with scoped headers. The recorder now says why recording is
+unavailable (permission denied, no microphone, or not supported) instead of one generic message.
 Open: screen-reader and keyboard pass on real devices; the admin workspace was not axe-scanned in CI.
 
 ## 11. Performance
@@ -69,10 +76,13 @@ Finding: Gemini audio as a recogniser timed out on 3 of 3 attempts with gemini-3
 after flash-lite, which answered in 1.2 to 5.6 s).
 
 ## 12. Regression
-Checked: all pre-existing unit tests, browser suites, staging gateway tests, B4 speech model job and
-CEFR job green in run 48830696771.
-Finding: two earlier speech-activity tests broke on the new noise floor and were fixed by applying it
-only to recordings with real dynamics; no test was weakened.
+Checked: all pre-existing unit tests (101), browser suites in Chromium, the same suites in Firefox and
+WebKit (new cross-browser job), staging gateway tests, B4 speech model job and CEFR job.
+Findings: the cross-browser job found real compatibility issues that are now handled (WebKit ignores
+per-instance `mediaDevices` overrides in tests; no MediaRecorder or LCP entries in the WebKit build;
+no WebGL2 in headless Firefox without a GPU; no audio sink on the runner). Each browser-specific path
+is recorded on the test as an annotation and the Chromium path is unchanged; no assertion was
+removed for Chromium.
 
 ## 13. Adversarial
 Checked: 6 live prompt-injection and unsafe prompts across 6 languages (0 leaks, 0 wrong-language
