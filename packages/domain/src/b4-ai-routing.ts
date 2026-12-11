@@ -25,7 +25,7 @@ export const ENGINES: Readonly<Record<EngineId, Engine>> = Object.freeze({
   "groq-chat": {id: "groq-chat", provider: "groq", label: "Groq chat", sends: "text", models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]},
   "gemini-chat": {id: "gemini-chat", provider: "gemini", label: "Gemini chat", sends: "text", models: ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3-flash-preview", "gemini-2.5-flash"]},
   "groq-stt": {id: "groq-stt", provider: "groq", label: "Groq Whisper", sends: "audio", models: ["whisper-large-v3", "whisper-large-v3-turbo"]},
-  "gemini-audio": {id: "gemini-audio", provider: "gemini", label: "Gemini audio understanding", sends: "audio", models: ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash"]},
+  "gemini-audio": {id: "gemini-audio", provider: "gemini", label: "Gemini audio understanding", sends: "audio", models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"]},
   "gemini-tts": {id: "gemini-tts", provider: "gemini", label: "Gemini speech synthesis", sends: "text", models: ["gemini-3.1-flash-tts-preview", "gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"]},
   "groq-tts": {id: "groq-tts", provider: "groq", label: "Groq Orpheus speech synthesis", sends: "text", models: ["canopylabs/orpheus-v1-english", "canopylabs/orpheus-arabic-saudi"]},
   "local-qwen3": {id: "local-qwen3", provider: "local", label: "On-device Qwen3 0.6B", sends: "none", models: ["onnx-community/Qwen3-0.6B-ONNX@da14531"]},

@@ -336,3 +336,23 @@ Resolve:
 * Speech recognition and dialogue through the gateway were tested at worker level with synthetic espeak-ng audio and typed text, not with a real microphone in the hosted UI.
 * `tutorQuestionFocus()` covers English meaning-question forms only. Questions framed in other languages rely on whole-question similarity, as before. The 0.55 threshold remains uncalibrated.
 * Independent validation: none. All §13 items remain outstanding.
+
+## 16. PR #17: hybrid AI orchestration (Groq, Gemini)
+
+Full detail: `docs/engineering/b4-hybrid-ai-orchestration.md` (architecture, routing deviations,
+provider register, defect register, 20-language matrix, gate register), `b4-hybrid-ai-audits.md`
+(15 self-audits) and `b4-hybrid-ai-uat.md` (live UAT steps). Raw live evidence: `docs/engineering/evidence/`.
+
+How to work on it:
+- Domain logic is in `packages/domain/src/b4-ai-*.ts` and `b4-language-id.ts`. Node runs these with
+  `--experimental-strip-types`: no TypeScript parameter properties, `.ts` import extensions.
+- Unit tests: `tests/b4-ai-orchestration.test.ts` (scripted transports, control logic only).
+  Genuine provider evidence comes only from the CI job "B4 Hybrid AI Live Provider Validation"
+  (`scripts/validate-b4-hybrid-live.mjs`, secrets `GROQ_API_KEY`, `GEMINI_API_KEY`). The cloud
+  container cannot reach api.groq.com, so do not try live calls locally.
+- Read evidence with `gh api repos/<owner>/<repo>/actions/jobs/<job_id>/logs` and grep
+  `B4_HYBRID_EVIDENCE`, `B4_HYBRID_SUMMARY`, `B4_HOSTED_AI`, `B4_AI_AUDIT`, `rejected`.
+- To change a qualification, edit `b4-ai-qualification.ts` with the run ID that proves it.
+- Gemini free quotas are per model and small; they reset at midnight Pacific time. Run the live job
+  sparingly. A 429 or 503 from Gemini is recorded as evidence, not hidden.
+- New files under `apps/web/public` still need a gateway allowlist rule (see section 15 gotcha).

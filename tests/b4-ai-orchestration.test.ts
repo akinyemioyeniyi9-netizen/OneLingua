@@ -218,3 +218,9 @@ test("an exhausted or failing model falls back to the next model of the same eng
  const open=selectRoute("conversation","fr",{...base,circuitOpen:(e)=>e==="groq-chat"});
  assert.ok(open.skipped.some(s=>s.engine==="groq-chat"&&s.reason==="circuit-open"));assert.equal(open.candidates[0].engine,"gemini-chat");
 });
+test("grammar explanations may quote target-language words (live run 48830696771, Japanese) but must be in the instruction language",()=>{
+ const g=(e:string)=>checkGrammarReply(JSON.stringify({corrected:"私は学生です。",issues:[{original:"私は学生がです。",correction:"私は学生です。",explanation:e}]}),"ja","en","私は学生がです。");
+ assert.ok(g("Replace the incorrect particle が with the copula particle です."));
+ assert.equal(g("助詞「が」は不要です。"),null);
+ assert.equal(checkGrammarReply(JSON.stringify({corrected:"J'ai faim.",issues:[{original:"Je ai",correction:"J'ai",explanation:"On écrit J'ai devant une voyelle, pas Je ai."}]}),"fr","en","Je ai faim."),null);
+});

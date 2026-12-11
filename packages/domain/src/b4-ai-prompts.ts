@@ -103,6 +103,18 @@ function parseJson(raw: unknown): unknown {
 }
 const plain = (s: string) => !/[<>`]|https?:\/\//iu.test(s);
 
+/** An explanation in the instruction language normally quotes target-language words ("Replace the
+ * particle が with です"). Those quotations are removed before the explanation's own language is
+ * checked: words that occur in the learner's sentence or the correction, and characters of scripts
+ * without spaces (Han, kana) that occur there. Live CI run 48830696771 rejected a correct Japanese
+ * correction before this. */
+function withoutQuotedTarget(explanation: string, source: string): string {
+  const words = new Set(source.normalize("NFC").toLowerCase().split(/[\s.,!?;:¿¡"'“”«»「」()]+/u).filter(Boolean));
+  const chars = new Set([...source].filter(c => /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(c)));
+  const kept = explanation.normalize("NFC").split(/(\s+)/u).map(w => words.has(w.toLowerCase().replace(/^[\p{P}]+|[\p{P}]+$/gu, "")) ? "" : w).join("");
+  return [...kept].filter(c => !chars.has(c) && !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(c)).join("");
+}
+
 export function checkGrammarReply(raw: unknown, target: Language, instruction: Language, text: string): GrammarResult | null {
   const data = parseJson(raw) as {corrected?: unknown; issues?: unknown} | null;
   if (!data || typeof data.corrected !== "string" || !Array.isArray(data.issues) || data.issues.length > 6) return null;
@@ -119,7 +131,7 @@ export function checkGrammarReply(raw: unknown, target: Language, instruction: L
     if (!text.normalize("NFC").toLowerCase().includes(i.original.normalize("NFC").toLowerCase().trim())) continue;
     const explanation = i.explanation.replace(/\s+/gu, " ").trim().slice(0, 240);
     if (!plain(explanation) || !plain(i.correction)) return null;
-    if (instruction !== target && languageCheck(explanation, instruction) === "mismatch") return null;
+    if (instruction !== target && languageCheck(withoutQuotedTarget(explanation, text + " " + corrected), instruction) === "mismatch") return null;
     issues.push({original: i.original.trim().slice(0, 80), correction: i.correction.trim().slice(0, 80), explanation});
   }
   if (normaliseForCompare(corrected) === normaliseForCompare(text)) return {corrected: text.trim(), issues: []};

@@ -2,6 +2,11 @@
 
 Status: implemented as restricted, consent-gated research in the Speak workspace (`/speak`, all 380 directed pairs) and the local fixture harness `/engineering/b4-speech?instruction=en&target=fr`. Not released, not independently validated, no proficiency credit. All processing runs in the learner's browser; there is no server inference, no paid API and no account with any model provider (COST-01: £0).
 
+> PR #17 update: with the learner's consent, conversation, grammar, understanding, tutoring, speech
+> recognition, speech synthesis and pronunciation feedback now go first to Groq or Google Gemini through
+> the server, and the on-device components below become the fallback. See
+> `docs/engineering/b4-hybrid-ai-orchestration.md`. Without consent everything below works as before.
+
 ## Components
 
 | Capability | Implementation | Files |
