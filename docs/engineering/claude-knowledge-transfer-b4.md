@@ -234,3 +234,105 @@ Final branch evidence: commits `f81d18f`, `925bc73`, `c3fc1a8` (code) and the do
 | Independent adversarial validation | Internal adversarial tests only | b4-conversation.test.ts, benchmark-b4-speech.mjs | f81d18f, c3fc1a8 | 5 live injection/abuse prompts and boundary unit tests | 0 leaks displayed; English replies withheld | **Not independent**; the Japanese reply falsely claims to have shown its prompt (harmless, but inaccurate) | Outstanding (needs an independent party) |
 | Final integrated engineering validation | CI green on the final code head; existing tests retained | workflow b1-foundation.yml | c3fc1a8 | Run 48669404302: 3/3 jobs; 33 Playwright; hosted Sponsor TLS; MiniLM 250/250 on WASM and WebGPU; 71 unit tests | All green | No physical devices; no Firefox or WebKit; Sponsor acceptance outstanding | Engineering validation passed; release acceptance outstanding |
 | Retain MiniLM WASM and WebGPU | Retained, tested | local-tutor-worker.mjs (unchanged) | — | CI run 48669404302 | 250/250 cases, both backends EXECUTED | Threshold uncalibrated | Retained |
+
+---
+
+## 15. Hotfix B4-DEF-001: hosted AI worker access failure (PR #16)
+
+Date: 11 December 2026. Branch `engineering/b4-hosted-worker-access` from `main` at `962fd77` (the deployed PR #15 merge). PR #16, "Bundle 4 — Hosted Worker Access and Runtime Correction". Not merged, not deployed. No secrets in this section.
+
+### 15.1 Symptom reported by Sponsor UAT
+
+Windows 11, Edge, authenticated Sponsor account, English → Portuguese, Pre-A1. "What does Olá mean?" returned "Local model unavailable or interrupted. No answer generated." The network panel showed `local-tutor-worker.mjs` requested with no usable response and no model downloads. Opening `/b4/local-tutor-worker.mjs` directly returned "Unavailable in restricted preview".
+
+### 15.2 Confirmed root cause
+
+Render runs `scripts/staging-server.mjs`, a gateway in front of Next.js. After Basic authentication it forwards a request only if the path matches an explicit allowlist: named pages, Sponsor APIs, the draft pack, `/_next/static/…`, `/brand/…`, `/fonts/…` and `/expression-field.svg`. Everything else gets `404 text/plain` "Unavailable in restricted preview".
+
+PR #15 added three module workers under `apps/web/public/b4/`, loaded by the Speak page with `new Worker("/b4/…mjs", {type:"module"})`. No allowlist rule covered `/b4/`. Next.js also sends `X-Content-Type-Options: nosniff`, so the browser refused to run the 404 text body as a script. The worker then fired a bare `error` event with no message. The tutor's catch block threw that detail away and showed the generic message. The speech recogniser (`speech-worker.mjs`) and the open conversation (`dialogue-worker.mjs`) failed the same way.
+
+Reproduced before any change: the 962fd77 gateway in Sponsor mode returned `404 text/plain` for all three workers when authenticated, and `401` when not.
+
+This is the second defect of the same class. On 9 December the still artwork broke because `/expression-field.svg` was missing from the same allowlist (`docs/restricted-staging-preview.md`).
+
+### 15.3 Why the earlier CI passed
+
+* `test-staging-preview.mjs` and `test-hosted-sponsor.mjs` (the only tests that run the real gateway) never requested `/b4/*`. The hosted Sponsor test only checked that the B4 headings rendered on `/speak`, and it never pressed a model button.
+* Every genuine model test (`benchmark-b4-minilm.mjs`, `benchmark-b4-speech.mjs`) read the worker file from disk and served it from its **own** test HTTP server with `Content-Type: text/javascript`. That proved the models work. It never proved that the deployed server delivers the worker.
+* The allowlist is deny-by-default and fails silently for new static files. Nothing linked "a file added under `public/`" to "an allowlist rule plus a gateway test".
+
+### 15.4 Exact changes
+
+| File | Change |
+|---|---|
+| `scripts/staging-server.mjs` | `B4_WORKERS` set with the three exact paths. Allowed only when `sponsorMode`, after Basic auth, method GET or HEAD, and no query string (`raw===path`). The response Content-Type is forced to `text/javascript; charset=utf-8`; Next.js alone sends `application/javascript; charset=UTF-8`, which is also valid. No wildcard. Restricted (non-Sponsor) mode is unchanged and still returns 404. POST gives 403 and other methods give 405, as before. |
+| `apps/web/public/b4/*.mjs` | The transformers.js runtime is loaded with a lazy `import()` instead of a static import. Errors are posted with a `stage` (`runtime`, `model`, `inference`). Pinned runtime and model revisions are unchanged. |
+| `apps/web/lib/b4-worker.ts` (new), `lib/b4-audio.ts` | Shared `exchange()` with staged `WorkerFailure`. On a start failure, `diagnoseWorkerFailure()` re-requests the script with HEAD and reports its HTTP status and MIME type. It logs one `[OneLingua B4]` console line with no learner content. |
+| `packages/domain/src/b4-worker-diagnostics.ts` (new) | Pure diagnostic text, for example "Diagnostic [script]: the worker script is not served by this deployment (HTTP 404, text/plain)." |
+| `components/b4-tutor.tsx`, `components/b4-speech.tsx` | The existing failure messages are kept, with the diagnostic appended. The voice-state message limit is raised from 200 to 420 characters (`b4-conversation.ts`). |
+| `packages/domain/src/b4-local-inference.ts`, `local-tutor-worker.mjs` | `tutorQuestionFocus()`: see 15.5. |
+| Tests | `test-staging-preview.mjs`, `test-hosted-sponsor.mjs`, new `test-hosted-b4-workers.mjs`, new `tests/b4-worker-diagnostics.test.ts`, and the workflow (see 15.6). |
+
+Consent, Basic authentication, account sessions, cache-control `private, no-store`, `noindex`, mutation blocking and header stripping are all unchanged.
+
+### 15.5 Second defect found only by hosted runtime testing
+
+Once access was fixed, CI run 48680718236 (job 149630522387, commit `b980eed`) loaded the tutor through the gateway and ran MiniLM. It still selected **no** evidence for the exact UAT question. Measured cosine scores for "What does Olá mean?" against the five en-pt starter sources were 0.425, 0.431, 0.318, 0.305 and 0.145. The threshold is 0.55. The English framing diluted the one-word term. Even with access fixed, the Sponsor would have seen "No sufficiently similar curriculum evidence found."
+
+Fix (`b69d699`): for explicit meaning questions ("What does X mean", "meaning of X", "translate X", and so on; at most 5 words and 60 characters; pronouns excluded), the term is sent as an extra query view. It is uncached because it is learner text. The worker scores max(question, term) for each source. With this view, run 48682057716 measured 1.000, 0.860, 0.783, 0.691 and 0.393, and the greeting was selected. The MiniLM benchmark's 250 cases do not send a focus term, so their behaviour is unchanged.
+
+### 15.6 Tests and results
+
+New regression coverage, for all three workers:
+
+* Gateway, Sponsor mode, authorised: status 200, `text/javascript; charset=utf-8`, `nosniff`, `no-store`, `noindex`, body byte-identical to the shipped file, and HEAD 200.
+* Refused: anonymous (401, no source leaked), wrong password (401), POST (403), PUT (405), any query string (404), and the non-Sponsor restricted mode (404). These alternate paths also get 404, sent unnormalised through raw `http.request`: `/b4`, `/b4/`, `/b4/other-worker.mjs`, `.js` variant, `/B4/…`, trailing slash, `%6C` encoding, `/b4/../b4/…`, `/b4//…`, `/b4/./…` and `/x/../b4/…`.
+* Real Chromium: each worker starts as a module worker under Basic auth. With the CDN blocked, it reports `stage:"runtime"`, which proves the script loaded and ran. An unknown worker stays 404 `text/plain`, and the probe sees it.
+* Hosted Sponsor journey (TLS Postgres, real account session): consent is required, then the UI asks "What does Olá mean?" for en-pt Pre-A1, downloading the real runtime and model from jsDelivr and Hugging Face.
+* `test-hosted-b4-workers.mjs`: MiniLM, Whisper and Qwen3 are loaded from the gateway and run genuine inference.
+
+Run before the fix: the new gateway test fails on the 962fd77 gateway with "`/b4/local-tutor-worker.mjs authorised`: 404 !== 200". It passes on the fix (local container, Chromium).
+
+Local container, head `11a9987`: `pnpm test` 75 passed, 0 failed, 1 skipped (espeak-ng not installed locally); `pnpm typecheck` clean; `pnpm test:preview` passed (`PREVIEW_PASS`, `B4_WORKER_GATEWAY_PASS`, `SPONSOR_GATEWAY_PASS`). Genuine inference cannot run in the container because jsDelivr and Hugging Face are blocked there. The gateway-loaded tutor worker correctly reported `stage:"runtime"`, "Runtime import failed … Failed to fetch dynamically imported module".
+
+GitHub Actions:
+
+| Run | Head | Result | What it showed |
+|---|---|---|---|
+| 48680718236 | b980eed | B4 job **failure** (main job then cancelled by the next push) | Access fixed: the worker loaded through the gateway and MiniLM ran. The UAT question selected nothing (top score 0.431), see 15.5 |
+| 48682057716 | b69d699 | B4 job **failure** (main job cancelled) | Tutor fixed (greeting 1.000). Whisper on robotic espeak-ng Portuguese gave "a partir de" (CER 0.786), which failed my over-strict new accuracy assertion. Synthetic-speech accuracy is already measured by the B4 benchmark (pt ≈ 0.42), so the gateway test now requires a real, non-degenerate transcript and records the CER (`11a9987`) |
+| 48683369892 | 11a9987 | B4 job **success**; CEFR job success; main job **failure** in the pre-existing step "Isolated candidate Babylon and ASR research" (10-minute step timeout) | `B4_HOSTED_WORKERS_PASS`: all three worker scripts 200 `text/javascript` through the gateway. Tutor selected `en-pt:greeting`. Whisper transcript "a partir de". Qwen3 reply "Olá! Tudo bem?" (10 tokens, 4.9 s). `B4_WORKER_GATEWAY_PASS` and `B4_HOSTED_TUTOR_UAT` passed in the main job: status "Draft curriculum evidence selected by local semantic inference.", answer "Olá — Hello · Source: en-pt:greeting", "wasm · model load 3395 ms · inference 520 ms", worker 200 `text/javascript`. Playwright browser checks passed and `HOSTED_SPONSOR_PASS`. The timed-out step is the MiniLM benchmark. On `main` (run 48674869732) it took about 6 of its 10 minutes, almost all of it 125 WebGPU cases on software-rendered SwiftShader (344 s of inference). It printed nothing before the timeout, so a per-backend progress line was added |
+
+The final run on the documentation head is recorded on PR #16.
+
+### 15.7 Hosted runtime testing compared with isolated model benchmarking
+
+* **Isolated benchmarks** answer "does this model, at this pinned revision, produce acceptable output on this backend?" They control the server, the MIME type, model file hashing and network interception. That makes them reproducible, and it also means they skip the deployment layer entirely.
+* **Hosted runtime tests** answer "can a learner, signed in to the deployed configuration, reach the model and get an answer?" They must run the real gateway (`staging-server.mjs` in Sponsor mode) with its authentication, allowlist, headers and real session. They must load workers by the same URL the page uses, and press the same buttons in the UI. They must use the real public hosts the browser will use. They also catch quality failures at the boundary between components, such as 15.5, which no single component test shows.
+* Both are needed. Neither replaces the Sponsor's live retest on Render, because CI does not use Render's proxy, TLS edge, Edge on Windows, or the Sponsor's own network.
+
+### 15.8 How ChatGPT should prevent and resolve similar deployment defects
+
+Prevent:
+
+1. Treat every deny-by-default gateway, CSP, Permissions-Policy or service-worker scope as part of the feature. When a change adds a file under `public/`, a `new Worker(…)`, `import()`, `fetch()` or a new route, search the gateway allowlist (`grep -n "Unavailable in restricted preview" scripts/staging-server.mjs`) in the same PR, and add a gateway test that requests it.
+2. For every new browser capability, add one end-to-end test through the hosted configuration that performs the user's actual action (press the button, ask the question). Rendering the heading is not enough.
+3. Never let a benchmark serve the asset under test from its own server as the *only* evidence. Pair it with a gateway-served run.
+4. Keep failure messages diagnosable. Report the stage and status rather than "unavailable", so the next UAT report contains the cause.
+
+Resolve:
+
+1. Reproduce against the deployed commit locally, with the hosted mode and environment shape (placeholder database is fine for static assets), using `curl -u` and a real browser before changing code.
+2. Confirm the rule in source that rejects the request, and search for the same defect elsewhere (here: all three workers, plus the earlier SVG precedent).
+3. Make the narrowest change: exact paths, the existing auth, the existing methods, no wildcard. Write the negative tests at the same time.
+4. Prove the regression test fails on the old code and passes on the new.
+5. Push, read the failing job's own log (`gh api repos/{owner}/{repo}/actions/jobs/{id}/logs`), and fix the root cause. Here the second failure was a real product defect, and the third was my own test being too strict. Record each run ID.
+6. State clearly what was not verified (15.9).
+
+### 15.9 Not verified
+
+* The live Render site (`https://onelingua-web.onrender.com`). It needs the Sponsor's credentials, which Claude did not use. Nothing is deployed until the Sponsor authorises it. After deployment, the Sponsor should repeat the UAT on Windows 11 and Edge for the tutor, speech recognition and open conversation. The page now shows a "Diagnostic [stage]" sentence if anything fails.
+* Edge on Windows, physical devices, Firefox and WebKit: CI used Linux Chromium only.
+* Speech recognition and dialogue through the gateway were tested at worker level with synthetic espeak-ng audio and typed text, not with a real microphone in the hosted UI.
+* `tutorQuestionFocus()` covers English meaning-question forms only. Questions framed in other languages rely on whole-question similarity, as before. The 0.55 threshold remains uncalibrated.
+* Independent validation: none. All §13 items remain outstanding.
