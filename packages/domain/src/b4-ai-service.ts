@@ -67,7 +67,9 @@ export class AiOrchestrator {
     });
     for (const s of sel.skipped) attempts.push({engine: s.engine, model: "", outcome: s.reason, ms: 0});
     const deadline = AbortSignal.timeout(this.t.deadline);
-    for (const c of sel.candidates) {
+    const queue = [...sel.candidates];
+    for (let i = 0; i < queue.length; i++) {
+      const c = queue[i];
       if (tried.includes(c.engine)) continue;
       if (c.provider === "local") {const r = {ok: false as const, local: c.engine, attempts, latencyMs: this.now() - start}; this.record(fn, language, c.engine, c.model, "local-fallback", r.latencyMs); return r;}
       const remaining = this.t.deadline - (this.now() - start);
@@ -100,6 +102,16 @@ export class AiOrchestrator {
         else if (kind !== "bad-output" && kind !== "blocked") this.breaker.failure(key);
         attempts.push({engine: c.engine, model: c.model, outcome: kind, ms});
         this.record(fn, language, c.engine, c.model, kind, ms, e instanceof Error ? e.message : undefined);
+        // Free quotas, rate limits and "high demand" refusals are per model: try the engine's next
+        // usable model before moving to the next engine (live runs showed the second Gemini TTS
+        // model was never used after the first returned 429). Groq TTS models are per language.
+        // An outage ("unavailable") may be provider-wide, so it gets one alternate model at most.
+        const outages = attempts.filter((a) => a.engine === c.engine && a.outcome === "unavailable").length;
+        if ((kind === "quota" || kind === "rate-limit" || (kind === "unavailable" && outages < 2)) && c.engine !== "groq-tts") {
+          const used = new Set(attempts.filter((a) => a.engine === c.engine).map((a) => a.model));
+          const alt = ENGINES[c.engine].models.find((mm) => !used.has(mm) && this.ledger.available(c.engine, mm) && !this.breaker.isOpen(c.engine + "|" + mm));
+          if (alt) queue.splice(i + 1, 0, {...c, model: alt});
+        }
       }
     }
     const result = {ok: false as const, local: null, attempts, latencyMs: this.now() - start};

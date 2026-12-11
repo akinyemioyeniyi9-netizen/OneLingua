@@ -5,6 +5,21 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      live_scope:
+        description: "B4 live provider validation scope: smoke (every push) or qualify (17-language qualification)"
+        type: choice
+        options: [smoke, qualify]
+        default: smoke
+      tts_langs:
+        description: "Optional comma-separated languages for Gemini TTS qualification (resume after a quota refusal)"
+        type: string
+        default: ""
+      only:
+        description: "Run only one job: all, live or browsers"
+        type: choice
+        options: [all, live, browsers]
+        default: all
 permissions:
   contents: read
 concurrency:
@@ -13,6 +28,7 @@ concurrency:
 jobs:
   foundation:
     name: Integrated Engineering & Regression Tests
+    if: github.event_name != 'workflow_dispatch' || inputs.only == 'all'
     runs-on: ubuntu-24.04
     # B4-DEF-001 adds a genuine hosted tutor download and inference to the Sponsor journey.
     timeout-minutes: 35
@@ -125,7 +141,7 @@ jobs:
           node --experimental-strip-types scripts/audit-rendered-pdfs.ts > b1-evidence/b3-pdf-matrix.json
           cat b1-evidence/b3-pdf-matrix.json
           mkdir -p test-results
-          pnpm test:e2e
+          pnpm test:e2e --project=chromium
           pdftoppm -f 1 -l 1 -r 110 -png -singlefile "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-A1-coursebook.pdf" test-results/b3-pdf-fr-coursebook
           pdftoppm -f 1 -l 1 -r 110 -png -singlefile "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-A1-grammar-guide.pdf" test-results/b3-pdf-fr-grammar
           pdftoppm -f 1 -l 1 -r 110 -png -singlefile "$ONELINGUA_DRAFT_PDF_DIR/draft-ja-ar-A1-phrase-guide.pdf" test-results/b3-pdf-ja-ar
@@ -200,8 +216,79 @@ jobs:
       - name: Verify lockfile unchanged
         run: git diff --exit-code -- pnpm-lock.yaml
 
+  cross-browser:
+    name: Cross-browser Validation (Firefox, WebKit)
+    # B4 PR #17 (Sponsor decision 2026-12-11): the full browser suite, including the B4 speech,
+    # microphone and cloud-consent checks, on Gecko and WebKit as well as Chromium.
+    if: github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'browsers'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture_local_admin_only
+          POSTGRES_DB: onelingua
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d onelingua"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      ONELINGUA_FIXTURE_MODE: local
+      ONELINGUA_B2_ACCOUNTS: local
+      B2_DATABASE_URL: postgresql://b2_app:b2_local_only@127.0.0.1:5432/onelingua
+      DATABASE_URL: postgresql://fixture_app:fixture_local_only@127.0.0.1:5432/onelingua
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.16.0"
+      - name: Bootstrap pinned package manager
+        run: npm install --global pnpm@10.11.0
+      - name: Install immutable dependency lock
+        run: |
+          git ls-files --error-unmatch pnpm-lock.yaml
+          pnpm install --frozen-lockfile
+          sha256sum pnpm-lock.yaml
+      - name: Prepare disposable fixture database
+        run: |
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/001_fixture.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/002_local_accounts.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/003_local_learning.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/004_local_curriculum.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/005_local_course_draft.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/006_local_course_depth.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/007_foundation_linguistic_corrections.sql
+          secret=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
+          echo "::add-mask::$secret"
+          echo "FIXTURE_SECRET=$secret" >> "$GITHUB_ENV"
+      - name: Build
+        run: pnpm build
+      - name: Firefox and WebKit browser suite
+        env:
+          B3_TEST_ADMIN_URL: postgresql://postgres:fixture_local_admin_only@127.0.0.1:5432/onelingua
+        run: |
+          pnpm exec playwright install --with-deps firefox webkit
+          sudo apt-get install -y -qq fonts-noto-core fonts-noto-cjk
+          mkdir -p test-results
+          pnpm exec playwright test --project=firefox --project=webkit --reporter=list
+      - name: Upload failure traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cross-browser-traces
+          path: test-results/
+          retention-days: 7
+
   b4-speech-models:
     name: B4 Speech & Dialogue Model Validation
+    if: github.event_name != 'workflow_dispatch' || inputs.only == 'all'
     runs-on: ubuntu-24.04
     timeout-minutes: 80
     permissions:
@@ -245,8 +332,10 @@ jobs:
 
   b4-hybrid-live:
     name: B4 Hybrid AI Live Provider Validation
+    if: github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'live'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # The dispatched 17-language qualification makes about 400 throttled requests.
+    timeout-minutes: 100
     permissions:
       contents: read
     steps:
@@ -271,7 +360,8 @@ jobs:
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          B4_LIVE_TTS_BUDGET: "6"
+          B4_LIVE_SCOPE: ${{ inputs.live_scope || 'smoke' }}
+          B4_LIVE_TTS_LANGS: ${{ inputs.tts_langs || '' }}
         run: node --experimental-strip-types scripts/validate-b4-hybrid-live.mjs
       - name: Record evidence digest
         if: always()
@@ -279,6 +369,7 @@ jobs:
 
   descriptor-reconciliation:
     name: Curriculum & CEFR Reconciliation
+    if: github.event_name != 'workflow_dispatch' || inputs.only == 'all'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

@@ -122,7 +122,8 @@ test("conversation uses the primary provider when it returns a valid reply",asyn
 test("conversation falls back to the secondary provider on error, then to the local engine",async()=>{
  const {s}=svc(u=>u.includes("groq")?{status:503,json:{error:"down"}}:geminiReply("Très bien ! Qu'est-ce que tu manges le matin ?"));
  const r=await s.conversation(conv,both);assert.ok(r?.ok);if(!r?.ok)return;assert.equal(r.engine,"gemini-chat");
- assert.deepEqual(r.attempts.filter(a=>a.ms>=0).map(a=>a.engine+":"+a.outcome),["groq-chat:unavailable","gemini-chat:ok"]);
+ assert.deepEqual(r.attempts.filter(a=>a.ms>=0).map(a=>a.engine+":"+a.outcome),["groq-chat:unavailable","groq-chat:unavailable","gemini-chat:ok"]);
+ assert.deepEqual(r.attempts.filter(a=>a.engine==="groq-chat").map(a=>a.model),["openai/gpt-oss-120b","openai/gpt-oss-20b"],"one alternate model on an outage");
  const {s:s2}=svc(()=>"throw");const r2=await s2.conversation(conv,both);assert.equal(r2?.ok,false);if(r2&&!r2.ok)assert.equal(r2.local,"local-qwen3");
  const {s:s3}=svc(()=>"hang");const r3=await s3.conversation(conv,both);assert.equal(r3?.ok,false);if(r3&&!r3.ok){assert.equal(r3.local,"local-qwen3");assert.ok(r3.attempts.some(a=>a.outcome==="timeout"));}
 });
@@ -231,4 +232,15 @@ test("valid Hausa reply rejected in live run 48840097185 is identified as Hausa"
 test("valid Swahili reply rejected in live run 48844437676 is identified as Swahili, French still French",()=>{
  assert.equal(languageCheck("Ninakula chai asubuhi. Je, unapenda kunywa chai au kahawa?","sw"),"match");
  assert.equal(languageCheck("Je bois du thé le matin. Et toi, tu préfères le café ou le thé ?","fr"),"match");
+});
+test("a per-model quota, rate-limit or high-demand refusal tries the engine's next model in the same request",async()=>{
+ const pcm=new Uint8Array(48000),calls:string[]=[];
+ const {s}=svc(u=>u.includes("gemini-3.1-flash-tts-preview")?{status:429,json:{error:{message:"You exceeded your current quota"}}}:{status:200,json:{candidates:[{content:{parts:[{inlineData:{mimeType:"audio/L16;codec=pcm;rate=24000",data:toBase64(pcm)}}]}}]}},calls);
+ const r=await s.synthesize({text:"Hola",language:"es",curriculum:false},both);
+ assert.ok(r?.ok);if(r?.ok){assert.equal(r.engine,"gemini-tts");assert.equal(r.model,"gemini-3.8-flash-tts");}
+ assert.deepEqual(r?.attempts.filter(a=>a.engine==="gemini-tts").map(a=>a.model+":"+a.outcome),["gemini-3.1-flash-tts-preview:rate-limit","gemini-3.8-flash-tts:ok"]);
+ const busy=svc(u=>u.includes("groq")?{status:503,json:{error:{message:"over capacity"}}}:geminiReply("Bonjour ! Comment ça va ?")).s;
+ const c=await busy.conversation({target:"fr",instruction:"en",level:"A1",topic:"food",history:[],text:"Bonjour"},both);
+ assert.deepEqual(c?.attempts.filter(a=>a.engine==="groq-chat").map(a=>a.model),["openai/gpt-oss-120b","openai/gpt-oss-20b"]);
+ assert.ok(c?.ok&&c.engine==="gemini-chat");
 });

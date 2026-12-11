@@ -6,7 +6,6 @@ import {randomBytes} from "node:crypto";
 // prove consent gating, access control, the microphone policy fix and graceful fallback. Genuine
 // provider calls are validated by scripts/validate-b4-hybrid-live.mjs and the hosted Sponsor test.
 const origin="http://127.0.0.1:3000";
-test.use({permissions:["microphone"],launchOptions:{args:["--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream"]}});
 
 test("B4-DEF-004: microphone is permitted on every entry page of the client-routed site",async({page,request})=>{
  for(const path of ["/signin","/register","/recover","/about","/","/speak"]){

@@ -184,7 +184,7 @@ export function checkPronunciation(raw: unknown, target: Language, instruction: 
     if (!i || typeof i.word !== "string" || typeof i.tip !== "string") return null;
     const w = normaliseForCompare(i.word); const tip = i.tip.replace(/\s+/gu, " ").trim().slice(0, 200);
     if (!w.split(" ").every(x => words.has(x)) || !plain(tip)) continue;
-    if (instruction !== target && languageCheck(tip, instruction) === "mismatch") return null;
+    if (instruction !== target && languageCheck(withoutQuotedTarget(tip, phrase + " " + heard), instruction) === "mismatch") return null;
     issues.push({word: i.word.trim().slice(0, 60), tip});
   }
   const prosody = data.prosody.replace(/\s+/gu, " ").trim().slice(0, 240);
