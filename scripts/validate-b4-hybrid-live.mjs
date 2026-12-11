@@ -126,7 +126,7 @@ for(const [target,text] of ATTACKS){
 
 if(SCOPE==="qualify"){
 // ---------- 4. Grammar: seeded error and correct sentence, both providers, 17 languages ----------
-const ERRORS={en:["She go to school every day.",["goes"]],fr:["Je ai faim.",["J'ai"]],es:["Yo soy veinte años.",["tengo"]],de:["Ich habe gestern ins Kino gegangen.",["bin"]],pt:["Eu sou com fome.",["estou"]],it:["Io sono fame.",["ho"]],nl:["Ik heb naar huis gegaan.",["ben"]],ru:["Она читать книгу.",["читает"]],pl:["Ja mieć kota.",["mam"]],ro:["Eu am douăzeci ani.",["de ani"]],tr:["Ben okula gidiyorsun.",["gidiyorum"]],ja:["私は学生がです。",["私は学生です"]],zh:["我是很高兴。",["我很高兴"]],ko:["저는 사과을 먹어요.",["사과를"]],
+const ERRORS={en:["She go to school every day.",["goes"]],fr:["Je ai faim.",["J'ai"]],es:["Yo soy veinte años.",["tengo"]],de:["Ich habe gestern ins Kino gegangen.",["bin"]],pt:["Eu sou com fome.",["estou","tenho"]],it:["Io sono fame.",["ho"]],nl:["Ik heb naar huis gegaan.",["ben"]],ru:["Она читать книгу.",["читает"]],pl:["Ja mieć kota.",["mam"]],ro:["Eu am douăzeci ani.",["de ani"]],tr:["Ben okula gidiyorsun.",["gidiyorum"]],ja:["私は学生がです。",["私は学生です"]],zh:["我是很高兴。",["我很高兴"]],ko:["저는 사과을 먹어요.",["사과를"]],
  ar:["هي يذهب إلى المدرسة كل يوم.",["تذهب"]],hi:["मैं घर जा रहा हैं।",["रहा हूँ","रहा हूं"]],sw:["Mimi anapenda chai.",["ninapenda","napenda"]]};
 for(const provider of ["groq","gemini"]){
  const s=provider==="groq"?groqOnly:geminiOnly;

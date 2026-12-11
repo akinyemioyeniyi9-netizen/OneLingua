@@ -23,6 +23,10 @@ test("WebKit renderer crash diagnosis",async({browser,browserName,baseURL})=>{
  await seq("client-link-then-reload",async p=>{await p.goto("/discover");await p.getByRole("link",{name:"Learn",exact:true}).click();await p.waitForURL(/\/learn$/);await p.reload();});
  await seq("client-link-back-then-goto",async p=>{await p.goto("/learn");await p.getByRole("link",{name:"Settings",exact:true}).click();await p.waitForURL(/\/settings$/);await p.goBack();await p.goto("/#discover");});
  await seq("pushState-back-then-goto",async p=>{await p.goto("/");await p.evaluate(()=>history.pushState({},"","/learn"));await p.goBack();await p.goto("/discover");});
+ await seq("reload-client-link-reload",async p=>{await p.goto("/discover");await p.reload();await p.getByRole("link",{name:"Learn",exact:true}).click();await p.waitForURL(/\/learn$/);await p.reload();});
+ await seq("b3-exact-sequence",async p=>{await p.goto("/discover");await p.getByRole("link",{name:"Learn",exact:true}).click();await p.waitForURL(/\/learn$/);await p.reload();await p.getByRole("link",{name:"Settings",exact:true}).click();await p.waitForURL(/\/settings$/);await p.goBack();await p.goto("/#discover");});
+ await seq("reload-pushState-reload",async p=>{await p.goto("/");await p.reload();await p.evaluate(()=>history.pushState({},"","/learn"));await p.reload();});
+ await seq("reload-pushState-goto",async p=>{await p.goto("/");await p.reload();await p.evaluate(()=>history.pushState({},"","/learn"));await p.goto("/discover");});
  console.log("WEBKIT_CRASH_DIAG "+JSON.stringify(results));
  await context.close();
 });
