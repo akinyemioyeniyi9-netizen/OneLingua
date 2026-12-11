@@ -15,7 +15,7 @@ jobs:
     name: Integrated Engineering & Regression Tests
     runs-on: ubuntu-24.04
     # B4-DEF-001 adds a genuine hosted tutor download and inference to the Sponsor journey.
-    timeout-minutes: 25
+    timeout-minutes: 35
     services:
       postgres:
         image: postgres:17
@@ -141,8 +141,10 @@ jobs:
         run: |
           ONELINGUA_VERIFY_FONT_BOOTSTRAP=1 ONELINGUA_PREVIEW_MODE=sponsor node scripts/build-web.mjs --pdf-only
           bash scripts/test-hosted-sponsor-ci.sh
+      # MiniLM on WebGPU runs on SwiftShader software rendering: 461 s in run 48830696771 and over
+      # 9.5 min on a slower runner in run 48835613185, so 10 minutes was too tight. Coverage unchanged.
       - name: Isolated candidate Babylon and ASR research
-        timeout-minutes: 10
+        timeout-minutes: 18
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq espeak-ng
