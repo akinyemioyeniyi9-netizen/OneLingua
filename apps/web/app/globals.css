@@ -377,3 +377,9 @@ html:has(.ol[data-scale=extra]){font-size:125%}
 .ol .b4-match{border-color:var(--v5-teal,var(--accent))}.ol .b4-substitute,.ol .b4-delete,.ol .b4-insert{border-color:var(--v5-coral,var(--accent));border-style:dashed}.ol .b4-diacritic{border-color:var(--accent);border-style:dotted}
 .ol .b4-transcript{display:grid;gap:.6rem;padding-inline-start:1.2rem}.ol .b4-feedback{border-inline-start:3px solid var(--line);padding-inline-start:.7rem;margin-top:.3rem}
 .ol .b4-speech section,.ol .b4-conversation .b4-transcript{border-top:1px solid var(--line);padding-top:.8rem}
+/* B4 PR #17: AI administration and cloud consent (existing tokens only) */
+.ol .ai-admin section{display:grid;gap:.6rem;margin-top:1rem}.ol .ai-admin-grid{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
+.ol .ai-admin-scroll{overflow-x:auto;max-width:100%}.ol .ai-admin-table{border-collapse:collapse;width:100%;font-size:.9rem}
+.ol .ai-admin-table th,.ol .ai-admin-table td{border-bottom:1px solid var(--line);padding:.35rem .5rem;text-align:start;vertical-align:top}
+.ol .ai-admin-table input[type=number]{width:6rem}.ol .ai-admin-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ol .b4-cloud-consent label{display:flex;gap:.5rem;align-items:flex-start}.ol meter{width:100%;max-width:20rem}

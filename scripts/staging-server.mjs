@@ -72,7 +72,8 @@ const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, as
   // Only explicit website pages and their own assets; no APIs or fixture routes.
   const raw = req.url ?? "";
   const path = raw.split("?")[0];
-  const sponsorApis=new Set(["/api/account","/api/course-draft","/api/learning","/api/curriculum","/api/draft-pdf"]);
+  // B4 hybrid AI (PR #17): learner AI tasks and AI administration; both require the account session server-side.
+  const sponsorApis=new Set(["/api/account","/api/course-draft","/api/learning","/api/curriculum","/api/draft-pdf","/api/ai","/api/ai-admin"]);
   const sponsorApi=sponsorMode&&sponsorApis.has(path);
   const sponsorPack=sponsorMode&&read&&["/engineering/draft/pack","/engineering/draft/pack.js","/engineering/draft/sw.js"].includes(path)&&raw===path;
   if(!read&&(!sponsorApi||path==="/api/draft-pdf"||req.headers.origin!==sponsorOrigin||req.headers["content-type"]?.split(";")[0]!=="application/json"))return reply(res,403,"Mutation unavailable");

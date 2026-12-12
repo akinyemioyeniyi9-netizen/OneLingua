@@ -1,19 +1,13 @@
 import {test,expect} from "@playwright/test";import AxeBuilder from "@axe-core/playwright";
-import {writeFileSync,mkdirSync} from "node:fs";import {join} from "node:path";import {tmpdir} from "node:os";
-import {synthVowel,encodeWav} from "../../packages/domain/src/b4-speech-analysis.ts";
+import {useFakeMicrophone} from "./fake-mic.ts";
 
-// Genuine browser audio path: Chromium's fake capture device plays a deterministic source-filter
+// Genuine browser audio path: the fake microphone (tests/browser/fake-mic.ts) plays a deterministic source-filter
 // vowel recording (rising 140→220 Hz, /a/ formants) into getUserMedia. The page records it through
 // Web Audio, resamples it and runs the real prosody/formant analysis. No model is loaded and no
 // external request is permitted. This is a synthetic signal, not human speech.
-const dir=join(tmpdir(),"onelingua-b4");mkdirSync(dir,{recursive:true});
-const wav=join(dir,"fake-mic.wav");
-{const sr=16000,gap=new Float32Array(sr*0.25),v=synthVowel({sampleRate:sr,seconds:1.2,f0Start:140,f0End:220,formants:[750,1300,2600,3400]});
- const x=new Float32Array(gap.length*2+v.length);x.set(gap,0);x.set(v,gap.length);writeFileSync(wav,encodeWav(x,sr));}
-test.use({permissions:["microphone"],launchOptions:{args:["--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--use-file-for-fake-audio-capture="+wav]}});
 
-test("B4 speech research: consent-gated, on-device prosody and articulation analysis with grammar feedback",async({page,baseURL})=>{
- test.setTimeout(120000);
+test("B4 speech research: consent-gated, on-device prosody and articulation analysis with grammar feedback",async({page,baseURL,browserName})=>{
+ test.setTimeout(120000);await useFakeMicrophone(page,browserName);
  let external=0;const workers:string[]=[];
  await page.route("**/*",r=>r.request().url().startsWith(baseURL!)?r.continue():(external++,r.abort()));
  page.on("worker",w=>workers.push(w.url()));
@@ -59,7 +53,8 @@ test("B4 speech research: consent-gated, on-device prosody and articulation anal
  expect(workers.filter(u=>u.includes("/b4/"))).toEqual([]);expect(external).toBe(0);
 });
 
-test("B4 speech research states per-language limits instead of substituting support",async({page,baseURL})=>{
+test("B4 speech research states per-language limits instead of substituting support",async({page,baseURL,browserName})=>{
+ await useFakeMicrophone(page,browserName);
  let external=0;await page.route("**/*",r=>r.request().url().startsWith(baseURL!)?r.continue():(external++,r.abort()));
  await page.goto("/engineering/b4-speech?instruction=en&target=ig");
  const studio=page.locator("article.b4-speech");await expect(studio).toBeVisible();

@@ -34,7 +34,7 @@ try {
   assert.equal(anonymous.status, 401);
   assert.match(anonymous.headers.get("www-authenticate") ?? "", /Basic/);
   assert.equal((await fetch(origin, { headers: { Authorization: "Basic " + Buffer.from("sponsor:wrong").toString("base64") } })).status, 401);
-  for (const path of ["/api/account","/api/learning","/api/course-draft","/api/draft-pdf?instruction=en&target=fr&level=Pre-A1&type=phrase-guide","/engineering/draft/pack","/engineering/draft/pack.js","/engineering/draft/sw.js","/api/curriculum","/engineering/offline/pack","/engineering/offline/sw.js","/engineering/offline/pack.js","/api/fixture/session","/api/fixture/attempts","/engineering/fixture","/%61pi/account","/_next/data/private/engineering/fixture.json","/_next/image?url=%2Fapi%2Faccount&w=256&q=75"]) {
+  for (const path of ["/api/ai","/api/ai-admin","/api/account","/api/learning","/api/course-draft","/api/draft-pdf?instruction=en&target=fr&level=Pre-A1&type=phrase-guide","/engineering/draft/pack","/engineering/draft/pack.js","/engineering/draft/sw.js","/api/curriculum","/engineering/offline/pack","/engineering/offline/sw.js","/engineering/offline/pack.js","/api/fixture/session","/api/fixture/attempts","/engineering/fixture","/%61pi/account","/_next/data/private/engineering/fixture.json","/_next/image?url=%2Fapi%2Faccount&w=256&q=75"]) {
     assert.equal((await fetch(origin+path,{headers:auth})).status, 404, path);
     assert.equal((await fetch(origin+path,{headers:auth,method:"POST"})).status, 405, path+" mutation");
   }
@@ -140,6 +140,15 @@ try{
  assert.equal((await fetch(localHosted+"/api/account",{method:"POST",headers:{Origin:sponsorOrigin,"Content-Type":"application/json","x-onelingua-sponsor-gateway":"a".repeat(64)},body:login})).status,401);
  assert.equal((await fetch(localHosted+"/api/account",mutation(sponsorOrigin,{"x-onelingua-sponsor-gateway":"forged"}))).status,401,"gateway replaces injected proof and rejects other identity");
  assert.equal((await fetch(localHosted+"/api/account",{...mutation(sponsorOrigin),body:JSON.stringify({action:"register",handle:"not_sponsor",password:"test-only-password"})})).status,409);
+ // B4 PR #17: AI endpoints are private, origin-checked and need an account session behind the gateway.
+ for(const path of ["/api/ai","/api/ai-admin"]){
+  assert.equal((await fetch(localHosted+path)).status,401,path+" anonymous");
+  assert.equal((await fetch(localHosted+path,{...mutation("https://evil.test"),body:"{}"})).status,403,path+" cross-origin");
+  assert.equal((await fetch(localHosted+path,{method:"POST",headers:{...auth,Origin:sponsorOrigin,"Content-Type":"text/plain"},body:"{}"})).status,403,path+" non-JSON");
+  assert.equal((await fetch(localHosted+path,{...mutation(sponsorOrigin),body:JSON.stringify({action:"converse"})})).status,401,path+" session required");
+  assert.equal((await fetch(localHosted+path+"?x=1",{headers:auth})).status,path==="/api/ai"?405:401,path+" GET");
+ }
+ console.log("B4_AI_GATEWAY_PASS");
  assert.equal((await fetch(localHosted+"/api/fixture/session",{headers:auth})).status,404);
  for(const path of ["/engineering/draft/pack","/engineering/draft/pack.js","/engineering/draft/sw.js"]){assert.equal((await fetch(localHosted+path)).status,401);assert.equal((await fetch(localHosted+path,{headers:auth})).status,401,"account session also required");}
  assert.equal((await fetch(localHosted+"/register",{headers:auth})).status,200);

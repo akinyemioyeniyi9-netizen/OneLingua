@@ -5,6 +5,21 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      live_scope:
+        description: "B4 live provider validation scope: smoke (every push) or qualify (17-language qualification)"
+        type: choice
+        options: [smoke, qualify]
+        default: smoke
+      tts_langs:
+        description: "Optional comma-separated languages for Gemini TTS qualification (resume after a quota refusal)"
+        type: string
+        default: ""
+      only:
+        description: "Run only one job: all, live or browsers"
+        type: choice
+        options: [all, live, browsers]
+        default: all
 permissions:
   contents: read
 concurrency:
@@ -13,9 +28,10 @@ concurrency:
 jobs:
   foundation:
     name: Integrated Engineering & Regression Tests
+    if: github.event_name != 'workflow_dispatch' || inputs.only == 'all'
     runs-on: ubuntu-24.04
     # B4-DEF-001 adds a genuine hosted tutor download and inference to the Sponsor journey.
-    timeout-minutes: 25
+    timeout-minutes: 35
     services:
       postgres:
         image: postgres:17
@@ -125,7 +141,7 @@ jobs:
           node --experimental-strip-types scripts/audit-rendered-pdfs.ts > b1-evidence/b3-pdf-matrix.json
           cat b1-evidence/b3-pdf-matrix.json
           mkdir -p test-results
-          pnpm test:e2e
+          pnpm test:e2e --project=chromium
           pdftoppm -f 1 -l 1 -r 110 -png -singlefile "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-A1-coursebook.pdf" test-results/b3-pdf-fr-coursebook
           pdftoppm -f 1 -l 1 -r 110 -png -singlefile "$ONELINGUA_DRAFT_PDF_DIR/draft-en-fr-A1-grammar-guide.pdf" test-results/b3-pdf-fr-grammar
           pdftoppm -f 1 -l 1 -r 110 -png -singlefile "$ONELINGUA_DRAFT_PDF_DIR/draft-ja-ar-A1-phrase-guide.pdf" test-results/b3-pdf-ja-ar
@@ -133,11 +149,18 @@ jobs:
       - name: Restricted preview security and browser smoke
         run: pnpm test:preview
       - name: Private hosted Sponsor resource build and TLS integration
+        # B4 PR #17: provider keys are given only to this step, so the hosted gateway can serve genuine
+        # Groq/Gemini requests; the script asserts no credential appears in any response.
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           ONELINGUA_VERIFY_FONT_BOOTSTRAP=1 ONELINGUA_PREVIEW_MODE=sponsor node scripts/build-web.mjs --pdf-only
           bash scripts/test-hosted-sponsor-ci.sh
+      # MiniLM on WebGPU runs on SwiftShader software rendering: 461 s in run 48830696771 and over
+      # 9.5 min on a slower runner in run 48835613185, so 10 minutes was too tight. Coverage unchanged.
       - name: Isolated candidate Babylon and ASR research
-        timeout-minutes: 10
+        timeout-minutes: 18
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq espeak-ng
@@ -193,8 +216,87 @@ jobs:
       - name: Verify lockfile unchanged
         run: git diff --exit-code -- pnpm-lock.yaml
 
+  cross-browser:
+    name: Cross-browser Validation (Firefox, WebKit)
+    # B4 PR #17 (Sponsor decision 2026-12-11): the full browser suite, including the B4 speech,
+    # microphone and cloud-consent checks, on Gecko and WebKit as well as Chromium.
+    if: github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'browsers'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture_local_admin_only
+          POSTGRES_DB: onelingua
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d onelingua"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      ONELINGUA_FIXTURE_MODE: local
+      ONELINGUA_B2_ACCOUNTS: local
+      B2_DATABASE_URL: postgresql://b2_app:b2_local_only@127.0.0.1:5432/onelingua
+      DATABASE_URL: postgresql://fixture_app:fixture_local_only@127.0.0.1:5432/onelingua
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.16.0"
+      - name: Bootstrap pinned package manager
+        run: npm install --global pnpm@10.11.0
+      - name: Install immutable dependency lock
+        run: |
+          git ls-files --error-unmatch pnpm-lock.yaml
+          pnpm install --frozen-lockfile
+          sha256sum pnpm-lock.yaml
+      - name: Prepare disposable fixture database
+        run: |
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/001_fixture.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/002_local_accounts.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/003_local_learning.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/004_local_curriculum.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/005_local_course_draft.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/006_local_course_depth.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U postgres -d onelingua < infra/migrations/007_foundation_linguistic_corrections.sql
+          secret=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
+          echo "::add-mask::$secret"
+          echo "FIXTURE_SECRET=$secret" >> "$GITHUB_ENV"
+      - name: Build
+        run: pnpm build
+      - name: Firefox and WebKit browser suite
+        env:
+          B3_TEST_ADMIN_URL: postgresql://postgres:fixture_local_admin_only@127.0.0.1:5432/onelingua
+        run: |
+          pnpm exec playwright install --with-deps chromium firefox webkit
+          # Mesa software rendering so headless Firefox can create WebGL2 contexts.
+          sudo apt-get install -y -qq fonts-noto-core fonts-noto-cjk libgl1-mesa-dri libegl1 libegl-mesa0 pulseaudio
+          # The runner has no sound card; Firefox and WebKit only run an AudioContext with an output
+          # device, so a null PulseAudio sink stands in for speakers.
+          pulseaudio -D --exit-idle-time=-1 && pactl load-module module-null-sink sink_name=ci_null && pactl set-default-sink ci_null
+          export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
+          export ONELINGUA_DRAFT_PDF_DIR="$RUNNER_TEMP/ol-draft-pdfs"
+          for spec in "en-fr Pre-A1" "en-fr A1" "ja-yo Pre-A1" "ja-ar A1" "en-sw A2" "en-sw B1" "en-sw C2" "ko-hi A1"; do set -- $spec; pnpm curriculum:pdf --out "$ONELINGUA_DRAFT_PDF_DIR" --pair "$1" --level "$2"; done
+          mkdir -p test-results
+          # Browser process stderr is kept so a WebKit renderer crash can be diagnosed from the log.
+          DEBUG=pw:browser pnpm exec playwright test --project=firefox --project=webkit --reporter=list 2> "$RUNNER_TEMP/browser-stderr.log" || { echo "--- browser stderr (crash-related lines) ---"; grep -v -E "ZINK|ALSA lib|Gtk-WARNING" "$RUNNER_TEMP/browser-stderr.log" | grep -B25 -A3 -E "Assertion|Page crashed|signal=SIG|crash" | cut -c1-300 | tail -150; exit 1; }
+      - name: Upload failure traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cross-browser-traces
+          path: test-results/
+          retention-days: 7
+
   b4-speech-models:
     name: B4 Speech & Dialogue Model Validation
+    if: github.event_name != 'workflow_dispatch' || inputs.only == 'all'
     runs-on: ubuntu-24.04
     timeout-minutes: 80
     permissions:
@@ -236,8 +338,46 @@ jobs:
         if: always()
         run: sha256sum b1-evidence/b4-*.json || true
 
+  b4-hybrid-live:
+    name: B4 Hybrid AI Live Provider Validation
+    if: github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'live'
+    runs-on: ubuntu-24.04
+    # The dispatched 17-language qualification makes about 400 throttled requests.
+    timeout-minutes: 100
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.16.0"
+      - name: Bootstrap pinned package manager
+        run: npm install --global pnpm@10.11.0
+      - name: Install immutable dependency lock
+        run: pnpm install --frozen-lockfile
+      - name: Install synthetic test voice (CI only, not distributed)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng
+      - name: Orchestration control-logic tests
+        run: node --experimental-strip-types --test tests/b4-ai-orchestration.test.ts
+      - name: Genuine Groq and Gemini execution through the orchestrator (free tier, throttled)
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          B4_LIVE_SCOPE: ${{ inputs.live_scope || 'smoke' }}
+          B4_LIVE_TTS_LANGS: ${{ inputs.tts_langs || '' }}
+        run: node --experimental-strip-types scripts/validate-b4-hybrid-live.mjs
+      - name: Record evidence digest
+        if: always()
+        run: sha256sum b1-evidence/b4-hybrid-live.json || true
+
   descriptor-reconciliation:
     name: Curriculum & CEFR Reconciliation
+    if: github.event_name != 'workflow_dispatch' || inputs.only == 'all'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

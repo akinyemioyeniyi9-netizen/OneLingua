@@ -56,6 +56,26 @@ try{
  assert.equal((await request(pdfQuery+"phrase-guide")).status,401);
  const list=await json(pdfQuery+"list",200,{cookie});assert(list.types.includes("phrase-guide"));assert(list.printable.includes("workbook"));
  const pdf=await request(pdfQuery+"phrase-guide",{cookie});assert.equal(pdf.status,200);assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0,5).toString(),"%PDF-");
+ // B4 PR #17: hybrid AI service through the real gateway (session, origin and consent enforced server-side).
+ const aiConsent=(text,audio=false)=>({version:"b4-external-ai-v1",text,audio});
+ const converse={action:"converse",target:"pt",instruction:"en",level:"A1",topic:"greetings",history:[],text:"Olá! Tudo bem?"};
+ assert.equal((await request("/api/ai",{authenticated:false,body:{...converse,consent:aiConsent(true)}})).status,401,"gateway auth");
+ await json("/api/ai",401,{body:{...converse,consent:aiConsent(true)}});
+ const noConsent=await json("/api/ai",200,{cookie,body:{...converse,consent:aiConsent(false)}});assert.equal(noConsent.ok,false);assert.equal(noConsent.local,"local-qwen3");
+ const aiAdmin=await json("/api/ai-admin",200,{cookie});assert.equal(aiAdmin.sponsorPreview,true);assert.equal(aiAdmin.config.geminiPermitted,true,"Gemini permitted only in the Sponsor preview");
+ for(const k of [process.env.GROQ_API_KEY,process.env.GEMINI_API_KEY].filter(Boolean))assert(!JSON.stringify(aiAdmin).includes(k),"credential exposed by administration API");
+ const liveAi=!!(process.env.GROQ_API_KEY&&process.env.GEMINI_API_KEY);
+ if(liveAi){
+  assert.deepEqual(aiAdmin.credentials,{groq:"configured",gemini:"configured"});
+  const started=Date.now(),hosted=await json("/api/ai",200,{cookie,body:{...converse,consent:aiConsent(true)}});
+  console.log("B4_HOSTED_AI "+JSON.stringify({action:"converse",ok:hosted.ok,engine:hosted.engine,model:hosted.model,qualified:hosted.qualified,serverMs:hosted.latencyMs,wallMs:Date.now()-started,reply:hosted.result,trace:hosted.trace}));
+  assert.equal(hosted.ok,true,"genuine hosted conversation: "+JSON.stringify(hosted.trace));
+  const tts=await json("/api/ai",200,{cookie,body:{action:"speak",language:"pt",text:"Olá",curriculum:true,consent:aiConsent(true)}});
+  console.log("B4_HOSTED_AI "+JSON.stringify({action:"speak",ok:tts.ok,engine:tts.engine,model:tts.model,serverMs:tts.latencyMs,bytes:tts.ok?tts.result.audio.length:0,trace:tts.trace}));
+  if(tts.ok)assert.equal(Buffer.from(tts.result.audio,"base64").subarray(0,4).toString(),"RIFF");
+  const after=await json("/api/ai-admin",200,{cookie});assert(after.metrics.some(m=>m.calls>0),"administration metrics recorded");
+  assert(after.audit.every(a=>!JSON.stringify(a).includes("Tudo bem")),"no learner content in audit");
+ }else console.log("B4_HOSTED_AI_BLOCKED provider secrets not available to this job; hosted provider calls not executed");
  const polish="/api/draft-pdf?instruction=en&target=pl&level=Pre-A1&type=";
  const polishList=await json(polish+"list",200,{cookie});assert(!polishList.types.includes("coursebook"));assert(!polishList.types.includes("assessment-practice"));assert.equal((await request(polish+"coursebook",{cookie})).status,404);
  const [first,second]=await Promise.all([request(polish+"phrase-guide",{cookie}),request(polish+"phrase-guide",{cookie})]);assert.equal(first.status,200);assert.equal(second.status,200);const firstBytes=Buffer.from(await first.arrayBuffer()),secondBytes=Buffer.from(await second.arrayBuffer());assert.deepEqual(firstBytes,secondBytes);assert.equal(firstBytes.subarray(0,5).toString(),"%PDF-");
@@ -132,6 +152,7 @@ try{
    await visit("My Journey");await page.getByRole("heading",{name:"Your French practice record"}).waitFor();
    await visit("Assess");await page.getByRole("heading",{name:"French assessment and transfer"}).waitFor();
    await visit("Curriculum administration");await page.getByRole("heading",{name:"Local curriculum review desk"}).waitFor();
+   await page.getByRole("heading",{name:"AI and Speech Intelligence Management"}).waitFor();await page.getByRole("region",{name:"Providers and credentials"}).waitFor();
    await visit("Learn");assert.equal(await page.getByRole("heading",{name:"Local curriculum review desk"}).count(),0);
    // Check the Sponsor's observed mismatch with a real saved Polish preference.
    await json("/api/account",200,{cookie,body:{action:"preferences",preferences:{...preferences,targetLanguage:"pl",level:"A1"}}});
@@ -168,6 +189,19 @@ try{
     assert(answers.some(a=>a.startsWith("Olá — Hello")),"Olá greeting evidence selected: "+JSON.stringify(answers));
     assert.match(metrics,/^(wasm|webgpu) · model load [1-9][0-9]* ms/,"genuine model load measured");
     context.off("response",onResponse);
+    if(liveAi){
+     // B4 PR #17 hosted UI journey: explicit consent, then a typed turn answered by the cloud route.
+     // The gateway accepts mutations only from the deployed Sponsor origin; this local browser runs on
+     // 127.0.0.1, so the test presents the deployed origin exactly as Render's browser requests would.
+     await page.route("**/api/ai",route=>route.continue({headers:{...route.request().headers(),origin:env.ONELINGUA_SPONSOR_ORIGIN}}));
+     const panel=page.locator("article.b4-cloud-consent");await panel.getByRole("checkbox").first().check();
+     const conv=page.locator("article.b4-conversation");await conv.getByLabel("Your message").fill("Olá! Eu gosto de café.");
+     const t0=Date.now();await conv.getByRole("button",{name:"Send",exact:true}).click();
+     await conv.locator("li.b4-partner").first().waitFor({timeout:45000});
+     const partner=await conv.locator("li.b4-partner").first().innerText(),meta=await conv.locator("p small").last().innerText().catch(()=>"");
+     console.log("B4_HOSTED_AI_UI "+JSON.stringify({partner,meta,wallMs:Date.now()-t0}));
+     assert.match(partner+" "+meta,/Groq|Gemini/);await page.unroute("**/api/ai");
+    }
    }
    await json("/api/account",200,{cookie,body:{action:"preferences",preferences}});
    await page.goto(base+"/speak");const offlineLink=page.getByRole("link",{name:"Open offline and speech practice"});await offlineLink.waitFor();assert.equal(await offlineLink.getAttribute("target"),"_blank");

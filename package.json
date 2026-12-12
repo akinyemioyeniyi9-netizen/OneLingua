@@ -10,7 +10,7 @@
     "dev": "next dev apps/web --hostname 127.0.0.1 --port 3000",
     "build": "node scripts/build-web.mjs",
     "start": "next start apps/web --hostname 127.0.0.1 --port 3000",
-    "test": "node --experimental-strip-types --test tests/domain.test.ts tests/session.test.ts tests/b3-learning.test.ts tests/b3-retention.test.ts tests/b3-course-draft.test.ts tests/b3-curriculum-coverage.test.ts tests/b3-source-and-starters.test.ts tests/b3-production-model.test.ts tests/b3-pdf-resources.test.ts tests/b4-dialogue.test.ts tests/b4-speech.test.ts tests/b4-conversation.test.ts tests/b4-worker-diagnostics.test.ts",
+    "test": "node --experimental-strip-types --test tests/domain.test.ts tests/session.test.ts tests/b3-learning.test.ts tests/b3-retention.test.ts tests/b3-course-draft.test.ts tests/b3-curriculum-coverage.test.ts tests/b3-source-and-starters.test.ts tests/b3-production-model.test.ts tests/b3-pdf-resources.test.ts tests/b4-dialogue.test.ts tests/b4-speech.test.ts tests/b4-conversation.test.ts tests/b4-worker-diagnostics.test.ts tests/b4-ai-orchestration.test.ts",
     "typecheck": "tsc --noEmit -p apps/web/tsconfig.json",
     "test:e2e": "playwright test",
     "curriculum:pdf": "node --experimental-strip-types scripts/generate-draft-pdfs.ts",

@@ -1,4 +1,4 @@
-import {test,expect} from "@playwright/test";import AxeBuilder from "@axe-core/playwright";import {randomBytes} from "node:crypto";
+import {test,expect} from "@playwright/test";import {webgl2,fullNavigation} from "./capabilities.ts";import AxeBuilder from "@axe-core/playwright";import {randomBytes} from "node:crypto";
 
  // Evidence only: export compact, exact-build browser captures in the existing CI log.
  // These are rendered screenshots, not a substitute for human visual acceptance.
@@ -8,20 +8,21 @@ import {test,expect} from "@playwright/test";import AxeBuilder from "@axe-core/p
 test("responsive landing, actual artwork fallback, catalogue and independent locale controls",async({page})=>{
  await page.goto("/");await expect(page.getByRole("heading",{level:1})).toContainText("Learn Any Language.");
  await expect(page.locator(".brand img")).toBeVisible();await expect.poll(()=>page.locator(".brand img").evaluate((e:HTMLImageElement)=>e.naturalWidth)).toBeGreaterThan(0);
- await page.goto("/about");await expect(page.locator(".hero-art")).toHaveAttribute("data-render","live");await page.locator(".hero-art").scrollIntoViewIfNeeded();const canvas=page.locator(".hero-art canvas");const before=await canvas.evaluate((c:HTMLCanvasElement)=>c.toDataURL());await expect.poll(()=>canvas.evaluate((c:HTMLCanvasElement)=>c.toDataURL()),{timeout:5000}).not.toBe(before);await page.getByRole("button",{name:"Pause art"}).click();await expect(page.getByRole("button",{name:"Resume art"})).toBeVisible();
+ await page.goto("/about");if(await webgl2(page)){await expect(page.locator(".hero-art")).toHaveAttribute("data-render","live");await page.locator(".hero-art").scrollIntoViewIfNeeded();const canvas=page.locator(".hero-art canvas");const before=await canvas.evaluate((c:HTMLCanvasElement)=>c.toDataURL());await expect.poll(()=>canvas.evaluate((c:HTMLCanvasElement)=>c.toDataURL()),{timeout:5000}).not.toBe(before);await page.getByRole("button",{name:"Pause art"}).click();await expect(page.getByRole("button",{name:"Resume art"})).toBeVisible();}else await expect(page.locator(".hero-art")).toHaveAttribute("data-render","static");
  await page.goto("/");await page.emulateMedia({colorScheme:"dark"});await page.evaluate(()=>document.fonts.ready);for(const [name,w,h] of [["desktop",1440,1000],["tablet",820,1180],["mobile",390,844]] as const){await page.setViewportSize({width:w,height:h});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();await page.screenshot({path:"test-results/b2-"+name+".png",fullPage:true});}
  await page.emulateMedia({colorScheme:"light"});await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:"test-results/b2-light.png",fullPage:true});await page.setViewportSize({width:390,height:844});await page.getByRole("link",{name:"Explore languages"}).click();await expect(page.getByRole("heading",{name:"Find your next language."})).toBeVisible();await page.getByRole("textbox",{name:"Search languages"}).fill("Yorùbá");await expect(page.getByRole("heading",{name:"Yorùbá"})).toBeVisible();
  await page.getByRole("link",{name:"Settings",exact:true}).click();await page.getByLabel("Interface language").selectOption("ar");await expect(page.locator("html")).toHaveAttribute("dir","rtl");await page.getByLabel("Motion").selectOption("reduce");await page.getByLabel("Appearance").selectOption("dark");await page.reload();await expect(page.locator(".ol")).toHaveAttribute("data-motion","reduce");await expect(page.locator("html")).toHaveAttribute("dir","rtl");
  await page.getByLabel("Interface language").selectOption("en");await page.getByRole("link",{name:"OneLingua home"}).click();await expect(page.getByTestId("v5-globe")).toHaveAttribute("data-motion","still");expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  const a=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze();expect(a.violations).toEqual([]);
 });
-test("local account lifecycle, saved onboarding, reload, sign-out and delete",async({page})=>{
+test("local account lifecycle, saved onboarding, reload, sign-out and delete",async({page:first,browserName})=>{
+ let page=first;
  const name="browser_"+randomBytes(4).toString("hex"),password="local-fictional-pass-1";
  await page.goto("/");await page.getByRole("button",{name:"Begin your journey"}).click();
  await page.getByLabel("Account name").fill(name);await page.getByLabel("Password",{exact:true}).fill(password);await page.getByRole("button",{name:"Create local account"}).click();
  await expect(page.getByRole("heading",{name:"Make it yours."})).toBeVisible();await expect(page.getByTestId("recovery-code")).toBeVisible();await page.getByRole("button",{name:"I have saved it"}).click();
  await page.getByLabel("Instruction language").selectOption("fr");await page.getByLabel("Target language").selectOption("yo");await page.getByLabel("Daily pace").selectOption("15");await page.reload();await expect(page.getByLabel("Daily pace")).toHaveValue("15");await expect(page.getByLabel("Target language")).toHaveValue("yo");await page.getByRole("button",{name:"Save and open workspace"}).click();await expect(page.getByRole("heading",{name:"Keep your world growing."})).toBeVisible();await expect(page.getByText("Instruction: Français · Pre-A1 · 15 minutes daily")).toBeVisible();
- await page.reload();await expect(page.getByText("Instruction: Français · Pre-A1 · 15 minutes daily")).toBeVisible();
+ page=await fullNavigation(page,browserName,null);await expect(page.getByText("Instruction: Français · Pre-A1 · 15 minutes daily")).toBeVisible();
  await page.getByRole("button",{name:"Sign out"}).click();await expect(page.getByRole("button",{name:"Sign in"})).toBeVisible();
  await page.getByRole("button",{name:"Sign in"}).click();await page.getByLabel("Account name").fill(name);await page.getByLabel("Password",{exact:true}).fill(password);await page.getByRole("button",{name:"Sign in",exact:true}).last().click();await expect(page.getByRole("heading",{name:"Keep your world growing."})).toBeVisible();
  await page.getByRole("link",{name:"Settings",exact:true}).first().click();await page.getByLabel("Confirm password").fill(password);const deleted=page.waitForResponse(r=>r.url().endsWith("/api/account")&&r.request().method()==="POST"&&r.request().postDataJSON()?.action==="delete");await page.getByRole("button",{name:"Delete account"}).click();expect((await deleted).status()).toBe(200);await expect(page.getByText("Local preview account deleted.")).toBeVisible();
@@ -43,7 +44,7 @@ test("B2 fallback, text scaling, anonymous screen accessibility and reflow",asyn
 });
 test("B2 lab performance sample and graphics unavailable fallback",async({page})=>{
  await page.addInitScript(()=>{const entries:{lcp:number;cls:number;interaction:number}={lcp:0,cls:0,interaction:0};Object.assign(window,{__b2Lab:entries});for(const type of ["largest-contentful-paint","layout-shift","event"]){try{new PerformanceObserver(list=>{for(const entry of list.getEntries()){const e=entry as PerformanceEntry & {value?:number;hadRecentInput?:boolean;interactionId?:number};if(type==="largest-contentful-paint")entries.lcp=e.startTime;if(type==="layout-shift"&&!e.hadRecentInput)entries.cls+=e.value??0;if(type==="event"&&e.interactionId)entries.interaction=Math.max(entries.interaction,e.duration);}}).observe({type,buffered:true,...(type==="event"?{durationThreshold:16}:{})});}catch{}}});
- await page.goto("/about");await expect(page.locator(".hero-art")).toHaveAttribute("data-render","live");await page.evaluate(()=>document.fonts.ready);await page.getByRole("link",{name:"Explore languages"}).click();await expect(page.getByRole("heading",{name:"Find your next language."})).toBeVisible();await page.waitForTimeout(250);const metrics=await page.evaluate(()=>Reflect.get(window,"__b2Lab"));console.log("B2_LAB_METRICS "+JSON.stringify(metrics));expect(metrics.lcp).toBeGreaterThan(0);
+ await page.goto("/about");await expect(page.locator(".hero-art")).toHaveAttribute("data-render",await webgl2(page)?"live":"static");await page.evaluate(()=>document.fonts.ready);await page.getByRole("link",{name:"Explore languages"}).click();await expect(page.getByRole("heading",{name:"Find your next language."})).toBeVisible();await page.waitForTimeout(250);const metrics=await page.evaluate(()=>Reflect.get(window,"__b2Lab"));console.log("B2_LAB_METRICS "+JSON.stringify(metrics));if(await page.evaluate(()=>PerformanceObserver.supportedEntryTypes.includes("largest-contentful-paint")))expect(metrics.lcp).toBeGreaterThan(0);
  await page.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;Object.defineProperty(HTMLCanvasElement.prototype,"getContext",{value:function(this:HTMLCanvasElement,type:string,...args:unknown[]){return type==="webgl2"?null:Reflect.apply(original,this,[type,...args]);}});});await page.goto("/about");await expect(page.locator(".hero-art")).toHaveAttribute("data-render","static");await expect(page.getByRole("button",{name:"Pause art"})).toHaveCount(0);await expect(page.getByRole("link",{name:"Explore languages"})).toBeVisible();
 });
 
@@ -55,12 +56,13 @@ test("B2 critical authenticated screens, recovery, accessibility and responsive 
  const oversized=await request.post("/api/account",{headers:{Origin:"http://127.0.0.1:3000","Content-Type":"application/json"},data:JSON.stringify({action:"logout",padding:"é".repeat(5000)})});expect(oversized.status()).toBe(413);
 });
 
- test("B3 real website routes, deep links, history and page titles",async({page,request})=>{
+ test("B3 real website routes, deep links, history and page titles",async({page:first,request,browserName})=>{
+ let page=first;
  await page.goto("/discover");await expect(page.getByRole("heading",{name:"Find your next language."})).toBeVisible();await expect(page).toHaveTitle("Discover languages | OneLingua");
  await page.getByRole("link",{name:"Learn",exact:true}).click();await expect(page).toHaveURL(/\/learn$/);await expect(page.getByRole("heading",{name:"Learn your way."})).toBeVisible();
  await page.reload();await expect(page.getByRole("heading",{name:"Learn your way."})).toBeVisible();
  await page.getByRole("link",{name:"Settings",exact:true}).click();await expect(page).toHaveURL(/\/settings$/);await page.goBack();await expect(page.getByRole("heading",{name:"Learn your way."})).toBeVisible();
- await page.goto("/#discover");await expect(page).toHaveURL(/\/discover$/);await expect(page.getByRole("heading",{name:"Find your next language."})).toBeVisible();
+ page=await fullNavigation(page,browserName,"/#discover");await expect(page).toHaveURL(/\/discover$/);await expect(page.getByRole("heading",{name:"Find your next language."})).toBeVisible();
  await page.getByRole("link",{name:"About OneLingua"}).click();await expect(page).toHaveURL(/\/about$/);await expect(page.getByRole("heading",{name:"One world. Every language."})).toBeVisible();
  expect((await request.get("/not-a-website-page")).status()).toBe(404);
  });
@@ -87,7 +89,7 @@ test("V5 homepage, exact mark, self-hosted typography and full draft greeting in
  for(const width of [320,390,768,1024,1440]){await page.setViewportSize({width,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();}
 });
 test("V5 local signal permission denial, no automatic microphone or sound",async({page})=>{
- await page.addInitScript(()=>{Reflect.set(window,"__v5MicCalls",0);if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{configurable:true,value:async()=>{Reflect.set(window,"__v5MicCalls",Number(Reflect.get(window,"__v5MicCalls"))+1);throw new DOMException("Denied","NotAllowedError");}});});
+ await page.addInitScript(()=>{Reflect.set(window,"__v5MicCalls",0);const md=(window as unknown as {MediaDevices?:{prototype:MediaDevices}}).MediaDevices?.prototype??navigator.mediaDevices;if(md)Object.defineProperty(md,"getUserMedia",{configurable:true,value:async()=>{Reflect.set(window,"__v5MicCalls",Number(Reflect.get(window,"__v5MicCalls"))+1);throw new DOMException("Denied","NotAllowedError");}});});
  await page.emulateMedia({reducedMotion:"no-preference"});await page.goto("/");
  expect(await page.evaluate(()=>Reflect.get(window,"__v5MicCalls"))).toBe(0);
  await page.goto("/about");expect(await page.evaluate(()=>Reflect.get(window,"__v5MicCalls"))).toBe(0);
@@ -113,7 +115,7 @@ test("V5 silent greetings and real private-preview support destinations",async({
 });
 
 test("V5 actual 3D ribbon mesh and reduced-motion static fallback",async({page})=>{
- await page.emulateMedia({reducedMotion:"no-preference"});await page.goto("/about");const mesh=page.locator(".v5-ribbon-mesh");await expect(mesh).toHaveAttribute("data-render","mesh");await mesh.scrollIntoViewIfNeeded();await page.getByRole("button",{name:"Pause logo motion"}).click();await expect(page.getByRole("button",{name:"Resume logo motion"})).toBeVisible();await page.emulateMedia({reducedMotion:"reduce"});await expect(mesh).toHaveAttribute("data-render","static");await expect(page.locator(".v5-logo-tilt>img")).toBeVisible();await expect(page.getByRole("button",{name:"Enable microphone signal"})).toBeDisabled();
+ await page.emulateMedia({reducedMotion:"no-preference"});await page.goto("/about");const mesh=page.locator(".v5-ribbon-mesh");if(await webgl2(page)){await expect(mesh).toHaveAttribute("data-render","mesh");await mesh.scrollIntoViewIfNeeded();await page.getByRole("button",{name:"Pause logo motion"}).click();await expect(page.getByRole("button",{name:"Resume logo motion"})).toBeVisible();}await page.emulateMedia({reducedMotion:"reduce"});await expect(mesh).toHaveAttribute("data-render","static");await expect(page.locator(".v5-logo-tilt>img")).toBeVisible();await expect(page.getByRole("button",{name:"Enable microphone signal"})).toBeDisabled();
 });
 
 test("V5 cinematic scene synchronises Earth and twenty people, with no hero playback controls",async({page})=>{
