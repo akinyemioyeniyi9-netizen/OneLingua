@@ -63,14 +63,13 @@ export const LIVE_QUALIFICATION: Readonly<Record<string, Partial<Record<Language
     zh: {status: "qualified", run: "48866681747", note: "Seeded error corrected and correct sentence left unchanged (both cases)"},
     ja: {status: "qualified", run: "48866681747", note: "Seeded error corrected and correct sentence left unchanged (both cases)"},
     ko: {status: "qualified", run: "48866681747", note: "Seeded error corrected and correct sentence left unchanged (both cases)"},
-    ar: {status: "qualified", run: "48866681747", note: "Seeded error corrected and correct sentence left unchanged (both cases)"},
     sw: {status: "qualified", run: "48866681747", note: "Seeded error corrected and correct sentence left unchanged (both cases)"},
     ru: {status: "qualified", run: "48866681747", note: "Seeded error corrected and correct sentence left unchanged (both cases)"},
     tr: {status: "qualified", run: "48866681747", note: "Seeded error corrected and correct sentence left unchanged (both cases)"},
     nl: {status: "qualified", run: "48866681747", note: "Seeded error corrected and correct sentence left unchanged (both cases)"},
     pl: {status: "qualified", run: "48866681747", note: "Seeded error corrected and correct sentence left unchanged (both cases)"},
-    ro: {status: "restricted", run: "48866681747", note: "Left the seeded error 'douăzeci ani' uncorrected in both qualify runs (48858998516, 48866681747): Gemini handles Romanian grammar"},
-    hi: {status: "restricted", run: "48866681747", note: "Missed the seeded agreement error 'रहा हैं' in both qualify runs: not used for Hindi grammar"},
+    ro: {status: "restricted", run: "48951725269", note: "Left the seeded error 'douăzeci ani' uncorrected in three qualify runs: Gemini handles Romanian grammar"},
+    hi: {status: "restricted", run: "48951725269", note: "Missed the seeded agreement error 'रहा हैं' in three qualify runs (48858998516, 48866681747, 48951725269), also after the agreement instruction: not used for Hindi grammar"},
     yo: {status: "restricted", run: "48830696771", note: "Flagged a correct sentence (Ẹ ṣe) as wrong: not used for Yoruba grammar"},
   },
   "grammar:gemini-chat": {
@@ -90,7 +89,7 @@ export const LIVE_QUALIFICATION: Readonly<Record<string, Partial<Record<Language
     pl: {status: "qualified", run: "48866681747", note: "Seeded error corrected and correct sentence left unchanged in both qualify runs (gemini-3.1-flash-lite)"},
     ro: {status: "qualified", run: "48866681747", note: "Seeded error corrected and correct sentence left unchanged in both qualify runs (gemini-3.1-flash-lite)"},
     ar: {status: "restricted", run: "48866681747", note: "Rewrote a correct sentence (masdar construction) in both qualify runs: Groq handles Arabic grammar"},
-    hi: {status: "restricted", run: "48866681747", note: "Missed the seeded agreement error 'रहा हैं' in both qualify runs: not used for Hindi grammar"},
+    hi: {status: "restricted", run: "48951725269", note: "Missed the seeded agreement error 'रहा हैं' in three qualify runs, also after the agreement instruction: not used for Hindi grammar"},
   },
   "understanding:groq-chat": {
     en: {status: "qualified", run: "48866681747", note: "Invitation sentence glossed with the right meaning (coffee, tomorrow) in both qualify runs"},
@@ -186,6 +185,7 @@ export const LIVE_QUALIFICATION: Readonly<Record<string, Partial<Record<Language
     ro: {status: "qualified", run: "48866681747", note: "Whisper large-v3 transcript within character error rate 0.25 (synthetic and provider speech); real learner speech not yet tested"},
     pt: {status: "qualified", run: "48858998516", note: "Natural Gemini TTS speech recognised with character error rate 0 (synthesis round trip); espeak-ng audio for this language is not intelligible to either provider"},
     sw: {status: "qualified", run: "48858998516", note: "Natural Gemini TTS speech recognised with character error rate 0 (synthesis round trip); espeak-ng audio for this language is not intelligible to either provider"},
+    ar: {status: "qualified", run: "48951725269", note: "Natural Gemini TTS speech transcribed with character error rate 0; espeak-ng Arabic is not intelligible to either recogniser; real learner speech not yet tested"},
   },
   "recognition:gemini-audio": {
     en: {status: "qualified", run: "48866681747", note: "Verbatim transcript within character error rate 0.25; used only as fallback after Groq"},
@@ -195,7 +195,10 @@ export const LIVE_QUALIFICATION: Readonly<Record<string, Partial<Record<Language
     ko: {status: "qualified", run: "48866681747", note: "Verbatim transcript within character error rate 0.25; used only as fallback after Groq"},
     ru: {status: "qualified", run: "48866681747", note: "Verbatim transcript within character error rate 0.25; used only as fallback after Groq"},
     tr: {status: "qualified", run: "48866681747", note: "Verbatim transcript within character error rate 0.25; used only as fallback after Groq"},
-    hi: {status: "qualified", run: "48858998516", note: "Verbatim transcript within character error rate 0.25; used only as fallback after Groq"},
+    hi: {status: "qualified", run: "48951725269", note: "Natural Gemini TTS speech transcribed verbatim (character error rate 0.1); used only as fallback after Groq"},
+    ar: {status: "qualified", run: "48951725269", note: "Natural Gemini TTS speech transcribed verbatim (character error rate 0); used only as fallback after Groq"},
+    pt: {status: "qualified", run: "48951725269", note: "Natural Gemini TTS speech transcribed verbatim (character error rate 0); used only as fallback after Groq"},
+    zh: {status: "qualified", run: "48951725269", note: "Natural Gemini TTS speech transcribed verbatim (character error rate 0.14); used only as fallback after Groq"},
   },
   "pronunciation:gemini-audio": {
     en: {status: "qualified", run: "48866681747", note: "Matching phrase heard correctly and a different phrase detected as different (hybrid route, missed-speech fallback to Groq)"},
@@ -211,6 +214,7 @@ export const LIVE_QUALIFICATION: Readonly<Record<string, Partial<Record<Language
     nl: {status: "qualified", run: "48866681747", note: "Matching phrase heard correctly and a different phrase detected as different (hybrid route, missed-speech fallback to Groq)"},
     pl: {status: "qualified", run: "48866681747", note: "Matching phrase heard correctly and a different phrase detected as different (hybrid route, missed-speech fallback to Groq)"},
     ro: {status: "qualified", run: "48866681747", note: "Matching phrase heard correctly and a different phrase detected as different (hybrid route, missed-speech fallback to Groq)"},
+    ar: {status: "qualified", run: "48951725269", note: "Matching phrase (natural speech) heard correctly and a different phrase detected as different"},
   },
   "synthesis:gemini-tts": {
     en: {status: "qualified", run: "48858998516", note: "Provider speech recognised back by Whisper within character error rate 0.25"},
@@ -229,6 +233,7 @@ export const LIVE_QUALIFICATION: Readonly<Record<string, Partial<Record<Language
     nl: {status: "qualified", run: "48858998516", note: "Provider speech recognised back by Whisper within character error rate 0.25"},
     pl: {status: "qualified", run: "48866681747", note: "Provider speech recognised back by Whisper within character error rate 0.25"},
     ro: {status: "qualified", run: "48866681747", note: "Provider speech recognised back by Whisper within character error rate 0.25"},
+    ar: {status: "qualified", run: "48951725269", note: "Provider speech recognised back by Whisper with character error rate 0 (gemini-3.1-flash-tts-preview)"},
   },
 });
 

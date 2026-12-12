@@ -119,7 +119,8 @@ is `packages/domain/src/b4-ai-qualification.ts`; the raw evidence is in `docs/en
 
 ### 8a. The 17 languages in scope
 
-Evidence: qualification runs 48858998516 and 48866681747 (dispatched with `live_scope=qualify`, every
+Evidence: qualification runs 48858998516, 48866681747 and 48951725269 (the last one for Arabic,
+Portuguese, Chinese and Hindi speech after the quota reset; dispatched with `live_scope=qualify`, every
 capability and both providers per language). Pass rules are in `scripts/validate-b4-hybrid-live.mjs`:
 grammar must correct the seeded error and leave a correct sentence unchanged; understanding must gloss
 an invitation sentence with the right meaning; recognition and synthesis round trips must reach a
@@ -132,13 +133,13 @@ different phrase as different.
 | fr | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | U |
 | es | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | U |
 | de | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | U |
-| pt | Q | Q | Q | Q | Q | Q | Q | Q | Q | P (fallback only; no pass yet) | P (espeak audio; natural-audio run pending) | Q | U |
+| pt | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | P (mismatch case inconsistent) | Q | U |
 | it | Q | Q | Q | Q | Q | Q | Q | Q | Q | P (fallback only; no pass yet) | Q | Q | U |
-| zh | Q | Q | Q | Q | Q | Q | Q | Q | Q | P (fallback only; no pass yet) | P (no espeak voice for the mismatch case) | Q | U |
+| zh | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | P (match case passes; no mismatch audio) | Q | U |
 | ja | Q | Q | Q | Q | Q | Q | Q | Q | Q | P (fallback only; no pass yet) | Q | Q | U |
 | ko | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | U |
-| ar | Q | Q | Q | R | Q | Q | Q | Q | P (espeak audio unintelligible; natural-audio run pending) | P (natural-audio run pending) | P (natural-audio run pending) | P (free quota 429 in both runs; run pending) | P (terms) |
-| hi | Q | Q | R | R | Q | Q | Q | Q | Q | Q | P (no espeak voice for the mismatch case) | Q | U |
+| ar | Q | Q | P (added an optional shadda in 2 of 3 runs) | R | Q | Q | Q | Q | Q | Q | Q | Q | P (terms) |
+| hi | Q | Q | R | R | Q | Q | Q | Q | Q | Q | P (match case passes; no mismatch audio) | Q | U |
 | sw | Q | Q | Q | Q | Q | Q | Q | Q | Q | P (fallback only; no pass yet) | Q | Q | U |
 | ru | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | U |
 | tr | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | Q | U |
@@ -147,17 +148,21 @@ different phrase as different.
 | ro | Q | Q | R | Q | Q | Q | Q | Q | Q | P (fallback only; no pass yet) | Q | Q | U |
 
 Notes:
-- Restricted entries keep the other provider in the route. Romanian grammar uses Gemini, Arabic grammar
-  uses Groq. Hindi grammar missed the seeded agreement error ("रहा हैं") on both providers in both runs,
-  so neither is used; the grammar prompt now asks for explicit subject-verb agreement checks and the
-  next qualification run retests it (gate G-HI-GRAM in section 10).
-- Portuguese, Arabic and Swahili espeak-ng speech is not intelligible to either recogniser (Whisper heard
-  "Pode ver, pediu?" for "Pode repetir?"). Portuguese and Swahili recognition are qualified on natural
-  Gemini TTS speech (synthesis round trip, CER 0). Arabic needs a natural-audio run (gate G-AR-SPEECH).
+- Restricted entries keep the other provider in the route where it passed: Romanian grammar uses Gemini.
+  Arabic grammar uses Groq as provisional only (it added an optional shadda to a correct sentence in 2
+  of 3 runs; Gemini rewrote it). Hindi grammar missed the seeded agreement error ("रहा हैं") on both
+  providers in all three runs, also after an explicit agreement instruction, so neither is used; Hindi
+  learners keep conversation, understanding and tutor feedback (gate G-HI-GRAM).
+- Portuguese, Arabic and Swahili espeak-ng speech is not intelligible to either recogniser. Recognition
+  for these is qualified on natural Gemini TTS speech (run 48951725269 for Arabic, 48858998516 round
+  trip for Portuguese and Swahili).
+- Pronunciation mismatch cases use espeak-ng audio of a different phrase. Chinese and Hindi have no
+  usable espeak voice, and for Portuguese Gemini reported the target phrase for a different phrase in
+  run 48951725269 (it passed in 48866681747), so these stay provisional (gate G-PRON-4).
 - Gemini audio is a fallback after Groq Whisper. Where it is "P" it either returned 503 "high demand"
   in both runs or failed on espeak audio; it is never the primary recogniser.
 - Gemini TTS free quota allows about 10 requests a day per model, so a full run cannot synthesise all
-  17 languages. The register combines both runs; Arabic got 429 in both.
+  17 languages. The register combines the three runs; all 17 now pass.
 - Groq Orpheus (English and Arabic only) returns HTTP 400 until the organisation admin accepts its terms.
 
 ### 8b. Igbo, Hausa and Yorùbá (deferred, section 10a)
@@ -205,10 +210,10 @@ point here. Status words: Done (implemented and tested), Partial, Open.
 | £0 expenditure, no paid upgrades | No billing on accounts; caps below free limits | Sponsor confirmation; unit tests | Done |
 | Verify provider terms, models, quotas, data conditions | Section 4 | Checked 2026-12-11; models listing in CI | Done (ZDR unconfirmed) |
 | 20-language qualification matrix from verified outputs | Section 8, `b4-ai-qualification.ts` | Live runs | Done for synthetic input |
-| 17 languages: multilingual speech synthesis (Sponsor decision) | Gemini TTS with model-level retry, device-voice fallback | Qualify runs 48858998516, 48866681747: 16/17 | Partial (Arabic, G-AR-SPEECH) |
-| 17 languages: speech recognition | Groq Whisper primary, Gemini audio fallback, on-device Whisper | Qualify runs: Groq 16/17 | Partial (Arabic, G-AR-SPEECH) |
+| 17 languages: multilingual speech synthesis (Sponsor decision) | Gemini TTS with model-level retry, device-voice fallback | Qualify runs 48858998516, 48866681747, 48951725269: 17/17 | Done (synthetic input) |
+| 17 languages: speech recognition | Groq Whisper primary, Gemini audio fallback, on-device Whisper | Qualify runs: Groq 17/17, Gemini audio 11/17 | Done (synthetic input) |
 | 17 languages: capability-specific qualification | Per function and engine register, both providers | Section 8a | Done except the gates in section 10 |
-| 17 languages: pronunciation feedback qualification | Hybrid route: Gemini audio, missed-speech rejection, Groq Whisper fallback | Match and mismatch cases: 13/17 | Partial (pt, ar, zh, hi) |
+| 17 languages: pronunciation feedback qualification | Hybrid route: Gemini audio, missed-speech rejection, Groq Whisper fallback | Match and mismatch cases: 14/17 | Partial (pt, zh, hi: G-PRON-4) |
 | Firefox browser validation | Firefox project in Playwright, cross-browser CI job | Section 8c | Done (manual GPU and microphone check in UAT) |
 | WebKit browser validation | WebKit project in Playwright, cross-browser CI job | Section 8c | Done for the test build; Safari UAT gate |
 | Defer Igbo, Hausa and Yorùbá gaps, keep their functionality | Register in section 10a; routes unchanged | Section 8b | Done |
@@ -232,9 +237,10 @@ point here. Status words: Done (implemented and tested), Partial, Open.
 | Firefox and WebKit (engineering) | Green in the cross-browser CI job with the limitations in section 8c | Engineering |
 | Safari on macOS and iOS | Manual: history and reload after client navigation, recording, offline reload, microphone | Sponsor UAT |
 | Firefox desktop with a real GPU and microphone | Manual: live 3D artwork and recording | Sponsor UAT |
-| G-HI-GRAM: Hindi grammar | Both providers restricted after missing a seeded agreement error; prompt now checks agreement; retest in the next qualification run | Engineering |
-| G-AR-SPEECH: Arabic synthesis, recognition and pronunciation on natural speech | Gemini TTS hit the free quota in both runs; espeak Arabic not intelligible; run after the daily reset | Engineering |
-| Gemini audio recognition in 9 languages | Fallback only; 503 or espeak failures; Groq Whisper is primary and qualified | Engineering |
+| G-HI-GRAM: Hindi grammar | Both providers restricted: missed a seeded agreement error in three runs, also with an agreement instruction | Engineering, native reviewer |
+| G-AR-GRAM: Arabic grammar | Groq provisional (optional shadda added to a correct sentence in 2 of 3 runs); Gemini restricted | Engineering, native reviewer |
+| G-PRON-4: pronunciation mismatch detection for pt, zh, hi | Match case passes; mismatch case inconsistent (pt) or without test audio (zh, hi) | Engineering, recorded speech |
+| Gemini audio recognition in it, ja, sw, nl, pl, ro | Fallback only; 503 or espeak failures; Groq Whisper is primary and qualified | Engineering |
 
 ### 10a. Deferred: Igbo, Hausa and Yorùbá (Sponsor decision, 11 December 2026)
 

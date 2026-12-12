@@ -52,14 +52,15 @@ Finding: £0 holds. Gemini free quotas are small (about 20 chat and 10 TTS reque
 
 ## 9. Multilingual
 Checked: per-capability qualification of the 17 languages in scope (Sponsor decision of 11 December
-2026) in two dispatched qualification runs (48858998516, 48866681747): conversation, multi-turn,
+2026) in three dispatched qualification runs (48858998516, 48866681747, 48951725269): conversation, multi-turn,
 grammar (error and correct cases), understanding, tutor, recognition, synthesis and pronunciation,
 each on Groq and Gemini where both apply. Matrix: architecture doc section 8a.
 Findings and fixes: Groq over-corrected correct French and Arabic sentences and Gemini paraphrased
 transcripts and answered "heard nothing" for a different phrase (fixed in the prompts and a
 missed-speech fallback; the second run confirmed). Groq Romanian and Gemini Arabic grammar and both
-providers' Hindi grammar are restricted. Arabic speech and Portuguese, Chinese and Hindi pronunciation
-need natural audio. Igbo, Hausa and Yorùbá gaps are deferred (section 10a), with functionality kept.
+providers' Hindi grammar are restricted; Groq Arabic grammar is provisional. A third run (48951725269)
+qualified Arabic synthesis, recognition and pronunciation on natural speech. Pronunciation mismatch
+detection for Portuguese, Chinese and Hindi stays provisional. Igbo, Hausa and Yorùbá gaps are deferred (section 10a), with functionality kept.
 Independent native-speaker review is still required for all 20 languages.
 
 ## 10. Accessibility
